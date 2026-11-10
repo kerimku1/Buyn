@@ -21,9 +21,10 @@ flowchart TB
     MYO["MyoWare 2.0<br/>3.3 V, ENV to A0"]
     TEENSY["Teensy 4.1"]
     KITMOD["Kit-ID pull-up<br/>10 kΩ to 3.3 V → A1"]
+    KIT["Kit resistor, insulated leads<br/>2-pin JST-XH, return is logic GND"]
     ESTOPNC2["E-stop NC #2<br/>pin 2 INPUT_PULLUP to logic GND<br/>LOW = released"]
     ELEC --> MYO --> TEENSY
-    KITMOD --> TEENSY
+    KIT --> KITMOD --> TEENSY
     ESTOPNC2 --> TEENSY
   end
 
@@ -40,19 +41,17 @@ flowchart TB
     MAINS["Mains"]
     PSU["Mean Well LRS-150-24<br/>24 V, 6.5 A"]
     FUSE["7.5 A blade fuse<br/>near PSU output"]
-    ESTOPNC1["E-stop NC #1<br/>series with 24 V, latching"]
+    RELAY["Relay NO 30-87<br/>PROPOSAL §3<br/>opens if the coil loses power"]
     VMOT["24V_MOTOR"]
     LED["Power LED"]
     BUCK["24 V → 5 V buck<br/>referenced to motor GND"]
     ACT["SteadyWin GIM8108-8<br/>GDS68 driver, 22 Nm peak"]
-    KIT["Kit resistor to GND<br/>IF-03, 2-pin JST-XH"]
-    MAINS --> PSU --> FUSE --> ESTOPNC1 --> VMOT
+    MAINS --> PSU --> FUSE --> RELAY --> VMOT
     VMOT --> LED
     VMOT --> ACT
     VMOT --> BUCK
     BUCK -->|"VEXT / VCC2 = 5 V, GND2"| ISOCAN
     ISOCAN -->|"CAN_H / CAN_L, 1 Mbps"| ACT
-    KIT --> KITMOD
   end
 
   LAP -->|"human tests"| ISOUSB
@@ -60,7 +59,9 @@ flowchart TB
   TEENSY -->|"pins 22 TX / 23 RX, 3.3 V VCC1"| ISOCAN
 ```
 
-NC #1 is the motor-side block in the 24 V chain above. NC #2 stays on the logic side with pin 2. The two contact blocks are not tied together, so the sense wiring does not bridge the isolation barrier (REQ-16).
+The kit resistor is on the **logic** side. Its return is logic GND. The leads are insulated and do not use motor GND. NC #2 stays on the logic side with pin 2. The motor bus in the drawing is the relay NO contact (proposal, §3), not the mushroom. NC #1 only switches that relay’s coil, from the PSU side of the contact. The two contact blocks are not tied together, so the sense wiring does not bridge the isolation barrier (REQ-16).
+
+**E6 bring-up step:** configure the GDS68 from its default **500 kbps** to **1 Mbps** before bring-up.
 
 Rig-only tests (no electrodes on a person while the motor is powered) may temporarily omit the USB isolator if the laptop is on battery, and may use a non-isolated CAN transceiver with a star ground (see §4). **Any human test** uses the configuration above: both isolators, barrier intact, QA-T-H03 passed in the exact setup.
 
@@ -74,8 +75,11 @@ Logic is **not** powered from 24 V in v1. The Teensy runs from USB 5 V (onboard 
 flowchart LR
   MAINS["Mains AC"] --> PSU["LRS-150-24<br/>24 V / 6.5 A"]
   PSU -->|"+24 V"| FUSE["7.5 A blade<br/>as close as possible to PSU +V"]
-  FUSE --> NC1["E-stop NC #1"]
-  NC1 --> VMOT["24V_MOTOR"]
+  FUSE --> RELAY["Relay NO 30-87<br/>opens if coil power is lost"]
+  RELAY --> VMOT["24V_MOTOR"]
+  FUSE --> COILFEED["Coil supply, before the relay<br/>not taken from 24V_MOTOR"]
+  COILFEED --> NC1["E-stop NC #1"]
+  NC1 --> COIL["Relay coil"]
   PSU -->|"PSU −V / motor GND"| MGND["Motor GND"]
 
   VMOT --> ACTP["Actuator V+"]
@@ -102,7 +106,7 @@ flowchart LR
 
 Rules:
 
-1. **NC #1** is in series with the actuator 24 V. Pressing it removes motor power with **no software involved** (REQ-12). This power cut is unchanged.
+1. **REQ-12** still means a press removes motor power with **no software involved**. **PROPOSAL, pending owner decision (no D-number yet), §3:** the motor bus is a relay NO contact (30–87) that opens when the coil loses power. NC #1 switches that coil. The mushroom does not carry the bus.
 2. **NC #2** is a separate contact block on the logic side only: Teensy pin 2 (`INPUT_PULLUP`) → NC #2 → logic GND. LOW = released (contact closed). HIGH = pressed **or** the sense wire is open, and firmware latches `ESTOP`. There is no NO sense contact. The two blocks stay galvanically separate; do not bridge the isolation barrier. The firmware latch is additional; it does not replace the NC #1 cut. This IF-04 pin 2 polarity / 2NC sense change is per D-007 (§3).
 3. The fuse is as close to the PSU output as possible.
 4. Wire gauge: **18 AWG (minimum 20 AWG)** for 24 V motor power; 24–26 AWG for signals.
@@ -110,35 +114,46 @@ Rules:
 6. A **power LED** is on 24V_MOTOR (after the e-stop) so everyone can see if the motor rail is live.
 7. Ground: see §4. With the isolated CAN transceiver, motor GND and logic GND stay separate.
 
-The 24 V → 5 V buck candidate in `electronics/bom_electronics.md` is the Pololu D24V10F5 (#2831). Confirm the part and its input capacitor in E2. Input from 24V_MOTOR, output 5 V to the MikroE **VEXT** header (isolated VCC2 / GND2). Do not power VCC2 from the Teensy 5 V / 3.3 V rails.
+The 24 V → 5 V buck candidate in `electronics/bom_electronics.md` is the Pololu D24V10F5 (#2831), Vin max 36 V. Input from 24V_MOTOR, output 5 V to the MikroE **VEXT** header (isolated VCC2 / GND2). Do not power VCC2 from the Teensy 5 V / 3.3 V rails. Keep the ≥33 µF / ≥50 V capacitor at the buck input.
+
+**Bus regen clamp (QA-F-29) — mandatory, open S2 until a part is chosen.** A limb that back-drives the motor can pump 24V_MOTOR above the parts on that rail. The GDS68 operating range in the EE role doc is 12–56 V, and the LRS-150-24 does not sink regenerative current. A clamp on 24V_MOTOR is required. It is a TVS or a brake resistor/chopper. The clamp voltage must sit **below the lowest voltage rating of anything on the bus** (driver maximum, bus bulk capacitors, PSU output capacitors, and the buck input if the buck is fed from this rail). The part is **TBD pending pricing**. This is not optional and it is not a substitute that a 60 V buck can replace. A buck with Vin(max) ≥ 60 V for the isolated CAN rail is **optional on top** of the clamp. If the D24V10F5 stays, the clamp must hold its input below 36 V. **Test:** measure the bus peak with a scope during a hard deceleration. [Pololu #2815](https://www.pololu.com/product/2815) (Big MOSFET Slide Switch with Reverse Voltage Protection, HP) is **rig use only** and is not part of the Human-Test Gate. It does not replace the e-stop relay or this clamp.
 
 ---
 
 ## 3. E-stop wiring
 
-Two independent **NC** contact blocks in one 22 mm latching mushroom. There is **no NO contact** in the sense circuit. The blocks stay galvanically separate.
+Two independent **NC** contact blocks in one 22 mm latching mushroom. There is **no NO contact** in the sense circuit. The blocks stay galvanically separate. The mushroom does **not** carry the motor bus.
 
-- **NC #1** (motor side, REQ-12, unchanged) is hard-wired in series with 24 V after the fuse and before 24V_MOTOR (actuator V+, power LED, and the 24→5 V buck). Pressing the mushroom opens NC #1 and removes motor power with no software involved.
+**PROPOSAL, pending owner decision (no D-number yet).** NC #1 switches the coil of a DC relay. The motor bus runs through that relay’s **NO contact (pins 30–87)**, so the bus **opens on coil power loss**. The coil is powered from the **LRS-150-24 output before the motor-bus relay contact**, on the supply side and away from regen, **not from 24V_MOTOR**. The socket must be rated at or above the motor current (part **TBD**). A low-side transistor in series with NC #1, driven by the §13 watchdog, can only **open** the coil circuit. It cannot bypass NC #1 and hold the coil on. Pressing the mushroom still removes motor power with no software (REQ-12).
+
 - **NC #2** (logic side only): Teensy pin 2 (`INPUT_PULLUP`) → NC #2 → **logic GND**. Released = contact closed = pin 2 **LOW**. Pressed **or** the sense wire open = pin 2 **HIGH**, and firmware latches `ESTOP`.
+- A sense wire **shorted to logic GND** while the mushroom is pressed reads **LOW** and looks released. Pin 2 cannot see that fault. The credited cover is NC #1 opening the coil so the NO contact drops the bus in hardware. The public protocol spec documents **no** driver comm-loss watchdog (QA-F-01), so a driver CAN timeout is **not** credited for this case. The §13 hardware watchdog is what covers CAN loss when the e-stop is not pressed.
 - Do not run a wire from either NC #1 terminal to NC #2, to logic GND, or to the Teensy. That would bridge the isolation barrier (REQ-16).
-- **IF-04 pin 2 polarity / 2NC sense change, per D-007.** D-007 is final on PR #2 (`5653764`). `docs/team/03_ELECTRONICS_ENGINEER.md` §4 and `docs/team/04_SOFTWARE_ENGINEER.md` §8 on `main` still say an NO contact and pin 2 LOW = pressed. Build and firmware follow D-007, not that old polarity. When 24 V returns, CS treats the actuator as uninitialised: re-init, then `RESET`, then START/ARM, before motion.
-- The e-stop is on the control box / table, not on the module (ME architecture). It must be within reach whenever the actuator has power.
-- **Candidate — do not order:** Baomain [NPBM22-R02R](https://baomain.com/products/baomain-emergency-stop-push-button-switch-2nc-npbm22-r02r), $12.79 (page loaded 10 Nov 2026). The page states a 22 mm mounting hole, red mushroom emergency stop, **2 NC**, switch rating **10 A / 660 V**, and certifications UL, CSA, CE, and TUV. It does not say “latching” or “Ith”, and it does not state a DC breaking rating at 24 V. **CANDIDATE - DO NOT ORDER** until that 24 V DC breaking rating is confirmed against actuator peak current (QA S2 item vs REQ-12/QA-T-H01). If no DC rating is available, pick a part that states one, or switch 24V_MOTOR with a DC-rated contactor driven by e-stop NC #1 (§12 and the §13 proposal). The diagram in this section is the direct series cut. The contactor is only that fallback: its power contacts in series with 24V_MOTOR, its coil dropped by NC #1 with no software, coil de-energized = motor off, coil circuit kept on the motor side of the barrier. NC #2 is unchanged. Confirm twist-to-release before install. Do not treat 10 A / 660 V as the DC breaking capacity.
-- Pressing the e-stop opens NC #1: 24V_MOTOR falls to 0 V (LED off, actuator unpowered, ISO1042 bus side unpowered; ISO1042 bus pins go high-Z when unpowered, per the TI datasheet). NC #2 opens at the same time, so pin 2 reads HIGH. Firmware logs `ESTOP`, zeros torque, and latches. ISO1042 VCC2 is powered from 24V_MOTOR after NC #1, so CAN feedback stops and `CAN_TIMEOUT` follows `ESTOP`. A sense-wire-open case (mushroom still released, NC #1 still closed) latches `ESTOP` from pin 2 HIGH and does not by itself drop 24V_MOTOR or force `CAN_TIMEOUT`.
-- Releasing / twisting the mushroom re-closes NC #1 (24V_MOTOR returns) and NC #2 (pin 2 returns LOW). Firmware stays in `FAULT` after release until an explicit `RESET` and a START/ARM press (QA-T-S08 / QA-T-S09). Releasing the e-stop does not clear the fault and does not re-arm motion.
-- QA-T-H01: press during idle and during motion, 10× each — motor voltage 0 V, motion stops, firmware logs `ESTOP`, fault latches. QA makes a **sense wire open** case mandatory under QA-T-H01: mushroom released, open the NC #2 conductor, pin 2 reads HIGH, firmware latches `ESTOP`. Motor voltage is not required to fall for that case. The QA role doc does not list the open-wire case yet.
+- **IF-04 pin 2 polarity / 2NC sense change, per D-007.** D-007 is final on PR #2 (`5653764`). `docs/team/03_ELECTRONICS_ENGINEER.md` §4 and `docs/team/04_SOFTWARE_ENGINEER.md` §8 on `main` still say an NO contact and pin 2 LOW = pressed. Those role-guide lines are outdated and get fixed in a follow-up PR. Build and firmware follow D-007. When the bus returns, the GDS68 power-up behaviour is **TBD per the manual**. It must come up **idle** and must not execute a stale command. Firmware re-inits, then `RESET`, then START/ARM, before motion.
+- The e-stop is on the control box / table, not on the module (ME architecture). It must be within reach whenever the actuator has power. Acceptance if a mushroom were ever put in the bus itself: twist-to-release latching, and contact DC break **≥ 7.5 A at 24 V** (≥ 10 A preferred for the 22 Nm case). No 22 mm 2NC e-stop found states DC-13 ≥ 7.5 A at 24 V (IDEC HW, 5 A, was the best figure found), so the e-stop **must not** carry the bus directly.
+- **Baomain [NPBM22-R02R](https://baomain.com/products/baomain-emergency-stop-push-button-switch-2nc-npbm22-r02r) stays CANDIDATE - DO NOT ORDER.** The page states 22 mm, 2 NC, **10 A / 660 V**, UL/CSA/CE/TUV, $12.79. It does not say latching, Ith, or a 24 V DC breaking rating. That AC figure is not acceptance.
+- **Relay candidate — CANDIDATE – NOT ORDERED:** TE F4 **V23134-A0053-C643**, 20 A NO break at 28 V DC (resistive, or inductive with suppression), coil 24 V / 324 Ω / 1.8 W, 2 ms typical release **unsuppressed**, $16.76 at Newark. Fallback, also not ordered: Song Chuan **303-1AH-C-R1-U04-24VDC**, $3.01. Coil suppression is a **diode plus a Littelfuse SMAJ33A** TVS ($0.52), not a plain diode alone. Release time **with** the diode and TVS is **TBD** and is measured in QA-T-S06.
+- Pressing the e-stop opens NC #1, the coil drops, and 30–87 opens. 24V_MOTOR falls (LED off, actuator unpowered, ISO1042 bus side unpowered; ISO1042 bus pins go high-Z when unpowered, per the TI datasheet). NC #2 opens at the same time, so pin 2 reads HIGH unless the sense wire is shorted to logic GND. Firmware logs `ESTOP`, zeros torque, and latches. **QA-T-H01 passes only if 24V_MOTOR < 1 V within the measured time after the press.**
+- Releasing / twisting the mushroom re-closes NC #1 (coil can pull in again, so the bus can return) and NC #2 (pin 2 returns LOW if the wire is intact). Firmware stays in `FAULT` until an explicit `RESET` and a START/ARM press (QA-T-S08 / QA-T-S09). Release with CAN idle must produce **no motion until RESET**.
+- QA-T-H01 cases, in addition to press during idle and during motion, 10× each: **sense wire open** (mushroom released, NC #2 conductor open, pin 2 HIGH, `ESTOP` latches; the bus is not required to fall); **sense short-to-GND** (e-stop pressed, pin 2 may read LOW, and the bus must still be < 1 V). The QA role doc does not list these cases yet.
 
 ```mermaid
 flowchart TB
-  PSUP["PSU +24 V"] --> FUSE["7.5 A fuse"]
-  FUSE --> NC1["E-stop NC #1<br/>motor contact block"]
-  NC1 -->|"closed when released"| VMOT["24V_MOTOR"]
+  PSUP["LRS-150-24 +24 V"] --> FUSE["7.5 A fuse"]
+  FUSE --> RELAY["Relay NO 30-87<br/>bus opens if coil power is lost"]
+  RELAY --> VMOT["24V_MOTOR"]
   VMOT --> ACT["Actuator V+"]
-  VMOT --> LED["Power LED + current-limiting resistor"]
-  VMOT --> BUCK["24 to 5 V buck to ISO1042 VCC2"]
+  VMOT --> LED["Power LED"]
+  VMOT --> CLAMP["Bus clamp, mandatory, part TBD"]
+  VMOT --> BUCK["Buck to ISO1042 VCC2"]
+  FUSE --> COILSRC["Coil feed, before 30-87<br/>not from 24V_MOTOR"]
+  COILSRC --> NC1["E-stop NC #1"]
+  NC1 --> QCOIL["Low-side transistor<br/>watchdog, can only open"]
+  QCOIL --> COIL["Relay coil<br/>diode plus SMAJ33A"]
   PSUM["PSU −V"] --> MGND["Motor GND"]
   LED --> MGND
   ACTG["Actuator GND"] --> MGND
+  COIL --> MGND
 
   PIN2["Teensy pin 2<br/>INPUT_PULLUP"] --> NC2["E-stop NC #2<br/>logic contact block"]
   NC2 -->|"closed when released<br/>LOW = healthy"| LGND["Logic GND"]
@@ -158,8 +173,12 @@ flowchart TB
 
 - **Both** the ADuM4160 USB isolator and the ISO1042 isolated CAN transceiver are in the signal path. This is not optional.
 - Logic GND (Teensy, MyoWare, electrodes, kit-ID pull-up, e-stop NC #2, ISO1042 GND1) and motor / PSU GND (actuator, 24 V return, e-stop NC #1, ISO1042 GND2, PSU earth) **stay separate**. No intentional bond, no star between the two sides, and no bond between the two e-stop contact blocks.
-- QA-T-H03: continuity between any electrode snap / MyoWare GND and 24 V-side GND or PSU earth must be an open circuit (**> 10 MΩ**), in the exact human-test configuration.
-- Logic side for human tests: the ADuM4160 carries USB **data only**. Teensy 5 V comes from a separate power bank on the logic side into VIN, with the VUSB–VIN pads cut (§7). Not from 24 V, and not from the isolator’s 100 mA rail.
+- QA-T-H03, in the exact human-test configuration, including the power bank if one is fitted:
+  - Continuity between any electrode snap / MyoWare GND and 24 V-side GND or PSU earth is an open circuit (**> 10 MΩ**).
+  - Kit-ID pins are on the logic side: Teensy **A1 (15)** and the kit **JST-XH** connector, including the insulated kit resistor, must also be **> 10 MΩ** to 24 V-side GND and PSU earth.
+  - **NC #1 terminals ↔ NC #2 terminals ↔ mushroom body > 10 MΩ at 500 V DC.** The contact blocks must have a **stated isolation rating between poles**. One housing is not that rating.
+  - Both D-003 barriers (USB isolator and isolated CAN) are fitted. QA will also measure **powered leakage**, not only unpowered continuity (QA-F-09).
+- Logic side for human tests: the ADuM4160 carries USB **data only**. Teensy 5 V comes from a separate power bank on the logic side into VIN (§7). Not from 24 V, and not from the isolator’s 100 mA rail. The bank is **never on a charger or on mains while the device is worn**.
 - ISO1042 VCC2 comes only from the motor-side 24→5 V buck, referenced to motor GND.
 
 ---
@@ -168,7 +187,7 @@ flowchart TB
 
 | Circuit | Gauge | Notes |
 |---|---|---|
-| 24 V motor power (PSU → fuse → e-stop NC #1 → actuator V+ / GND) | **18 AWG** (minimum 20 AWG) | Team EE spec. Short, protected by the 7.5 A fuse. |
+| 24 V motor power (PSU → fuse → relay NO 30–87 → actuator V+ / GND) | **18 AWG** (minimum 20 AWG) | Team EE spec. The mushroom does not carry this current. |
 | CAN_H / CAN_L | Twisted pair, 24–26 AWG typical | ≤ 1 m; 120 Ω termination at each end of the bus (see §10 for the MikroE built-in terminator). |
 | EMG, kit ID, e-stop sense, button, buzzer | 24–26 AWG | EMG leads short (≤ 15 cm), twisted, ≥ 10 cm from motor power, cross at 90° if they must meet. |
 | PSU mains | As provided / strain-relieved | Enclosed terminals; earth connected. |
@@ -188,14 +207,15 @@ Source: Mean Well [LRS-150 series datasheet](https://www.meanwell.com/Upload/PDF
 | Rated power | 156 W |
 | Overload protection | 110–140% of rated output power, hiccup mode, auto-recovery |
 
-The team specifies an inline **7.5 A** blade fuse, as close as possible to the PSU +V output, then e-stop NC #1, then 24V_MOTOR.
+The team specifies an inline **7.5 A** blade fuse, as close as possible to the PSU +V output. Under the §3 proposal the fuse is ahead of both the relay NO contact and the coil feed.
 
 Rationale:
 
 - 6.5 A is the PSU’s continuous rating. A fuse at or below 6.5 A can nuisance-blow at full load or on inrush; **7.5 A** is the next common ATC / ATO blade size above 6.5 A.
-- 7.5 A is about 15% above 6.5 A, which sits inside the PSU’s 110–140% overload window (about 7.15–9.1 A at 24 V). The fuse protects the **downstream wiring** against a short; the PSU’s hiccup OCP remains a backup.
+- 7.5 A is about 15% above 6.5 A, which sits inside the PSU’s 110–140% overload window (about 7.15–9.1 A at 24 V). The PSU hiccup can therefore act **before** the fuse. It is not treated as a backup that makes the fuse sufficient on its own.
+- QA estimates, **to be verified** on the bench (QA-F-14 / QA-F-27): **22 Nm ≈ 10 A** and **16 Nm ≈ 5.4 A** at 24 V. 22 Nm is above the 6.5 A PSU rating on that estimate.
 - 18 AWG motor wiring is consistent with a 7.5 A fuse on a short chassis run (team minimum is 20 AWG).
-- The fuse does **not** replace the e-stop. NC #1 remains a series contact after the fuse and must still cut 24V_MOTOR directly.
+- Protection that is counted is the chain **fuse + e-stop relay + watchdog cut**, with the currents **measured** per QA-F-27 / QA-F-14. The fuse does **not** replace the e-stop. NC #1 still has to drop the relay coil with no software, and the NO contact has to open the bus.
 
 ---
 
@@ -229,7 +249,11 @@ This is a separate budget from the 3.3 V pin. For human tests the Adafruit isola
 
 **QA S2, isolated 5 V budget (answered here; still measure before E7).** The [Adafruit #2107](https://www.adafruit.com/product/2107) isolated output is **100 mA**. [PJRC](https://www.pjrc.com/store/teensy41.html) says a Teensy 4.0 at 600 MHz draws about **100 mA**, and tells us to use that figure for the 4.1 until we measure one. Peripherals sit on top of that, so the isolator cannot power the board.
 
-Human-test fix: power the Teensy from a **separate USB power bank on the logic side, into VIN**, and **cut the VUSB–VIN pads** on the bottom of the Teensy. The isolator then carries USB data only and cannot be back-fed ([PJRC](https://www.pjrc.com/store/teensy41.html): do not apply VIN while USB power is connected unless those pads are separated). The bank stays on the logic side of the barrier. The bank’s part number and price are **TBD** (no product page loaded). Alternative, also **TBD**: a higher-current isolated USB part, cited only after a datasheet is in hand. Record the measured 5 V current in `electronics/isolation.md` (E7). This does not relax REQ-16.
+Human-test fix: power the Teensy from a **separate USB power bank on the logic side, into VIN**. The bank is **never on a charger or on mains while the device is worn**. Run **QA-T-H03 with the bank installed**.
+
+Back-feed: [PJRC](https://www.pjrc.com/store/teensy41.html) says not to apply VIN while USB power is connected unless the **VUSB–VIN pads are cut**. QA (QA-F-25) also notes PJRC’s **diode-OR** of VIN and VUSB as the alternative that avoids cutting the pads. Either method is acceptable. Both must keep the isolator from being back-fed. The drawing uses the cut pads. The bank stays on the logic side of the barrier. The bank’s part number and price are **TBD** (no product page loaded). Alternative, also **TBD**: a higher-current isolated USB part, cited only after a datasheet is in hand.
+
+**Measure before E7** with a USB meter on the logic-side supply, in **ARMED** and in **ASSIST**. Require **≥ 30% margin** under the source limit that is actually in use. Any isolator brown-out reset during a session is a **safety event** (QA-F-25, QA-F-01), because there is no credited actuator watchdog in the protocol spec. Record the current in `electronics/isolation.md`. This does not relax REQ-16.
 
 ### ISO1042 bus side (VCC2, motor side — not on the 3.3 V budget)
 
@@ -245,8 +269,8 @@ Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row
 |---|---|---|---|
 | 22 (CTX1) | CAN1 TX | out | to transceiver TXD |
 | 23 (CRX1) | CAN1 RX | in | from transceiver RXD |
-| A0 (14) | EMG ENV | analog in | MyoWare ENV through **1 kΩ** series; sensor powered at 3.3 V so the pin stays ≤ 3.3 V |
-| A2 (16) | EMG RAW (optional) | analog in | same **1 kΩ** series; for debugging/plots |
+| A0 (14) | EMG ENV | analog in | MyoWare ENV, lead marked **MAX 3.3 V**; **1 kΩ** then a BAT54S (or similar) clamp to 3.3 V and GND |
+| A2 (16) | EMG RAW (optional) | analog in | same **MAX 3.3 V** label, **1 kΩ**, and clamp; for debugging/plots |
 | A1 (15) | Kit ID | analog in | 10 kΩ pull-up to 3.3 V + kit resistor to GND |
 | 2 | E-stop sense | in, pull-up | NC #2 to logic GND; LOW = released (closed); HIGH = pressed or sense wire open. No NO contact. Per D-007 |
 | 3 | Buzzer | out | short beep on state change/fault |
@@ -255,13 +279,14 @@ Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row
 | 3.3 V | MyoWare V+, pull-up, transceiver | — | max ~250 mA total budget. MyoWare V+ is this pin, **never 5 V** |
 | GND | common logic ground | — | |
 
-**MyoWare pin protection (QA).** Power the MyoWare 2.0 only from the Teensy 3.3 V rail. SparkFun’s loaded page for DEV-27924 says the supply is typically +3.3 V to +5 V, maximum +5.47 V. It does not say 3.1 V. At 5 V the ENV/RAW pins could exceed 3.3 V, and the Teensy pins are not 5 V tolerant, so 5 V power is not allowed. A **1 kΩ** series resistor on A0 and on A2 limits current into the pin if a fault drives it above 3.3 V. PJRC does not publish a continuous clamp-diode current, so the resistor is not permission to run the sensor from 5 V.
+**MyoWare pin protection (QA-F-28).** Power the MyoWare 2.0 only from the Teensy 3.3 V rail. SparkFun’s loaded page for DEV-27924 says the supply is typically +3.3 V to +5 V, maximum +5.47 V. It does not say 3.1 V. At 5 V the ENV/RAW pins could exceed 3.3 V, and the Teensy pins are not 5 V tolerant, so 5 V power is not allowed. Label the ENV and RAW leads **MAX 3.3 V**. On A0 and on A2, after a **1 kΩ** series resistor, add a **BAT54S or similar Schottky pair** to 3.3 V and to GND. The 1 kΩ limits clamp current. PJRC does not publish a continuous clamp-diode current for the Teensy pin itself, so the external pair is the clamp that is counted, and it is still not permission to run the sensor from 5 V.
 
 **Proposed IF-04 additions (not frozen).** Pin 5 is unused in the table above.
 
 | Teensy pin | Signal | Direction | Status |
 |---|---|---|---|
 | 5 | Heartbeat | out | PROPOSAL, §13. Free in the frozen IF-04 table. Toggles from the 1 kHz loop. Not a committed pin until PM and CS agree |
+| 6 | Cut-state readback | in | PROPOSAL, IF-04 change pending. Reads the logic-side latch (powers up off). Do not wire pin 6 to 24V_MOTOR; a contact confirm would cross only through an optocoupler |
 | 18 (SDA) | Distal-hub angle | I2C | PROPOSAL for the REQ-20 clutch option. [PJRC Wire](https://www.pjrc.com/teensy/td_libs_Wire.html): Teensy 4.1 SDA is pin 18. Free in the frozen table |
 | 19 (SCL) | Distal-hub angle | I2C | PROPOSAL, same option. PJRC: Teensy 4.1 SCL is pin 19 |
 
@@ -308,9 +333,9 @@ Human tests require **both** of the following. Neither may be omitted.
 - Signals: TXD / RXD on the Click (wired to Teensy pins 22 / 23; confirm TX/RX direction in E2 — the Click silkscreen follows UART naming).
 - CAN: J1 CANH/CANL header and a DB9. Prefer the header or a harness to the actuator connector (type TBD).
 
-**Built-in termination (verified on the v100 schematic):** R2 and R3 are **60.4 Ω** in a split termination between CANH and CANL (with C1 = 4700 pF), i.e. about **121 Ω** already on the Click. These parts are not shown as jumpered. Therefore **do not add a second 120 Ω at the Teensy end**. The far end (actuator) still needs 120 Ω, or a built-in terminator if the seller manual confirms one. Power-off measurement of CAN_H–CAN_L should be **~60 Ω** if both ends are terminated (IF-05). If it reads ~120 Ω, the actuator end is missing; if ~40 Ω, there is an extra terminator.
+**Built-in termination (verified on the v100 schematic):** R2 and R3 are **60.4 Ω** in a split termination between CANH and CANL (with C1 = 4700 pF), i.e. about **121 Ω** already on the Click. These parts are not shown as jumpered. Therefore **do not add a second 120 Ω at the Teensy end**. The actuator end still needs 120 Ω unless the GDS68 has a **built-in switchable** terminator (**TBD per the manual**). The BOM lists that resistor. It is not ordered as a second part at the Teensy. Power-off measurement of CAN_H–CAN_L should be **~60 Ω** if both ends are terminated (IF-05). If it reads ~120 Ω, the actuator end is missing; if ~40 Ω, there is an extra terminator.
 
-**USB speed caveat (verify before E7):** Adafruit #2107 is **low/full speed only** (1.5 / 12 Mbit/s), not USB high speed. PJRC documents the Teensy 4.1 USB device port at **480 Mbit/s** by default. CS review on this PR: the Teensy falls back to 12 Mbit/s when the host cannot do high-speed, and the IF-07 stream is about 12–15 kB/s, so no firmware change is expected. Confirm that fallback on the bench with CS; this does not relax isolation.
+**USB speed caveat (verify before E7):** Adafruit #2107 is **low/full speed only** (1.5 / 12 Mbit/s), not USB high speed. PJRC documents the Teensy 4.1 USB device port at **480 Mbit/s** by default. CS review on this PR: the Teensy normally negotiates 12 Mbit/s when the host cannot do high-speed, and the IF-07 stream is about 12–15 kB/s. **Test that negotiated full-speed link before forcing 12 Mbit/s in the toolchain**, and record the result in E7. This does not relax isolation.
 
 ---
 
@@ -322,14 +347,14 @@ PM’s **D-004** working assumption is that the **proximal lever belongs to the 
 
 ## 12. Open questions
 
-1. **Seller CAN manual (needed before W3 / E2 and CS driver work):** bit rate (expected 1 Mbps, IF-05), node ID, command / feedback frame format, and whether the GDS68 has a **built-in 120 Ω terminator**. Request remains with PM / EE to OpenELAB / SteadyWin, together with the STEP model.
+1. **Seller CAN manual, STEP, and 2D.** QA says the GIM8108-8 STEP, 2D drawings, and GIM driver protocol spec are on the OpenELAB product page under Reference Documents. **No URL for those files is in this repo, so the source is TBD** until someone pastes the link. Default CAN rate used here is **500 kbps**; E6 sets **1 Mbps** before bring-up. Whether the GDS68 terminator is built-in and switchable is **TBD per that manual**. The protocol spec documents **no comm-loss watchdog** (QA-F-01), so the §13 hardware watchdog is **required**, not optional.
 2. **Actuator connector type** for 24 V and CAN (XT30 vs seller-specific; JST-GH/XH vs 4-pin JST-XH). Needed to freeze E5.
-3. **24 V → 5 V buck** module: the BOM candidate is Pololu D24V10F5 (#2831), 5 V / 1 A, Vin up to 36 V, which is above the ISO1042 ICC2 max of 73.4 mA. Confirm the part, the ≥33 µF / ≥50 V input capacitor Pololu asks for above 20 V, and the mounting in E2. The buck is not isolated and stays on the motor side of the barrier.
+3. **24 V → 5 V buck and the mandatory bus clamp (QA-F-29, open S2).** Pololu D24V10F5 (#2831) is 5 V / 1 A, Vin max 36 V, above the ISO1042 ICC2 max of 73.4 mA, and it is not isolated. A bus clamp on 24V_MOTOR is mandatory (§2); the part is TBD pending pricing. A ≥ 60 V-input buck is optional on top, not instead of the clamp. Pololu #2815 is rig only (§2).
 4. **5 V measurement before E7.** The human-test arrangement is fixed in §7 (isolator = data only; logic-side power bank into VIN; VUSB–VIN pads cut). The bank part is still **TBD**. Measure Teensy 4.1 current at 600 MHz with the real peripherals. Also confirm USB full-speed through #2107 (§10).
 5. **MyoWare 2.0 supply current** and **buzzer current**: TBD. Supply voltage is cited in §7 (typically +3.3 V to +5 V on the SparkFun page; we use 3.3 V only). BOM buzzer candidate is Adafruit 160; the loaded page does not give current. Measure or cite a datasheet.
 6. **IF-01 cable-exit clearance ≥ 15 mm** to be confirmed against the GIM8108-8 STEP model (D-004 does not change this requirement).
-7. **E-stop 24 V DC breaking rating.** Baomain NPBM22-R02R is **CANDIDATE - DO NOT ORDER** until its 24 V DC breaking rating is confirmed against actuator peak current (QA S2 item vs REQ-12/QA-T-H01). The page lists 10 A / 660 V and 2 NC and does not state a DC rating, “Ith”, or twist-to-release. If no DC rating is available, pick a part that states one, or use the §13 proposal: a DC-rated contactor in series with 24V_MOTOR, coil switched by NC #1. That contactor part is **TBD** until a page states a 24 V DC rating at the actuator current. The §3 drawing stays the direct series cut until a D-number accepts §13. QA-T-H01 still has to show 0 V at the actuator when the mushroom is pressed.
-8. **REQ-20 / R-10 (provisional, D-009).** Independent hardware torque limit. A supply-side trip alone does not satisfy it. Route is TBD until the GDS68 manual arrives. See the REQ-20 note under §13.
+7. **E-stop relay, PROPOSAL, no D-number yet.** The mushroom must not carry the bus (§3). Baomain NPBM22-R02R stays **CANDIDATE - DO NOT ORDER**. TE F4 and the Song Chuan fallback are **CANDIDATE – NOT ORDERED**. QA-T-H01 still requires 24V_MOTOR **< 1 V** within the measured time after a press, including the sense short-to-GND case. Release time with diode + SMAJ33A is TBD (QA-T-S06).
+8. **REQ-20 / R-10 (provisional, D-009).** Independent hardware torque limit. A supply-side trip alone does not satisfy it. Route is still pending the GDS68 manual and QA-F-31’s three conditions: document the three safety layers, configure the driver phase-current limit and read it back at BOOT, and test with the software clamp bypassed (test build only) before any human test. Limit switches stay **out of v1**. The firmware latched cut 2° before the hard stop remains a logged condition and does not relax REQ-10 (≥ 5°). See §13.
 
 Isolated transceiver choice (formerly an open question) is **closed**: MikroE CAN Isolator 2 Click (ISO1042), bus side from 24V_MOTOR via a 24→5 V buck referenced to motor GND.
 
@@ -337,7 +362,7 @@ Isolated transceiver choice (formerly an open question) is **closed**: MikroE CA
 
 ## 13. PROPOSAL — hardware heartbeat watchdog (QA S1, REQ-14)
 
-**Status: PROPOSAL, pending a D-number from PM.** Not a frozen design. It does not relax REQ-12 or REQ-16. The §3 drawing (NC #1 directly in series with 24 V) stays the build until this proposal is accepted.
+**Status: PROPOSAL, pending a D-number from PM.** Not a frozen design and not an authorization to buy the relay. It does not relax REQ-12 or REQ-16. The bus still opens in hardware, with no software, when NC #1 opens the coil. The NO contact (30–87) is what carries the bus, because the mushroom must not.
 
 **QA S1.** REQ-14 requires motor torque to reach 0 within 50 ms of CAN loss or an invalid sensor. Today that path is firmware (`CAN_TIMEOUT` after 20 ms). If the firmware is hung, it cannot run that timeout. This proposal is a non-CAN hardware fallback.
 
@@ -348,18 +373,19 @@ Isolated transceiver choice (formerly an open question) is **closed**: MikroE CA
 - Teensy **pin 5** (free in the frozen IF-04 table; proposed addition, not agreed with CS yet) toggles a heartbeat from the **1 kHz** loop.
 - Firmware **stops toggling** on CAN timeout (20 ms), on any fault, or when a loop is missed.
 - Watchdog: a **retriggerable monostable**, 74LVC1G123 class, RC timeout **about 10 ms**, retriggered by each pin 5 edge. Candidate with a loaded datasheet: [TI SN74LVC1G123](https://www.ti.com/lit/ds/symlink/sn74lvc1g123.pdf) (SCES586E). It is a single retriggerable monostable, 1.65 V to 5.5 V, so 3.3 V logic is in range. Pulse width is set by an external resistor and capacitor. The datasheet’s published point is Cext = 0.1 µF and Rext = 10 kΩ → output pulse **1 to 1.1 ms**. About 10 ms is about ten times that RC product. The exact R and C are **TBD in E2** from the datasheet curves, not frozen here.
-- **Fast path:** the monostable output, through an **optocoupler** (part **TBD**), drives a **MOSFET high-side switch** in 24V_MOTOR (part **TBD**; must be rated for 24 V and for the actuator current, which the seller has not given). Turn-off of the switch itself is microseconds. Use the GDS68 **hardware enable** instead of the MOSFET **only if the manual shows that input**. The manual is not in hand, so enable is not assumed.
-- **Contactor:** a **DC-rated contactor** (part **TBD**) stays in series with 24V_MOTOR. E-stop **NC #1 switches only the coil**. Coil de-energized = contacts open = motor off, with no software. The mushroom stays latching. Contactor dropout time **does not count** toward the REQ-14 budget. This is also how the proposal resolves the e-stop DC breaking-rating item: the mushroom no longer has to break motor current. The contactor does, so it still needs a stated 24 V DC rating.
-- **Latch:** a latch flip-flop (part **TBD**) holds the MOSFET cut until **RESET + START/ARM**. A heartbeat returning on its own does not restore 24V_MOTOR.
-- The heartbeat crosses to the motor-power side **only through the optocoupler**. Logic GND and motor GND stay separate (REQ-16). The monostable and the latch sit on the logic side. The MOSFET, contactor coil, and contactor contacts sit on the motor side. Do not power the coil from the Teensy.
-- **Layer 1, still unconfirmed:** the GDS68’s own CAN timeout or per-command Duration, if the seller manual has one. This watchdog does not replace that check. It is the layer that still runs when our firmware does not.
+- **Fast path and coil drop:** the monostable output crosses an **optocoupler** (part **TBD**, REQ-16) and drives a **low-side transistor in series with NC #1** in the relay coil circuit. The transistor **can only open**. It cannot bypass NC #1. That drops the coil, and the NO contact (30–87) opens the bus. A MOSFET high-side in the bus (part **TBD**) may sit in series with 30–87; it is not a substitute for the relay, and Pololu #2815 is not that part (rig only, §2). Use a GDS68 hardware enable **only if the manual shows one**. It does not.
+- **Relay:** §3. Coil feed is the PSU side, before 30–87, not 24V_MOTOR. Suppression is a diode plus SMAJ33A. Unsuppressed TE release is 2 ms typical; release **with** suppression is measured in QA-T-S06 and is in the budget below.
+- **Latch:** a latch flip-flop (part **TBD**) **powers up off** (bus cut asserted) and holds the cut until **RESET + START/ARM**. A heartbeat returning on its own does not restore the bus. Teensy **pin 6** (proposed, not frozen) reads that logic-side latch. Pin 6 is not wired to 24V_MOTOR.
+- The heartbeat crosses to the motor-power side **only through the optocoupler**. Logic GND and motor GND stay separate (REQ-16). Do not power the coil from the Teensy.
+- **Layer 1 is not credited.** QA-F-01: the protocol spec documents no comm-loss watchdog. Duration-field behaviour after a lost link is not documented. This hardware watchdog is required.
 
 ```mermaid
 flowchart TB
   subgraph logic["Logic side, 3.3 V"]
     LOOP["1 kHz loop"] --> PIN5["Teensy pin 5 heartbeat"]
     PIN5 --> MONO["SN74LVC1G123<br/>retriggerable monostable<br/>RC timeout about 10 ms"]
-    MONO --> LATCH["Latch flip-flop, part TBD<br/>holds until RESET plus START/ARM"]
+    MONO --> LATCH["Latch, part TBD<br/>powers up OFF"]
+    LATCH --> PIN6["Teensy pin 6 readback<br/>proposal"]
   end
 
   subgraph barrier["Isolation barrier, REQ-16"]
@@ -367,17 +393,14 @@ flowchart TB
   end
 
   subgraph motor["Motor side"]
-    FUSE["After 7.5 A fuse"] --> CONT["DC-rated contactor contacts<br/>part TBD"]
-    CONT --> FET["MOSFET high-side<br/>part TBD"]
-    FET --> VMOT["24V_MOTOR"]
-    NC1["E-stop NC #1"] --> COIL["Contactor coil"]
-    COIL --> CONT
-    ENABLE["GDS68 hardware enable<br/>only if the manual shows one"]
+    FUSE["After 7.5 A fuse, PSU side"] --> RELAY["Relay NO 30-87"]
+    RELAY --> VMOT["24V_MOTOR"]
+    FUSE --> NC1["E-stop NC #1"]
+    NC1 --> QLOW["Low-side transistor<br/>can only open"]
+    QLOW --> COIL["Relay coil<br/>diode plus SMAJ33A"]
   end
 
-  LATCH --> OPTO
-  OPTO --> FET
-  OPTO -.-> ENABLE
+  LATCH --> OPTO --> QLOW
 ```
 
 ### REQ-14 time budget
@@ -386,12 +409,13 @@ The hung-firmware case is the one this hardware has to meet. Firmware that is st
 
 | Step | Time | Basis |
 |---|---|---|
-| Heartbeat-loss detection | ~10 ms | Monostable RC. Edges every 1 ms while the 1 kHz loop runs; timeout starts when edges stop |
-| Optocoupler and MOSFET | < 1 ms | Switch turn-off. Parts TBD; this allocation is not a measured delay |
-| Driver bulk-capacitor hold-up | **UNKNOWN** | Must be measured. The driver may keep producing torque from its bus capacitors after 24V_MOTOR is cut |
-| Torque decay after current is zero | **UNKNOWN** | Mechanical; measure with the scope test below |
-| Contactor dropout | not in this budget | E-stop path only. Latching, not the REQ-14 timer |
-| **Target** | **≤ 50 ms** | REQ-14, heartbeat-stop to zero phase current, including hold-up. Not met on paper until hold-up is measured |
+| CAN loss detected, heartbeat stops | 20 ms | Firmware CAN timeout, or immediate if the loop is already dead |
+| Opto and coil transistor | 1 ms | Allowance, not yet measured |
+| Monostable | 10 ms | RC timeout after the last edge |
+| Relay release with diode + SMAJ33A | **measured, TBD** | Unsuppressed TE figure is 2 ms typical. Suppression changes it. QA-T-S06 |
+| **Target sum** | **≤ 50 ms** | 20 ms + 1 ms + 10 ms + measured release. Not accepted until the measurement is in |
+
+Driver bus-capacitor hold-up is still **UNKNOWN** and is inside the same scope measurement (heartbeat-stop or CAN unplug to zero phase current). It is not a reason to drop the relay term from the sum.
 
 **Verification.** QA-T-S06 measures heartbeat-stop to zero phase current on a scope. The QA role doc today says “unplug CAN while moving; torque 0 within 50 ms” and does not yet say “phase current on a scope”. That procedure text is QA’s to add.
 
@@ -401,9 +425,9 @@ D-009 on PR #2 (commit `5653764`) adds **REQ-20**, provisional pending the medic
 
 A supply-side overcurrent trip **alone does not satisfy REQ-20**. At low speed or stall, torque follows phase current, while DC-bus current follows electrical power, so bus current can stay modest while torque is high. REQ-03 / REQ-04 must not be claimed as hardware-enforced until the bench shows it. The QA FMEA starter row for Excess torque still lists only the software torque clamp and kit ID.
 
-**Route: TBD after the GDS68 manual arrives.** D-009 leaves two routes open:
+**Before any human test,** configure the driver phase-current limit and **read it back at BOOT**. Test it with the software clamp **bypassed** (test build only). The numeric limit is not frozen: QA-F-31’s example (~16 A if Kt = 1.0 Nm/A) needs the manual. **Route: still pending the GDS68 manual and QA-F-31’s three conditions** (document the three safety layers, configure and read back the driver limit, and pass the bypass test). D-009 leaves two routes open:
 
 1. The driver’s stored phase-current limit, if the manual shows one.
 2. An elbow slip clutch set to about **5 Nm** (D-009), with slip detection.
 
-Clutch-option detection, proposed here, not ordered: a distal-hub angle sensor on I2C, fault if that angle and the actuator angle differ by more than **2°**. [PJRC Wire](https://www.pjrc.com/teensy/td_libs_Wire.html) puts Teensy 4.1 SDA on pin 18 and SCL on pin 19. Both are free in the frozen IF-04 table. The name AS5600 was requested for this sensor. Its datasheet did not load in this pass, so the part is **TBD** until that datasheet is cited. D-009 also allows a witness-mark ZERO before ARM instead of a second sensor. The clutch itself is Mechanical.
+Clutch-option detection, proposed here, not ordered: a distal-hub angle sensor on I2C, fault if that angle and the actuator angle differ by more than **2°**. [PJRC Wire](https://www.pjrc.com/teensy/td_libs_Wire.html) puts Teensy 4.1 SDA on pin 18 and SCL on pin 19. Both are free in the frozen IF-04 table. The name AS5600 was requested for this sensor. Its datasheet did not load in this pass, so the part is **TBD** until that datasheet is cited. D-009 also allows a witness-mark ZERO before ARM instead of a second sensor. The clutch itself is Mechanical. Limit switches stay **out of v1** (QA OK). Omron D4N-1120 is listed in the BOM only as not ordered and not recommended. A firmware latched cut **2° before the hard stop** remains a logged condition. It does not relax REQ-10, which is still a software stop **≥ 5°** before each hard stop.
