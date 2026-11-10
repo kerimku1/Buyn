@@ -53,8 +53,8 @@ static void expect_deg(float rad, float deg) {
 void test_req10_soft_margin_inside_hard_stops(void) {
   expect_deg(kKitElbow.q_min, 0.0f);
   expect_deg(kKitElbow.q_max, 120.0f);
-  expect_deg(kKitElbow.q_hard_min, 0.0f);
-  expect_deg(kKitElbow.q_hard_max, 120.0f);
+  expect_deg(kKitElbow.q_hard_min, -5.0f);
+  expect_deg(kKitElbow.q_hard_max, 125.0f);
   expect_deg(kKitElbow.q_soft_min, 5.0f);
   expect_deg(kKitElbow.q_soft_max, 115.0f);
 
@@ -83,6 +83,16 @@ void test_req10_soft_margin_inside_hard_stops(void) {
   TEST_ASSERT_EQUAL_INT(95, kKneeHardMaxDeg);
   TEST_ASSERT_EQUAL_INT(85, kKneeSoftMaxDeg);
   TEST_ASSERT_TRUE((kKneeHardMaxDeg - kKneeSoftMaxDeg) >= 5);
+
+  // Elbow hard stops are -5/125. Soft stays 5/115, a 10 deg margin.
+  const int elbow_ext = kElbowSoftMinDeg - kElbowHardMinDeg;
+  const int elbow_flex = kElbowHardMaxDeg - kElbowSoftMaxDeg;
+  TEST_ASSERT_EQUAL_INT(-5, kElbowHardMinDeg);
+  TEST_ASSERT_EQUAL_INT(125, kElbowHardMaxDeg);
+  TEST_ASSERT_EQUAL_INT(10, elbow_ext);
+  TEST_ASSERT_EQUAL_INT(10, elbow_flex);
+  TEST_ASSERT_TRUE(elbow_ext >= 5);
+  TEST_ASSERT_TRUE(elbow_flex >= 5);
 
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 8.0f, kKitElbow.tau_max);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 16.0f, kKitKnee.tau_max);

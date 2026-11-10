@@ -4,10 +4,9 @@
 // PROVISIONAL except where a decision says otherwise. ME has not landed
 // docs/kit_params.md on main. Do not treat these numbers as measured.
 //
-// Elbow: ME PR #1 (me/week1-m1-m3) proposes hard stops at -5/125 deg.
-// This branch still uses 0/120, with soft stops at 5/115. Once that
-// proposal is accepted, the soft window can move out to 0..120 and still
-// sit 5 deg inside the hard stops (REQ-10).
+// Elbow hard stops are -5/125 deg, matching Mechanical kit_params.md
+// (IF-06), confirmed by PM. Soft stops stay 5/115, a 10 deg margin.
+// Usable range stays 0..120 (REQ-01).
 //
 // Knee stops are D-008 (provisional, pending the medical partner).
 // Extension hard stop is 0 deg and soft extension stays at 5 deg, so the
@@ -28,9 +27,9 @@
 
 constexpr int kElbowQMinDeg = 0;          // REQ-01
 constexpr int kElbowQMaxDeg = 120;        // REQ-01
-constexpr int kElbowHardMinDeg = 0;       // provisional hard stop, IF-06
-constexpr int kElbowHardMaxDeg = 120;
-constexpr int kElbowSoftMinDeg = 5;       // REQ-10 placeholder
+constexpr int kElbowHardMinDeg = -5;      // IF-06, confirmed by PM
+constexpr int kElbowHardMaxDeg = 125;
+constexpr int kElbowSoftMinDeg = 5;       // 10 deg inside the hard stop
 constexpr int kElbowSoftMaxDeg = 115;
 
 constexpr int kKneeQMinDeg = 0;           // REQ-02
@@ -42,6 +41,8 @@ constexpr int kKneeSoftMaxDeg = 85;
 
 constexpr int kReq10MarginDeg = 5;
 
+static_assert(kElbowHardMinDeg == -5 && kElbowHardMaxDeg == 125,
+              "IF-06: elbow hard stops are -5 and 125 deg");
 static_assert(kElbowSoftMinDeg - kElbowHardMinDeg >= kReq10MarginDeg,
               "REQ-10: elbow soft min must be >= 5 deg inside the hard stop");
 static_assert(kElbowHardMaxDeg - kElbowSoftMaxDeg >= kReq10MarginDeg,

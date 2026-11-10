@@ -168,14 +168,14 @@ On the rig stages the planned peak is 1.6 rad/s, so a 90° move in 1.5 s (about 
 
 `docs/kit_params.md` is not on `main`.
 
-Elbow hard stops are still the 0°/120° placeholder. ME PR #1 (`me/week1-m1-m3`) proposes −5°/125°. Once that is accepted, the soft window can move out to 0°..120° and still sit 5° inside the hard stops.
+Elbow hard stops are −5° and 125°, matching Mechanical `kit_params.md` (IF-06) as confirmed by PM. Soft limits stay 5° and 115°, a 10° margin inside those stops. Usable range stays 0°..120°.
 
 Knee stops follow D-008 (provisional, pending the medical partner). Extension hard stop is 0° and soft extension stays at 5°, so the REQ-10 margin is exactly 5° and the check is `>=`, not `>`. Flexion hard stop is 95° and the soft flexion limit stays at 85°.
 
 | | Elbow | Knee |
 |---|---|---|
 | `q_min`..`q_max` (REQ-01/02) | 0°..120° | 0°..90° |
-| hard stops | 0°..120° placeholder | extension 0°, flexion 95° (D-008, provisional) |
+| hard stops | −5°..125° (IF-06, PM confirmed) | extension 0°, flexion 95° (D-008, provisional) |
 | soft stops (REQ-10) | 5°..115° | 5°..85° |
 | `tau_max` | 8 N·m (REQ-03) | 16 N·m (REQ-04) |
 | `omega_max` | 2.0 rad/s (REQ-06) | 2.0 rad/s |
