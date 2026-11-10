@@ -116,7 +116,17 @@ Rules:
 
 The 24 V → 5 V buck candidate in `electronics/bom_electronics.md` is the Pololu D24V10F5 (#2831), Vin max 36 V. Input from 24V_MOTOR, output 5 V to the MikroE **VEXT** header (isolated VCC2 / GND2). Do not power VCC2 from the Teensy 5 V / 3.3 V rails. Keep the ≥33 µF / ≥50 V capacitor at the buck input.
 
-**Bus regen clamp (QA-F-29) — mandatory, open S2 until a part is chosen.** A limb that back-drives the motor can pump 24V_MOTOR above the parts on that rail. The GDS68 operating range in the EE role doc is 12–56 V, and the LRS-150-24 does not sink regenerative current. A clamp on 24V_MOTOR is required. It is a TVS or a brake resistor/chopper. The clamp voltage must sit **below the lowest voltage rating of anything on the bus** (driver maximum, bus bulk capacitors, PSU output capacitors, and the buck input if the buck is fed from this rail). The part is **TBD pending pricing**. This is not optional and it is not a substitute that a 60 V buck can replace. A buck with Vin(max) ≥ 60 V for the isolated CAN rail is **optional on top** of the clamp. If the D24V10F5 stays, the clamp must hold its input below 36 V. **Test:** measure the bus peak with a scope during a hard deceleration. [Pololu #2815](https://www.pololu.com/product/2815) (Big MOSFET Slide Switch with Reverse Voltage Protection, HP) is **rig use only** and is not part of the Human-Test Gate. It does not replace the e-stop relay or this clamp.
+**Bus regen clamp (QA-F-29) — mandatory. Candidate below is NOT ORDERED. S2 stays open until a part is chosen and the scope test passes.**
+
+The lowest-rated part on the motor bus is the D24V10F5 at **36 V**. The GDS68 range in the EE role doc is 12–56 V. QA’s rationale for not using a TVS or capacitors alone: a 5KP28A/33A clamps at about 45–53 V, and capacitors alone reach about 35 V in the knee case (0.71 J). The LRS-150-24 OVP is given as 28.8–33.6 V, and whether it tolerates back-feed is **unstated**. Lock the PSU voltage pot at **24 V**.
+
+- **Candidate, NOT ORDERED:** [Pololu #3777](https://www.pololu.com/product/3777) shunt regulator, fixed set point **33.0 V** (Pololu states ±3% on these fixed set points), **4.10 Ω**, **15 W**, **$15.98**. Mount it on the **driver side of the relay** (across 24V_MOTOR), not on the PSU side of 30–87. Pololu rates it for occasional pulses of up to tens of ms. A voltage held above the set point destroys it in under a second. At a 24 V pot setting the rail is below the set point, so it should only draw quiescent current in normal running.
+- **Series Schottky, candidate, NOT ORDERED:** onsemi **MBR1645G**, 16 A, 45 V, $2.26, from the PSU output **upstream of the fuse and the relay**, cathode toward the fuse, to block regen back into the PSU. It is not the e-stop and must not bypass 30–87. QA note: upgrade to a **≥ 30 A** part with a heatsink because of the **22 A** peak; dissipation is about **4.7 W at 7.5 A**.
+- **Bulk capacitors on this bus are 50 V only.** No 35 V parts. Optional candidate, NOT ORDERED: Panasonic **EEUFC1H222**, 2200 µF, 50 V, $4.02. The buck’s ≥33 µF input capacitor stays ≥ 50 V as well.
+- A buck with Vin(max) ≥ 60 V for the isolated CAN rail is still **optional on top** of this clamp. It does not replace the shunt or the Schottky.
+- **Test:** scope the bus during a hard knee deceleration at **2 rad/s**. The peak must be **≤ 34 V**.
+
+[Pololu #2815](https://www.pololu.com/product/2815) (Big MOSFET Slide Switch with Reverse Voltage Protection, HP) is **rig use only** and is not part of the Human-Test Gate. It does not replace the e-stop relay or this clamp.
 
 ---
 
@@ -124,7 +134,7 @@ The 24 V → 5 V buck candidate in `electronics/bom_electronics.md` is the Polol
 
 Two independent **NC** contact blocks in one 22 mm latching mushroom. There is **no NO contact** in the sense circuit. The blocks stay galvanically separate. The mushroom does **not** carry the motor bus.
 
-**PROPOSAL, pending owner decision (no D-number yet).** NC #1 switches the coil of a DC relay. The motor bus runs through that relay’s **NO contact (pins 30–87)**, so the bus **opens on coil power loss**. The coil is powered from the **LRS-150-24 output before the motor-bus relay contact**, on the supply side and away from regen, **not from 24V_MOTOR**. The socket must be rated at or above the motor current (part **TBD**). A low-side transistor in series with NC #1, driven by the §13 watchdog, can only **open** the coil circuit. It cannot bypass NC #1 and hold the coil on. Pressing the mushroom still removes motor power with no software (REQ-12).
+**PROPOSAL, pending owner decision (no D-number yet).** NC #1 switches the coil of a DC relay. The motor bus runs through that relay’s **NO contact (pins 30–87)**, so the bus **opens on coil power loss**. The coil is powered from the **LRS-150-24 output before the motor-bus relay contact**, on the supply side and away from regen, **not from 24V_MOTOR**. Socket candidate, **NOT ORDERED:** TE **VCF4-1000** PCB Mini-ISO, $3.17, [Newark 17M3156](https://www.newark.com/te-connectivity/vcf4-1000/relay-socket/dp/17M3156). Its current rating is **not stated**. Open item: a temperature-rise test at **10 A**, or a terminal that states a current rating at or above the motor current. A low-side transistor in series with NC #1, driven by the §13 watchdog, can only **open** the coil circuit. It cannot bypass NC #1 and hold the coil on. Pressing the mushroom still removes motor power with no software (REQ-12).
 
 - **NC #2** (logic side only): Teensy pin 2 (`INPUT_PULLUP`) → NC #2 → **logic GND**. Released = contact closed = pin 2 **LOW**. Pressed **or** the sense wire open = pin 2 **HIGH**, and firmware latches `ESTOP`.
 - A sense wire **shorted to logic GND** while the mushroom is pressed reads **LOW** and looks released. Pin 2 cannot see that fault. The credited cover is NC #1 opening the coil so the NO contact drops the bus in hardware. The public protocol spec documents **no** driver comm-loss watchdog (QA-F-01), so a driver CAN timeout is **not** credited for this case. The §13 hardware watchdog is what covers CAN loss when the e-stop is not pressed.
@@ -139,12 +149,13 @@ Two independent **NC** contact blocks in one 22 mm latching mushroom. There is *
 
 ```mermaid
 flowchart TB
-  PSUP["LRS-150-24 +24 V"] --> FUSE["7.5 A fuse"]
+  PSUP["LRS-150-24 +24 V<br/>pot locked at 24 V"] --> SCH["Schottky MBR1645G<br/>candidate, blocks PSU back-feed"]
+  SCH --> FUSE["7.5 A fuse"]
   FUSE --> RELAY["Relay NO 30-87<br/>bus opens if coil power is lost"]
   RELAY --> VMOT["24V_MOTOR"]
   VMOT --> ACT["Actuator V+"]
   VMOT --> LED["Power LED"]
-  VMOT --> CLAMP["Bus clamp, mandatory, part TBD"]
+  VMOT --> CLAMP["Pololu 3777 shunt<br/>driver side of relay<br/>NOT ORDERED"]
   VMOT --> BUCK["Buck to ISO1042 VCC2"]
   FUSE --> COILSRC["Coil feed, before 30-87<br/>not from 24V_MOTOR"]
   COILSRC --> NC1["E-stop NC #1"]
@@ -349,7 +360,7 @@ PM’s **D-004** working assumption is that the **proximal lever belongs to the 
 
 1. **Seller CAN manual, STEP, and 2D.** QA says the GIM8108-8 STEP, 2D drawings, and GIM driver protocol spec are on the OpenELAB product page under Reference Documents. **No URL for those files is in this repo, so the source is TBD** until someone pastes the link. Default CAN rate used here is **500 kbps**; E6 sets **1 Mbps** before bring-up. Whether the GDS68 terminator is built-in and switchable is **TBD per that manual**. The protocol spec documents **no comm-loss watchdog** (QA-F-01), so the §13 hardware watchdog is **required**, not optional.
 2. **Actuator connector type** for 24 V and CAN (XT30 vs seller-specific; JST-GH/XH vs 4-pin JST-XH). Needed to freeze E5.
-3. **24 V → 5 V buck and the mandatory bus clamp (QA-F-29, open S2).** Pololu D24V10F5 (#2831) is 5 V / 1 A, Vin max 36 V, above the ISO1042 ICC2 max of 73.4 mA, and it is not isolated. A bus clamp on 24V_MOTOR is mandatory (§2); the part is TBD pending pricing. A ≥ 60 V-input buck is optional on top, not instead of the clamp. Pololu #2815 is rig only (§2).
+3. **24 V → 5 V buck and the mandatory bus clamp (QA-F-29, S2 until the scope test passes).** Pololu D24V10F5 (#2831) is 5 V / 1 A, Vin max 36 V, and it is the lowest-rated part on the bus. Clamp candidate is Pololu #3777 (33.0 V, 4.10 Ω, 15 W, $15.98), **NOT ORDERED**, on the driver side of the relay, plus series Schottky MBR1645G upstream of the fuse (§2). Bus bulk caps are 50 V only. Test peak ≤ 34 V at 2 rad/s knee deceleration. A ≥ 60 V-input buck is optional on top, not instead of the clamp. Pololu #2815 is rig only (§2).
 4. **5 V measurement before E7.** The human-test arrangement is fixed in §7 (isolator = data only; logic-side power bank into VIN; VUSB–VIN pads cut). The bank part is still **TBD**. Measure Teensy 4.1 current at 600 MHz with the real peripherals. Also confirm USB full-speed through #2107 (§10).
 5. **MyoWare 2.0 supply current** and **buzzer current**: TBD. Supply voltage is cited in §7 (typically +3.3 V to +5 V on the SparkFun page; we use 3.3 V only). BOM buzzer candidate is Adafruit 160; the loaded page does not give current. Measure or cite a datasheet.
 6. **IF-01 cable-exit clearance ≥ 15 mm** to be confirmed against the GIM8108-8 STEP model (D-004 does not change this requirement).
