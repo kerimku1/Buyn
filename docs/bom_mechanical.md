@@ -1,0 +1,101 @@
+# Buyn — Mechanical BOM (priced, draft v0.2)
+
+Owner: **Buyn Mechanical** · Date: **10 November 2026** (America/New_York) · Status: **draft for PM / QA**
+
+Priced against the Week 1 design in `docs/mech_calcs.md` and `cad/M1_concept.md` on branch `me/week1-m1-m3` (PR https://github.com/kerimku1/Buyn/pull/1). Compared against the PM `$70` mechanical/hardware lot in `docs/budget.md` on `pm/week1-setup` (PR https://github.com/kerimku1/Buyn/pull/2).
+
+**Note for PM:** the current `$70` budget lot (midpoint of the `$60–80` guide range: “aluminum flat bar 1"×1/4", M3/M4 hardware, dowel pins, straps, foam, connectors, fuse holder”) **omits the 1/4" 6061 plate, PETG filament, TPU/rubber hard-stop pads, and steel M4 inserts** that IF-02 and the cuff/stop design actually need. Those four lines alone are **$71.48** if bought new on this lookup (plate $20.50 + PETG $23.99 + neoprene pads $15.00 + BILITOOLS M4 insert kit $11.99). R-09 (budget) is therefore worse than the published **$6.95** overage vs REQ-18 unless lab stock or a cut covers them.
+
+Rules used here: only unit prices from product pages that loaded with a visible price on 10 November 2026; **shipping and tax are excluded** (same as the PM budget). If a live price could not be confirmed, the line says **price not found** and is left out of both totals. Where a vendor only sells a larger pack or roll than we need, the pack/roll is the buy quantity and is called out. Sale prices are the current listed prices; regular prices are noted beside them.
+
+Lab-stock flag follows the agreed list: **Yes** for plate offcuts, plywood, rig weights, filament, generic M3/M4 screws (and M4 nuts/washers), foam, rubber sheet, and PTFE / UHMW slide tape. **No** for the 1"×1/4" bar, hardened dowels, and the M5 lever-to-hub screws. Hook-and-loop straps and the M4 helical-insert kit are **Possible** (common in university machine shops, but not on the Yes list), so they stay in the “lab covers candidates” remainder (total B).
+
+The knee slider is the **PTFE-slot version**, not an MGN9 rail, so no linear-rail cost is included.
+
+v0.2 (10 November 2026) replaces the three oversized v0.1 sell units after a live-page check for smaller packs, requested by PM before the budget merge. Old figures are kept in the change note at the bottom. Nothing has been ordered.
+
+---
+
+## Bill of materials
+
+| # | Item | Qty (buy unit) | Unit / pack price | Line total | Link | Lab-stock candidate? |
+|---|---|---|---:|---:|---|---|
+| 1 | 6061-T6511 extruded flat bar, 1/4" × 1", 72" (6 ft). About 1.5 m is needed: finished levers are 0.18+0.23 m (elbow) and 0.23+0.35 m (knee) ≈ 0.99 m, plus kerf and a little scrap. One 72" bar (1.83 m) covers this and is cheaper than two 36" cuts ($12.68 each). | 1 length | $17.45 | **$17.45** | [Online Metals part 1143](https://www.onlinemetals.com/en/buy/aluminum/0-25-x-1-aluminum-rectangle-bar-6061-t6511-extruded/pid/1143) (72" / 6 ft listed at $17.45) | **No** |
+| 2 | 6061-T651 plate, 1/4" (≈6 mm), 12" × 12". Covers the module plate (110×110 mm), output adapter, four Ø64 mm hub plates, and two stop blocks. An 8"×8" sheet is too tight: two 110 mm squares will not sit side-by-side on 203 mm. | 1 sheet | $20.50 (on sale; regular $33.95) | **$20.50** | [RMP 12"×12"×1/4" 6061-T651](https://www.rmpstore.com/RMP-6061-T651-Aluminum-Sheet-12-Inch-x-12-Inch-x-14-Inch-Thick_p_4499.html) (in stock). Comparables: Shapiro $56.81, Speedy Metals $59.51, Online Metals $73.46 for the same 12"×12" size. | **Yes** (lab plate offcuts) |
+| 3 | M4×0.7 socket head cap screws, class 12.9, DIN 912 / ISO 4762. About 30 total: IF-02 uses 4 bolts × 2 joints × 2 kits = 16; each kit stop block uses 2× M4 = 4 more; remainder is spares and clamp-up practice. Split 15× 12 mm (single 6 mm plate) and 15× 16 mm (two 6 mm plates or a washer stack). | 15 pcs M4×12 + 15 pcs M4×16 | $0.13 each | **$3.90** | [Bolt Depot 6507, M4×12](https://boltdepot.com/Product-Details?product=6507) ($0.13 ea / $8.39 per 100); [Bolt Depot 6509, M4×16](https://boltdepot.com/Product-Details?product=6509) ($0.13 ea / $8.74 per 100) | **Yes** (generic M4 screws) |
+| 4 | M4 hex nuts (DIN 934, class 8.8, zinc) and M4 flat washers (DIN 125, zinc). Small working pack: 25 of each. Most IF-02 joints use steel inserts rather than nuts; the pack covers the few through-bolted joints, fixtures, and spares. | 25 nuts + 25 washers | $0.05 each | **$2.50** | [Bolt Depot 4784 nuts](https://boltdepot.com/Product-Details?product=4784) ($0.05 ea / $2.54 per 100); [Bolt Depot 4525 washers](https://boltdepot.com/Product-Details?product=4525) ($0.05 ea / $1.28 per 100) | **Yes** (generic M4) |
+| 5 | M4×0.7 helical thread-repair kit for aluminium: HSS drill, STI tap, installation tool, tang-break tool, and **25 stainless-steel inserts**. IF-02 module-side threads (4 on the module plate + 4 on the output adapter = 8), plus spares for repeated kit swaps. Do not tap M4 into bare 6061 on the module faces. The live product page does not state insert length; IF-02 plates are 6 mm, so 1.5D (6.0 mm) inserts are required. If the kit inserts are shorter, add the confirmed 6.0 mm 12-pack below (not in the totals). | 1 kit (25 inserts) | $11.99 | **$11.99** | [Amazon, BILITOOLS M4×0.7 kit](https://www.amazon.com/BILITOOLS-Thread-Repair-Drill-Helicoil/dp/B09WN575ZR) (in stock, $11.99). Confirmed-length name-brand alternative, not used in the totals: [E-Z Lok EK40415](https://www.amazon.com/E-Z-Lok-Threaded-Insert-Products/dp/B0092QXE7Y) (10× 6 mm inserts, tap and tool) $37.97. The v0.1 Heli-Coil 5546-4 kit is still [Autoplicity $45.88](https://autoplicity.com/3620513-heli-coil-5546-4) (2 left at that price). Solid E-Z Lok M4 inserts with M8-1.25 exteriors were not used: they are 7.49 mm long, so they would stand proud of the 6 mm plate. | **Possible** (university shops often have helical-insert tools, more often in M6/M8 than M4; if the lab already has the M4 STI tap and tool, only the $4.51 insert pack is needed). Treated as **No** in the lab-stock remainder. |
+| 5b | Optional only, if the BILITOOLS inserts are shorter than 6 mm, or if the lab already has the M4 STI tap and tool: M4×0.7 × 6.0 mm (1.5D) free-running helical inserts, 12-pack. | 1 pack (12) | $4.51 | — (not in the totals; buy only if needed) | [Thread Tool Supply, part 83155](https://www.threadtoolsupply.com/m4x07-helical-thread-inserts.html) $4.51, in stock. | Same as row 5 |
+| 6 | M5×0.8 × 20 mm SHCS, class 12.9. Lever-to-hub joints: 2 bolts per lever × 4 levers (elbow proximal/distal + knee proximal/distal) = 8. | 8 pcs | $0.15 each | **$1.20** | [Bolt Depot 6523](https://boltdepot.com/Product-Details?product=6523) ($0.15 ea / $9.69 per 100) | **No** |
+| 7 | Ø4 × 12 mm steel dowel pins, DIN 6325 / ISO 8734A, 25-pack (covers ~10–14 needed: 2 per IF-02 joint × 4 joints = 8, plus 1 per lever-to-hub × 4, plus 1 per stop block × 2). | 1 pack (25) | $11.15 (MSRP $12.56) | **$11.15** | [SimSupply M39078.040.0012, PK25](https://www.simsupply.com/pins/manufacturer-varies-pin-steel-60hrc-4mm-dia-pk25-m39078-040-0012/) (in stock). Listed as **slip fit**. IF-02 wants h6 press-fit in the module/adapter and slip in the kit plate; confirm a matching press-fit pack at order time if this slip-fit lot is too loose for the module side. | **No** |
+| 8 | M3 brass heat-set inserts (CNC Kitchen M3 × 5.7 mm standard, 100-pack) plus M3×8 mm class 12.9 SHCS (25 pcs) for cuff-to-lever and other printed parts. | 1 insert pack + 25 screws | $11.99 + $0.11 each | **$14.74** | [Printed Solid, CNC Kitchen M3 × 5.7](https://www.printedsolid.com/products/cnc-kitchen-threaded-insert?variant=40670885740629) $11.99, in stock (image/SKU is the 100-piece standard pack); [Bolt Depot 13635, M3×8](https://boltdepot.com/Product-Details?product=13635) $0.11 ea / $7.62 per 100 | **Split:** M3 screws **Yes**; brass inserts **No** (not on the Yes list). $11.99 stays in the lab-stock remainder; $2.75 does not. |
+| 9 | PETG filament, 1 kg, 1.75 mm (cuffs, wall ≥ 3 mm with ribs). | 1 spool | $23.99 (on sale; regular $29.99) | **$23.99** | [Prusament PETG Jet Black 1 kg](https://www.prusa3d.com/en/product/prusament-petg-jet-black-1kg/) (in stock; ships from Printed Solid in the USA). Other standard 1 kg colours are the same $23.99 on this lookup (Black Friday 2026 pricing). | **Yes** (lab / makerspace filament) |
+| 10 | Hook-and-loop self-grip strap, 1" (25.4 mm) wide, 30 ft (9.14 m) roll, cut into about 6 cuff straps (25–50 mm width target; need is about 2–3 m). 1" meets the 25 mm minimum; 3/4" would not. | 1 roll | $10.22 (on sale; typical $11.35) | **$10.22** | [Amazon, VELCRO Brand ONE-WRAP, 1" × 30 ft black, VEL-30768-AMS](https://www.amazon.com/VELCRO-Brand-VEL-30768-AMS-Self-Gripping-Organization/dp/B09QH2NVM1) (in stock, sold by Amazon.com). Cheaper generic, not used in the totals: [QTBLY 1" × 30 ft](https://www.amazon.com/Double-Sided-Self-Gripping-Reusable-Multi-Purpose-Fasteners/dp/B0CJCJPX93) $6.99, in stock. The v0.1 Uline 1" × 75 ft roll is still [S-15758 at $40](https://www.uline.com/Product/Detail/S-15758/Hook-and-Loop-Tape/Uline-Self-Grip-Straps-1-x-75-Black). | **Possible** (treated as **No** in the lab-stock remainder) |
+| 11 | Closed-cell EVA foam, 6 mm (1/4"), for cuff padding (5–8 mm). Natural colour, one 42" × 43" sheet — far more than four cuffs need, but it is the cheap in-stock sell unit. | 1 sheet | $23.00 | **$23.00** | [Avetco E500 6 mm, Natural](https://www.avetcoinc.com/product/eva-foam-high-density-e500-6mm/?attribute_pa_color=natural) $23.00, in stock. White is also $23.00 (sold as four 21"×20" sheets); black is $33.00 for a 51"×40" sheet. | **Yes** |
+| 12 | Neoprene rubber sheet, 1/16" (1.59 mm), for the 1.5 mm hard-stop pads (not structural). Smallest in-stock cut is enough for both kits. | 1 sheet, 6" × 36" | $15.00 | **$15.00** | [American Material Supply, 1/16" × 6" × 36"](https://americanmaterialsupply.com/products/1-16-neoprene-sheet-7-lengths-available?variant=22602393681978) $15.00, in stock, 60 durometer. Next size (12"×36") is $16.00. | **Yes** (rubber sheet) |
+| 13a | UHMW polyethylene adhesive tape, 1" × 5 yd, 5 mil, for the knee slider guides (PTFE-slot design, not an MGN9 rail). Need is only about two strips ~300 mm long and 12–25 mm wide; this 5 yd roll is still larger than that need, but it is a right-sized sell unit compared with a 36 yd PTFE film roll. UHMW is a standard low-friction lining for sliding surfaces and is more abrasion-resistant than PTFE (the maker states a longer wear life than PTFE). | 1 roll | $12.90 | **$12.90** | [Amazon, APT UHMW tape, 1" × 5 yd, 5 mil](https://www.amazon.com/APT-Ultra-high-Polyethylene-Tape-Protection/dp/B08CHJDD91) (in stock, $12.90). The v0.1 Uline 1" × 36 yd PTFE film tape is still [S-14538 at $60](https://www.uline.com/Product/Detail/S-14538/Specialty-Tape/Teflon-PTFE-Film-Tape-1-x-36-yds). Short genuine PTFE film tape was either out of stock (3M 5180, 1" × 5 yd) or not cheaper (TapeCase 204-5, 1/2" × 5 yd $28.58; TapeCase SG56-06 PTFE-coated cloth, 1" × 5 yd $57.50). Cheap PTFE-coated fabric tape exists (e.g. [Harfington 1" × 33 ft](https://www.amazon.com/Temperature-Adhesive-Thickness-Machine-Impulse/dp/B0G62WCMDL) $7.09) but is vacuum-sealer grade; it was not used in the totals. A 10 mil virgin PTFE sheet, 12" × 12", 2-pack, is [$18.00](https://www.amazon.com/Ultra-Virgin-254mm-Thick-2-Pack/dp/B00U34VQ7Y) but has no adhesive. | **Yes** (PTFE / UHMW slide tape, agreed list) |
+| 13b | Light compression-spring assortment (knee slider). | 1 kit | **price not found** | — (excluded) | Product pages that loaded (McMaster, Home Depot, Tractor Supply, Century Spring, Uline) did not show a confirmable assortment-kit price. Re-check at order time (e.g. a small Everbilt / Century Spring #1 kit). | **Possible** |
+| 14a | Test-rig base: American birch plywood, 1/2" × 24" × 24". | 1 sheet | $21.99 | **$21.99** | [Woodcraft, 1/2" / 24" / 24"](https://www.woodcraft.com/products/woodcraft-woodshop-american-birch-plywood?variant=43978747019402) $21.99, in stock online. (1/4" 24×24 is $15.99 but is thin for a loaded dummy-limb stand.) | **Yes** (plywood) |
+| 14b | Optional instead of, or in addition to, plywood: 80/20 20-2020 T-slot extrusion. | not in the totals (alternative) | $0.0131 / mm + $3.00 cut charge. Example: 1× 1000 mm = **$16.10**; 2× 500 mm = **$19.10** | — | [80/20 20-2020](https://8020.net/20-2020.html) (500 / 1000 / 1500 / 2000 mm or custom; price per millimetre $0.0131 and $3.00 cut charge shown on the page) | Possible lab extrusion stock |
+| 14c | Rig dummy weights: 1.8 kg (elbow) and 2.5 kg, later 5 kg after G6 (knee), from `docs/kit_params.md`. | lab stock | **price not found** (not purchased; treated as lab stock) | — (excluded) | No buy-new listing was priced. | **Yes** (rig weights) |
+
+---
+
+## Totals (shipping and tax excluded)
+
+Verified lines only. 5b (optional 6 mm insert pack), 13b (springs) and 14c (weights) are **not** in either total. 14b (2020 extrusion) is an optional alternative and is **not** added on top of the plywood line.
+
+| | Amount |
+|---|---:|
+| **A. Total if everything above is bought new** | **$190.53** |
+| Lab-stock candidates (Yes rows, and the $2.75 of M3 screws in row 8) | $126.53 |
+| **B. Total if lab-stock candidates come from the lab** | **$64.00** |
+
+What remains in total B (must still be bought unless Mukhamed or the lab later covers them): the 1"×1/4" bar ($17.45), the BILITOOLS M4 insert kit ($11.99), M5×20 screws ($1.20), hardened dowels ($11.15), M3 heat-set inserts ($11.99), and the VELCRO strap roll ($10.22).
+
+If the lab also has hook-and-loop, total B falls to **$53.78**. If it already has an M4 STI tap and installation tool, the kit can be replaced by the $4.51 insert pack and total B falls to **$56.52** (or to **$46.30** if hook-and-loop is covered as well). If the BILITOOLS inserts are shorter than 6 mm and the $4.51 pack has to be added, totals A and B each rise by **$4.51**, to **$195.04** and **$68.51**.
+
+If the Prusa PETG, RMP plate, and VELCRO sales have ended at order time, use the regular prices ($29.99, $33.95, and $11.35). That would raise total A by **$20.58** to **$211.11**; total B would rise by **$1.13** to **$65.13**.
+
+---
+
+## Largest cost lines (buy-new), after the v0.2 pack check
+
+The three former oversized sell units are no longer the top costs. The largest remaining buy-new lines are now:
+
+1. **PETG filament — $23.99** (1 kg Prusament; Yes, lab/makerspace filament).
+2. **EVA foam — $23.00** (one 42" × 43" sheet, far more than four cuffs need; Yes).
+3. **Plywood rig base — $21.99** and **6061 plate — $20.50** (both Yes, lab stock candidates).
+
+---
+
+## Prices not found (excluded from both totals)
+
+- Light **compression-spring assortment** for the knee slider (row 13b).
+- **Rig dummy weights** 1.8 kg and 2.5–5 kg (row 14c): assumed lab stock; no buy-new price was confirmed.
+- McMaster-Carr pages loaded without prices (JS storefront), so no McMaster figures are used.
+
+---
+
+## v0.2 change note (old figures kept)
+
+PM asked, before the budget merge, whether the three biggest oversized v0.1 lines come in smaller packs or are typical lab-stock items. Live product pages were loaded on 10 November 2026; links below returned a price (not 404). Shipping and tax remain excluded. Nothing has been ordered.
+
+| Line | v0.1 (old) | v0.2 (new) | Saving |
+|---|---|---|---:|
+| 13a, slider tape | Uline S-14538 Teflon PTFE film tape, 1" × 36 yd, **$60.00**, [Uline](https://www.uline.com/Product/Detail/S-14538/Specialty-Tape/Teflon-PTFE-Film-Tape-1-x-36-yds). Lab-stock **Yes**. Need is only two ~300 mm strips, 12–25 mm wide. | APT UHMW adhesive tape, 1" × 5 yd, 5 mil, **$12.90**, [Amazon](https://www.amazon.com/APT-Ultra-high-Polyethylene-Tape-Protection/dp/B08CHJDD91). Lab-stock **Yes**. | **$47.10** |
+| 5, M4 steel inserts | Heli-Coil 5546-4 kit (tap, tool, 12× 6 mm inserts), **$45.88**, [Autoplicity](https://autoplicity.com/3620513-heli-coil-5546-4). Lab-stock **No**. Need is about 8–12 inserts. | BILITOOLS M4×0.7 kit (drill, STI tap, tool, 25 inserts), **$11.99**, [Amazon](https://www.amazon.com/BILITOOLS-Thread-Repair-Drill-Helicoil/dp/B09WN575ZR). Lab-stock **Possible** (see row 5); still counted in total B. | **$33.89** |
+| 10, hook-and-loop | Uline S-15758 self-grip strap, 1" × 75 ft, **$40.00**, [Uline](https://www.uline.com/Product/Detail/S-15758/Hook-and-Loop-Tape/Uline-Self-Grip-Straps-1-x-75-Black). Lab-stock **Possible**. Need is about 2–3 m of 25–50 mm strap. | VELCRO Brand ONE-WRAP, 1" × 30 ft, **$10.22** (typical $11.35), [Amazon](https://www.amazon.com/VELCRO-Brand-VEL-30768-AMS-Self-Gripping-Organization/dp/B09QH2NVM1). Lab-stock **Possible**; still counted in total B. | **$29.78** |
+| **Total A (buy all new)** | **$301.30** | **$190.53** | **$110.77** |
+| **Total B (lab covers Yes items)** | **$127.67** | **$64.00** | **$63.67** |
+
+The PTFE / UHMW tape stays a Yes lab-stock item, so that $47.10 saving appears only in total A. The insert-kit and strap savings appear in both totals.
+
+---
+
+## Implications vs the PM $70 lot and REQ-18
+
+- Buy-new mechanical total **$190.53** still exceeds the entire un-itemized **$70** lot, even before EE’s connectors, fuse holder, and wire that the same lot is also supposed to cover. It is **$110.77** lower than the v0.1 figure of **$301.30**.
+- If the lab provides every Yes-flagged line, mechanical still needs about **$64.00** (or **$53.78** if the lab also has hook-and-loop). That is the figure PM should use for a W2 budget recut, together with Electrical’s missing electronics lines. v0.1 total B was **$127.67**.
+- The four items called out at the top (plate, filament, stop-pad rubber, steel inserts) are **$71.48** new (was **$101.37** in v0.1) and are still the first things to check in lab stock.
+- No money should be spent until Mukhamed approves a purchase list. Isolation and e-stop requirements are unchanged by this BOM. Quality Check has not signed the Human-Test Gate; this list is for parts, not for wearing the powered device.
