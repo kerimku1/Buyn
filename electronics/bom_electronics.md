@@ -28,7 +28,7 @@ PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Te
 | 7.5 A ATC/ATO blade fuse | e.g. Littelfuse 028707.5PXCN | 2+ | TBD | TBD | DigiKey / Mouser pages did not load | Fuse holder is mentioned only inside the un-itemized **$70 hardware lot**; the 7.5 A fuse itself is not a named line | Yes |
 | Inline ATC/ATO blade fuse holder (16 AWG or thicker leads) | e.g. Littelfuse 0FHA0001ZXJ | 1 | TBD | TBD | Distributor pages did not load | Mentioned in the **$70 lot**, not priced separately | Yes |
 | **CANDIDATE - DO NOT ORDER** until its 24 V DC breaking rating is confirmed against actuator peak current (QA S2 item vs REQ-12/QA-T-H01). If no DC rating is available, pick a part that states one, or switch 24V_MOTOR with a DC-rated contactor driven by the e-stop NC #1 contact. 22 mm mushroom, 2 NC | Baomain NPBM22-R02R | 1 | $12.79 | $12.79 | https://baomain.com/products/baomain-emergency-stop-push-button-switch-2nc-npbm22-r02r (page loaded: 2 NC, 10 A / 660 V, UL/CSA/CE/TUV; no 24 V DC breaking rating, no “Ith”, no twist-to-release) | Yes, **$15.00** (PM guide, high end of $10–15). This row is not a purchase approval | No — this is a safety part; buy a unit that meets the contact rating, do not assume lab junk-box quality |
-| USB power bank for logic-side 5 V (optional; #2107’s isolated 5 V is only 100 mA) | — | 0–1 | TBD | TBD | Amazon pages were blocked; no official Anker page was loaded with a price | **No** | Yes (flag: only if the isolator 5 V budget fails on the bench; cut Teensy VUSB–VIN pads if used with USB data) |
+| USB power bank for logic-side 5 V (human-test Teensy supply; #2107 stays data-only, 100 mA) | — | 1 | TBD | TBD | Amazon pages were blocked; no official Anker page was loaded with a price | **No** | Yes (QA S2 fix: feed VIN and cut the Teensy VUSB–VIN pads so the isolator is not back-fed. Part still TBD. Measure before E7) |
 | 24 V_MOTOR power LED (sold as a 25-pack of 5 mm red) | Adafruit 299 | 1 pack | $4.00 | $4.00 | https://www.adafruit.com/product/299 | **No** | Yes (need one LED; pack is the listed sell quantity) |
 | Series resistor for the 24 V LED (≈2.2 kΩ, ≥1/2 W) | — | 1 | TBD | TBD | No 1/2 W 2.2 kΩ page loaded | **No** | Yes |
 | Buzzer (Teensy pin 3) | Adafruit 160, piezo | 1 | $1.50 | $1.50 | https://www.adafruit.com/product/160 | **No** | Yes |
@@ -46,7 +46,7 @@ PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Te
 
 **Recommended Teensy buy:** DEV-16771 ($31.50, in stock) + PRT-13925 headers ($2.25) = **$33.75**, instead of waiting on backordered DEV-16996 ($35.95). Do not buy both header kits and a pre-headered board.
 
-**MyoWare note:** SparkFun’s in-stock board is titled “MyoWare 2 Muscle Sensor,” SKU DEV-27924, $42.95. The older “MyoWare 2.0 Muscle Sensor” listings are discontinued. SparkFun’s 2.0 ecosystem tutorial still covers this 2.x family (same snap connectors, 3.3 V). PM’s $63 line is consistent with $42.95 + 2 × $9.95 = **$62.85** for sensor + two electrode packs only. The cable shield and snap cable are extra and are what the harness actually wants.
+**MyoWare note:** SparkFun’s in-stock board is titled “MyoWare 2 Muscle Sensor,” SKU DEV-27924, $42.95. The older “MyoWare 2.0 Muscle Sensor” listings are discontinued. The loaded product page says the supply is typically +3.3 V to +5 V, maximum +5.47 V. Power it only from the Teensy 3.3 V pin, never from 5 V, and put 1 kΩ in series with ENV (A0) and RAW (A2). PM’s $63 line is consistent with $42.95 + 2 × $9.95 = **$62.85** for sensor + two electrode packs only. The cable shield and snap cable are extra and are what the harness actually wants.
 
 **Buck note:** D24V10F5 meets the ≥200 mA and Vin ≥30 V requirements (1 A, 36 V max). Pololu warns that a 24 V source on typical leads can ring above 36 V; add the 33 µF / 50 V cap at VIN. This buck is **not isolated**; it must sit entirely on the motor side of ISO1042 (24V_MOTOR → buck → VEXT / GND2).
 
@@ -80,14 +80,14 @@ Clearly not a PM line (must be bought, printed, or taken from lab stock / the $7
 - START/ARM button **$0.95**, buzzer **$1.50**, power-LED pack **$4.00**, perfboard **$4.50**
 - 100 nF cap **$0.64** for two
 - JST-XH kit **$24.95**, XT30 pair **$3.99**, 22 AWG signal-wire set **$15.95**, heat shrink **$4.95** (OOS at Adafruit)
-- 18 AWG motor wire, 1% 10 kΩ / 22 kΩ, 7.5 A fuse, inline holder, LED series resistor, buck input cap, mains cable + gland, enclosure, optional power bank — **TBD**
+- 18 AWG motor wire, 1% 10 kΩ / 22 kΩ, 7.5 A fuse, inline holder, LED series resistor, buck input cap, mains cable + gland, enclosure, power bank (part TBD) — **TBD**
 - E-stop candidate is Baomain NPBM22-R02R at **$12.79**, marked **CANDIDATE - DO NOT ORDER** until the 24 V DC breaking rating is confirmed (BOM line above). PM still carries **$15.00**. Cap figures below keep that $15
 
 **Added cost if these verified extras are all bought new** (buck, MyoWare cable + shield, button, buzzer, LED pack, caps, JST-XH kit, XT30, 22 AWG wire, perfboard, heat shrink):
 
 $13.95 + $5.95 + $8.75 + $0.95 + $1.50 + $4.00 + $0.64 + $24.95 + $3.99 + $15.95 + $4.50 + $4.95 = **$90.08**
 
-That is on top of PM’s $456.95, and it does not yet include TBD lines (18 AWG, 1% resistors, fuse + holder, mains + gland, enclosure, buck cap, LED resistor, optional power bank). The e-stop stays at the PM $15 in that total; the $12.79 row is do-not-order. If the JST-XH kit, XT30, fuse holder, and some wire were meant to come out of the $70 lot, do not double-count them; the lot would still have to also cover ME aluminum, hardware, dowels, straps, and foam.
+That is on top of PM’s $456.95, and it does not yet include TBD lines (18 AWG, 1% resistors, fuse + holder, mains + gland, enclosure, buck cap, LED resistor, power bank). The e-stop stays at the PM $15 in that total; the $12.79 row is do-not-order. If the JST-XH kit, XT30, fuse holder, and some wire were meant to come out of the $70 lot, do not double-count them; the lot would still have to also cover ME aluminum, hardware, dowels, straps, and foam.
 
 **Added cost if lab stock covers the flagged passives/connectors/wire/box hardware** (fuse + holder, 18 AWG and signal wire, JST-XH, XT30, 1% resistors, 100 nF, perfboard, LED + resistor, buzzer, button, heat shrink, power bank) and the box is printed:
 

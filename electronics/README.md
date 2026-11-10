@@ -31,7 +31,11 @@ Lab-only deliverables (no repo file required until results are written up): **E3
 
 ## Related interfaces and requirements
 
-- **REQ-12** — hardware latching e-stop. NC #1 cuts actuator 24 V directly (QA-T-H01). NC #2 is a separate logic-side sense contact. **IF-04 pin 2 polarity / 2NC sense change, pending D-007 (Mukhamed approval).** The switch row in the BOM is **CANDIDATE - DO NOT ORDER** until its 24 V DC breaking rating is confirmed.
+- **REQ-12** — hardware latching e-stop. NC #1 cuts actuator 24 V directly (QA-T-H01). NC #2 is a separate logic-side sense contact. **IF-04 pin 2 polarity / 2NC sense change, per D-007** (final on PR #2). The Baomain switch row in the BOM is **CANDIDATE - DO NOT ORDER** until its 24 V DC breaking rating is confirmed.
 - **REQ-13** — kit identification (IF-03; QA-T-H04 / QA-T-S05)
-- **REQ-16** — no conductive path between mains and skin electrodes during human tests (QA-T-H03); PM decision **D-003** requires both the USB isolator and the isolated CAN transceiver
-- **IF-03** kit ID. **IF-04** pinout matches the role doc except pin 2. **IF-04 pin 2 polarity / 2NC sense change, pending D-007 (Mukhamed approval):** LOW = released, HIGH = pressed or sense wire open. **IF-05** CAN 1 Mbps / termination
+- **REQ-14 / QA S1** — CAN loss has no non-CAN fallback in the frozen design. A hardware heartbeat watchdog is a **PROPOSAL** in `block_diagram.md` §13, pending a D-number. It does not use a TPS3823.
+- **REQ-16** — no conductive path between mains and skin electrodes during human tests (QA-T-H03); PM decision **D-003** requires both the USB isolator and the isolated CAN transceiver. The heartbeat, if the proposal is accepted, crosses that barrier only through an optocoupler.
+- **REQ-20 / R-10** — provisional independent hardware torque limit (D-009). A supply-side trip alone does not satisfy it. Route TBD after the GDS68 manual.
+- **QA, isolated 5 V (S2).** Adafruit #2107 is 100 mA. Human tests power the Teensy from a logic-side USB power bank into VIN, with the VUSB–VIN pads cut, so the isolator carries data only. Bench-measure before E7. Details in `block_diagram.md` §7.
+- **QA, MyoWare pins.** Power MyoWare 2.0 from the Teensy 3.3 V rail only, never from 5 V, with 1 kΩ in series on A0 and A2. SparkFun lists the supply as typically +3.3 V to +5 V.
+- **IF-03** kit ID. **IF-04** pinout matches the role doc except pin 2, **per D-007:** LOW = released, HIGH = pressed or sense wire open. Pin 5 and pins 18/19 are proposed only, not frozen. **IF-05** CAN 1 Mbps / termination
