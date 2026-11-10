@@ -46,8 +46,8 @@ Every requirement has an ID. Design docs, code comments, tests and the report re
 | REQ-07 | Position accuracy | ±2° at steady state | CS | QA-T-C01 |
 | REQ-08 | EMG detection | 20/20 deliberate attempts detected; 0 false triggers in 60 s rest | CS/EE | QA-T-E01 |
 | REQ-09 | EMG-to-motion latency | ≤ 200 ms from EMG crossing threshold to motion start | CS | QA-T-E02 |
-| REQ-10 | Software angle limit | Stop ≥ 5° before each hard stop | CS | QA-T-S01 |
-| REQ-11 | Hard stops | Mechanical stops at each kit's range ends, survive 25 Nm | ME | QA-T-M03 |
+| REQ-10 | Software angle limit | Stop ≥ 5° before each hard stop; knee extension stop 0° (provisional, D-008) | CS | QA-T-S01 |
+| REQ-11 | Hard stops | Mechanical stops at each kit's range ends, survive 25 Nm; knee extension stop 0° (provisional, D-008) | ME | QA-T-M03 |
 | REQ-12 | Emergency stop | Cuts actuator power directly in hardware, latching | EE | QA-T-H01 |
 | REQ-13 | Kit identification | Module reads kit ID; mismatch or unknown = no motion | EE/CS | QA-T-S05 |
 | REQ-14 | Sensor/comm loss | Motor torque → 0 within 50 ms of CAN timeout or invalid sensor | CS | QA-T-S06 |
@@ -56,6 +56,7 @@ Every requirement has an ID. Design docs, code comments, tests and the report re
 | REQ-17 | Total mass on limb | Elbow kit + module ≤ 1.2 kg; knee kit + module ≤ 1.6 kg (targets) | ME | QA-T-M05 |
 | REQ-18 | Budget | ≤ $450 parts total (target ~$370) | PM | BOM |
 | REQ-19 | Data logging | Angle, torque, EMG, state logged at ≥ 100 Hz | CS | QA-T-C03 |
+| REQ-20 | Hardware torque limit | For any human test, an output-torque limit independent of firmware, so a firmware fault cannot deliver the 22 Nm peak (provisional, D-009) | EE/ME | bench, before Human-Test Gate |
 
 Torque basis: Winter anthropometrics, ×1.5 safety factor. Elbow ≈ 5–7 Nm. Seated knee full load 22–26 Nm → exceeds actuator peak → motor share capped at 60% (≈ 15–16 Nm).
 
@@ -93,7 +94,7 @@ These are the places where one person's work plugs into another's. **Changing a 
 | IF-01 | Actuator mount | ME ↔ EE | Use seller STEP model; module plate holds actuator by its stator bolt pattern; cable exit clearance ≥ 15 mm |
 | IF-02 | Kit mechanical interface | ME (internal) | Each kit has two IF-02 plates (stator side + output side); the proximal lever belongs to the kit (D-004; see also https://github.com/kerimku1/Buyn/pull/1). Output flange adapter → kit lever: **4× M4 bolts on 40 mm square + 2× Ø4 mm dowel pins**; same pattern on every kit |
 | IF-03 | Kit ID electrical | ME ↔ EE ↔ CS | 2-pin JST-XH on the kit carrying one resistor to GND; module side: 10 kΩ pull-up to 3.3 V → Teensy A1. **Elbow = 10 kΩ (≈1.65 V), Knee = 22 kΩ (≈2.27 V), open (≈3.3 V) = no kit, short (≈0 V) = fault** |
-| IF-04 | Teensy pinout | EE ↔ CS | See table in `03_ELECTRONICS_ENGINEER.md` §4 (CAN1 pins 22/23, EMG A0, Kit ID A1, E-stop sense pin 2, LED pin 13, buzzer pin 3) |
+| IF-04 | Teensy pinout | EE ↔ CS | See table in `03_ELECTRONICS_ENGINEER.md` §4 (CAN1 pins 22/23, EMG A0, Kit ID A1, E-stop sense pin 2 per D-007: second NC contact to logic GND, LOW = released, HIGH = pressed or broken wire, LED pin 13, buzzer pin 3) |
 | IF-05 | Actuator protocol | EE ↔ CS | CAN 1 Mbps, IDs and frame format per seller manual; EE confirms bit rate + termination, CS writes driver |
 | IF-06 | Kit parameter set | ME ↔ CS | ME provides per kit: range (min/max °), hard-stop angles, lever length, kit mass + COM; CS stores them in `kit_params` |
 | IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz: `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault` (D-005) |
