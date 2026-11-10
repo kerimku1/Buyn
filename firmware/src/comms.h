@@ -4,7 +4,7 @@
 //
 // D-005 is the superset of the overview contract and the CS role-spec §11
 // list. Column order is frozen:
-//   t_ms,state,kit,angle_deg,vel_dps,q_des_deg,torque_cmd_nm,torque_est_nm,
+//   t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,
 //   emg_raw,emg_env,emg_thr,effort,fault
 // emg_raw is 12-bit counts. emg_env and emg_thr are volts. effort is 0 or 1.
 // t_ms is milliseconds since boot.

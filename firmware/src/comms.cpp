@@ -143,7 +143,7 @@ FaultInject parse_inject(const char* name, bool* ok) {
 
 const char* comms_log_header(void) {
   // Decision D-005. Do not reorder. tools/serial_logger.py checks this line.
-  return "t_ms,state,kit,angle_deg,vel_dps,q_des_deg,torque_cmd_nm,"
+  return "t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,"
          "torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault";
 }
 
@@ -178,9 +178,9 @@ bool comms_format_log(const LogFrame& frame, char* buf, int cap) {
   pos = append_char(buf, cap, pos, ',');
   pos = append_fixed(buf, cap, pos, frame.angle_deg, 2);
   pos = append_char(buf, cap, pos, ',');
-  pos = append_fixed(buf, cap, pos, frame.vel_dps, 2);
-  pos = append_char(buf, cap, pos, ',');
   pos = append_fixed(buf, cap, pos, frame.q_des_deg, 2);
+  pos = append_char(buf, cap, pos, ',');
+  pos = append_fixed(buf, cap, pos, frame.vel_dps, 2);
   pos = append_char(buf, cap, pos, ',');
   pos = append_fixed(buf, cap, pos, frame.torque_cmd_nm, 3);
   pos = append_char(buf, cap, pos, ',');

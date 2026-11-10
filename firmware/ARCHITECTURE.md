@@ -168,12 +168,12 @@ A 90° move in 1.5 s (peak ~1.96 rad/s) fits the rig caps and is lengthened unde
 
 Elbow hard stops are still the 0°/120° placeholder. ME PR #1 (`me/week1-m1-m3`) proposes −5°/125°. Once that is accepted, the soft window can move out to 0°..120° and still sit 5° inside the hard stops.
 
-Knee extension hard stop is 0° per D-008 (provisional, pending the medical partner). Soft extension stays at 5°, so the REQ-10 margin is exactly 5° and the check is `>=`, not `>`. The knee flexion hard stop is unchanged at 90° (soft 85°).
+Knee stops follow D-008 (provisional, pending the medical partner). Extension hard stop is 0° and soft extension stays at 5°, so the REQ-10 margin is exactly 5° and the check is `>=`, not `>`. Flexion hard stop is 95° and the soft flexion limit stays at 85°.
 
 | | Elbow | Knee |
 |---|---|---|
 | `q_min`..`q_max` (REQ-01/02) | 0°..120° | 0°..90° |
-| hard stops | 0°..120° placeholder | extension 0° (D-008, provisional); flexion 90° unchanged |
+| hard stops | 0°..120° placeholder | extension 0°, flexion 95° (D-008, provisional) |
 | soft stops (REQ-10) | 5°..115° | 5°..85° |
 | `tau_max` | 8 N·m (REQ-03) | 16 N·m (REQ-04) |
 | `omega_max` | 2.0 rad/s (REQ-06) | 2.0 rad/s |
@@ -210,24 +210,12 @@ tau     = alpha * tau_g + tau_imp
 
 ## Log format (IF-07, decision D-005)
 
-The overview contract and the CS role spec §11 do not match.
+The original overview line and the original role-spec §11 line did not match. The overview had `emg_raw` and `emg_thr` and no desired angle or effort flag. §11 had `q_des_deg` and `effort`, named the threshold `emg_thr_on`, and omitted `emg_raw`.
 
-Overview §4:
-
-```
-t_ms,state,kit,angle_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,fault
-```
-
-Role spec §11:
+D-005, as logged by PM, is the source of truth. It keeps `emg_raw`, adds `q_des_deg` and `effort`, names the threshold `emg_thr`, and places `q_des_deg` before `vel_dps`:
 
 ```
-t_ms,state,kit,angle_deg,vel_dps,q_des_deg,torque_cmd_nm,torque_est_nm,emg_env,emg_thr_on,effort,fault
-```
-
-D-005 is the superset. It keeps `emg_raw`, adds `q_des_deg` and `effort`, and names the threshold `emg_thr` (not `emg_thr_on`):
-
-```
-t_ms,state,kit,angle_deg,vel_dps,q_des_deg,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
+t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
 ```
 
 `emg_raw` is 12-bit counts. `emg_env` and `emg_thr` are volts. `effort` is 0 or 1. `t_ms` is milliseconds since boot. The header is printed on `LOG ON`. `tools/serial_logger.py` warns if a header does not match this line.

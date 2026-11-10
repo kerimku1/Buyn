@@ -17,7 +17,7 @@ static int commas(const char* s) {
 
 void test_log_header_is_d005(void) {
   TEST_ASSERT_EQUAL_STRING(
-      "t_ms,state,kit,angle_deg,vel_dps,q_des_deg,torque_cmd_nm,"
+      "t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,"
       "torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault",
       comms_log_header());
   TEST_ASSERT_EQUAL_INT(12, commas(comms_log_header()));
@@ -42,7 +42,7 @@ void test_log_line_fields(void) {
   char buf[192];
   TEST_ASSERT_TRUE(comms_format_log(frame, buf, static_cast<int>(sizeof buf)));
   TEST_ASSERT_EQUAL_STRING(
-      "1500,IDLE,elbow,10.00,-1.50,12.25,1.500,1.250,2048,0.250,0.500,1,none", buf);
+      "1500,IDLE,elbow,10.00,12.25,-1.50,1.500,1.250,2048,0.250,0.500,1,none", buf);
   TEST_ASSERT_EQUAL_INT(12, commas(buf));
 
   struct {

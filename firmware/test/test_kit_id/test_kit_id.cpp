@@ -61,7 +61,7 @@ void test_req10_soft_margin_inside_hard_stops(void) {
   expect_deg(kKitKnee.q_min, 0.0f);
   expect_deg(kKitKnee.q_max, 90.0f);
   expect_deg(kKitKnee.q_hard_min, 0.0f);
-  expect_deg(kKitKnee.q_hard_max, 90.0f);
+  expect_deg(kKitKnee.q_hard_max, 95.0f);
   expect_deg(kKitKnee.q_soft_min, 5.0f);
   expect_deg(kKitKnee.q_soft_max, 85.0f);
 
@@ -80,7 +80,8 @@ void test_req10_soft_margin_inside_hard_stops(void) {
   TEST_ASSERT_EQUAL_INT(0, kKneeHardMinDeg);
   TEST_ASSERT_EQUAL_INT(5, knee_ext);
   TEST_ASSERT_TRUE(knee_ext >= 5);
-  TEST_ASSERT_EQUAL_INT(90, kKneeHardMaxDeg);
+  TEST_ASSERT_EQUAL_INT(95, kKneeHardMaxDeg);
+  TEST_ASSERT_EQUAL_INT(85, kKneeSoftMaxDeg);
   TEST_ASSERT_TRUE((kKneeHardMaxDeg - kKneeSoftMaxDeg) >= 5);
 
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 8.0f, kKitElbow.tau_max);

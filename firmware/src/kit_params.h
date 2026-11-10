@@ -9,10 +9,11 @@
 // proposal is accepted, the soft window can move out to 0..120 and still
 // sit 5 deg inside the hard stops (REQ-10).
 //
-// Knee extension hard stop is 0 deg per D-008 (provisional, pending the
-// medical partner). Soft extension stays at 5 deg, so the REQ-10 margin
-// is exactly 5 deg and the check is >=, not >. The knee flexion hard stop
-// is unchanged at 90 deg (soft 85). Usable range stays 0..90 (REQ-02).
+// Knee stops are D-008 (provisional, pending the medical partner).
+// Extension hard stop is 0 deg and soft extension stays at 5 deg, so the
+// REQ-10 margin is exactly 5 deg and the check is >=, not >. Flexion hard
+// stop is 95 deg and the soft flexion limit stays at 85 deg (margin 10).
+// Usable range stays 0..90 (REQ-02).
 //
 // m_distal and l_com stay 0 so gravity compensation cannot apply a guessed
 // torque. Kp/Kd are the CS starting gains, not an ME measurement.
@@ -35,7 +36,7 @@ constexpr int kElbowSoftMaxDeg = 115;
 constexpr int kKneeQMinDeg = 0;           // REQ-02
 constexpr int kKneeQMaxDeg = 90;          // REQ-02
 constexpr int kKneeHardMinDeg = 0;        // D-008 provisional extension stop
-constexpr int kKneeHardMaxDeg = 90;       // flexion stop, unchanged
+constexpr int kKneeHardMaxDeg = 95;       // D-008 provisional flexion stop
 constexpr int kKneeSoftMinDeg = 5;        // REQ-10, exactly 5 deg inside 0
 constexpr int kKneeSoftMaxDeg = 85;
 
@@ -52,7 +53,8 @@ static_assert(kKneeSoftMinDeg - kKneeHardMinDeg >= kReq10MarginDeg,
               "REQ-10: knee soft min must be >= 5 deg inside the hard stop");
 static_assert(kKneeHardMaxDeg - kKneeSoftMaxDeg >= kReq10MarginDeg,
               "REQ-10: knee soft max must be >= 5 deg inside the hard stop");
-static_assert(kKneeHardMaxDeg == 90, "knee flexion hard stop stays 90 deg");
+static_assert(kKneeHardMaxDeg == 95, "D-008: knee flexion hard stop is 95 deg");
+static_assert(kKneeSoftMaxDeg == 85, "knee soft flexion limit stays 85 deg");
 static_assert(kElbowQMinDeg == 0 && kElbowQMaxDeg == 120, "REQ-01 range");
 static_assert(kKneeQMinDeg == 0 && kKneeQMaxDeg == 90, "REQ-02 range");
 static_assert(kElbowSoftMinDeg == 5 && kElbowSoftMaxDeg == 115,

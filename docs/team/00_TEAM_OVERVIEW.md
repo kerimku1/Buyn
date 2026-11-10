@@ -94,7 +94,7 @@ These are the places where one person's work plugs into another's. **Changing a 
 | IF-04 | Teensy pinout | EE ↔ CS | See table in `03_ELECTRONICS_ENGINEER.md` §4 (CAN1 pins 22/23, EMG A0, Kit ID A1, E-stop sense pin 2, LED pin 13, buzzer pin 3) |
 | IF-05 | Actuator protocol | EE ↔ CS | CAN 1 Mbps, IDs and frame format per seller manual; EE confirms bit rate + termination, CS writes driver |
 | IF-06 | Kit parameter set | ME ↔ CS | ME provides per kit: range (min/max °), hard-stop angles, lever length, kit mass + COM; CS stores them in `kit_params` |
-| IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz: `t_ms,state,kit,angle_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,fault` |
+| IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz (D-005): `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault` |
 | IF-08 | Test hooks | CS ↔ QA | Serial commands: `FAULT_INJECT <name>`, `SET_LIMIT`, `LOG ON/OFF`, `CAL START` (see CS file §9) |
 
 ---

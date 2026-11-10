@@ -13,7 +13,7 @@ Host-side scripts for calibration and logs. Firmware lives in `firmware/`.
 D-005 columns, the same string the firmware prints on `LOG ON`:
 
 ```
-t_ms,state,kit,angle_deg,vel_dps,q_des_deg,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
+t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
 ```
 
 ```bash
