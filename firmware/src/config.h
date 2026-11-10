@@ -1,0 +1,105 @@
+#pragma once
+// Pins, rates, and global limits.
+// IF-04 pinout confirmed by EE (docs/team/03_ELECTRONICS_ENGINEER.md §4).
+// IF-03 kit-ID thresholds and IF-06 numeric kit values live in kit_params.h.
+//
+// No Teensy 4.1 pin is 5 V tolerant. Do not drive any pin above 3.3 V.
+
+#include <stdint.h>
+
+// --- IF-04 Teensy 4.1 pins (numeric, so this header builds natively) ---
+// Arduino names: A0 = 14, A1 = 15, A2 = 16.
+
+constexpr uint8_t PIN_CAN_TX = 22;       // CAN1 TX, CTX1, to transceiver TXD (IF-05)
+constexpr uint8_t PIN_CAN_RX = 23;       // CAN1 RX, CRX1, from transceiver RXD
+constexpr uint8_t PIN_EMG_ENV = 14;      // A0, MyoWare ENV, 0–3.3 V
+constexpr uint8_t PIN_KIT_ID = 15;       // A1, kit resistor divider (IF-03)
+constexpr uint8_t PIN_EMG_RAW = 16;      // A2, optional MyoWare RAW, debug/plots
+constexpr uint8_t PIN_ESTOP = 2;         // E-stop sense, INPUT_PULLUP. See kEstopNcSense.
+constexpr uint8_t PIN_BUZZER = 3;        // buzzer, output
+constexpr uint8_t PIN_ARM_BUTTON = 4;    // START/ARM, INPUT_PULLUP, active LOW
+constexpr uint8_t PIN_LED = 13;          // onboard status LED, output
+
+// E-stop sense polarity. One constant. Final per D-007.
+//
+// The e-stop is a 2NC latching button.
+//   NC contact 1 stays in series with 24 V motor power and cuts the actuator
+//   with no software in the path (REQ-12). Firmware must never be the only stop.
+//   NC contact 2 is the logic-side sense, wired to logic GND with no bridge
+//   across the isolation barrier (D-003), into Teensy pin 2 (INPUT_PULLUP).
+//
+// kEstopNcSense true (the D-007 wiring):
+//   LOW  = contact closed = released = OK
+//   HIGH = contact open   = pressed, OR the sense wire is broken
+//   → latch ESTOP. An open wire fails safe (QA-T-H01 "sense wire open").
+// kEstopNcSense false is the old NO-contact polarity (LOW = pressed). It is
+// not the product decision. D-007 is final.
+constexpr bool kEstopNcSense = true;
+
+// True when this pin reading means "stop" (pressed or, in NC mode, wire open).
+constexpr bool estop_sense_is_fault(bool pin_high) {
+  return kEstopNcSense ? pin_high : !pin_high;
+}
+
+constexpr uint32_t kSerialBaud = 115200;
+
+// --- Rates (firmware/ARCHITECTURE.md) ---
+// Control loop is 1 kHz. 500 Hz is the documented fallback if CAN cannot
+// keep up; this skeleton stays at 1 kHz until that measurement exists.
+constexpr uint32_t kControlHz = 1000;
+constexpr uint32_t kControlPeriodUs = 1000000u / kControlHz;
+constexpr float kControlDtS = 1.0f / static_cast<float>(kControlHz);
+constexpr uint32_t kEmgHz = 1000;          // analogReadResolution(12), averaging 4
+constexpr uint32_t kLogHz = 100;           // REQ-19, every 10th control tick
+constexpr uint32_t kLogDivider = kControlHz / kLogHz;
+constexpr uint32_t kKitIdHz = 10;          // IF-03 / REQ-13
+constexpr uint32_t kKitIdDivider = kControlHz / kKitIdHz;
+
+// Safety check 12 uses a gap longer than two periods (role spec §8).
+// The timing note in §3 says "> period"; the fault table says "period ×2".
+// The fault table wins until PM says otherwise. Not latched until safety W6.
+constexpr uint32_t kLoopOverrunUs = kControlPeriodUs * 2u;
+
+// --- Global limits ---
+constexpr float kPi = 3.14159265358979323846f;
+constexpr float kDegToRad = kPi / 180.0f;
+constexpr float kRadToDeg = 180.0f / kPi;
+
+constexpr float kOmegaMaxRadS = 2.0f;         // REQ-06, both kits
+constexpr float kTauHardwarePeakNm = 22.0f;   // REQ-05, actuator absolute limit
+constexpr float kTauRateMaxNmPerS = 50.0f;    // safety check 7, no torque jerks
+constexpr float kTauBringupNm = 2.0f;         // RIG_BRINGUP torque cap; team safety rule 4
+constexpr float kCanTimeoutMs = 20.0f;        // REQ-14, torque 0 well inside 50 ms
+constexpr float kMinMoveTimeS = 1.5f;         // REQ-06, 90 deg takes at least this
+constexpr float kSoftMarginDeg = 5.0f;        // REQ-10, soft stop inside hard stop
+constexpr float kAngleFaultExtraDeg = 3.0f;   // past the soft stop → ANGLE_LIMIT
+constexpr float kTrackErrDeg = 25.0f;         // safety check 10
+constexpr float kTrackErrTimeS = 0.5f;
+
+constexpr uint16_t kAdcBits = 12;
+constexpr uint16_t kAdcFullScale = 4095;
+constexpr float kAdcVref = 3.3f;
+
+constexpr float deg_to_rad(float deg) { return deg * kDegToRad; }
+constexpr float rad_to_deg(float rad) { return rad * kRadToDeg; }
+
+// Test stage (provisional). Medical advice relayed by PM. Not a frozen
+// requirement: no D-number yet, and the QA Human-Test Gate has not been
+// signed. Caps can change. See firmware/ARCHITECTURE.md.
+//
+// Boot stage is RIG_BRINGUP. A later stage is selected only with SET STAGE
+// while IDLE, which is the explicit raise. SET LIMIT TAU only lowers.
+enum TestStage : uint8_t {
+  STAGE_RIG_BRINGUP = 0,  // tau <= 2 Nm, omega <= 2.0 rad/s
+  STAGE_RIG_FULL,         // tau = kit tau_max, omega <= 2.0 rad/s
+  STAGE_HUMAN_FIRST,      // tau <= 1 Nm, omega <= 0.5 rad/s (~30 deg/s)
+  STAGE_HUMAN_VOLUNTEER   // elbow tau <= 3 Nm, omega <= 1.0 rad/s
+};
+
+constexpr TestStage kBootTestStage = STAGE_RIG_BRINGUP;
+
+constexpr float kStageHumanFirstTauNm = 1.0f;
+constexpr float kStageHumanFirstOmega = 0.5f;       // ~28.6 deg/s, called ~30
+constexpr float kStageHumanVolunteerTauNm = 3.0f;   // elbow only
+constexpr float kStageHumanVolunteerOmega = 1.0f;
+constexpr float kOverspeedRatio = 1.3f;              // check 8, times effective omega
