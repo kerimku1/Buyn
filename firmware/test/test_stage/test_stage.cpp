@@ -37,10 +37,12 @@ void test_effective_torque_is_the_min(void) {
 void test_effective_omega_and_overspeed_ratio(void) {
   MotionLimits lim = stage_limits(STAGE_RIG_BRINGUP, KIT_ELBOW, 22.0f);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, lim.omega_rad_s);
-  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.6f, lim.overspeed_rad_s);
+  // min(1.3 * 2.0, 2.0) = 2.0. A 2.6 rad/s trip would miss REQ-06.
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, lim.overspeed_rad_s);
 
   lim = stage_limits(STAGE_RIG_FULL, KIT_KNEE, 22.0f);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, lim.omega_rad_s);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, lim.overspeed_rad_s);
 
   lim = stage_limits(STAGE_HUMAN_FIRST, KIT_ELBOW, 22.0f);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.5f, lim.omega_rad_s);
@@ -83,44 +85,71 @@ void test_set_limit_can_only_lower(void) {
 
 void test_stage_change_only_in_idle(void) {
   TestStage stage = STAGE_RIG_BRINGUP;
-  TEST_ASSERT_FALSE(stage_try_set(STATE_ARMED, STAGE_RIG_FULL, &stage));
-  TEST_ASSERT_FALSE(stage_try_set(STATE_FAULT, STAGE_RIG_BRINGUP, &stage));
-  TEST_ASSERT_FALSE(stage_try_set(STATE_ASSIST, STAGE_HUMAN_FIRST, &stage));
+  TEST_ASSERT_FALSE(stage_try_set(STATE_ARMED, STAGE_RIG_FULL, &stage, true));
+  TEST_ASSERT_FALSE(stage_try_set(STATE_FAULT, STAGE_RIG_BRINGUP, &stage, true));
+  TEST_ASSERT_FALSE(stage_try_set(STATE_ASSIST, STAGE_HUMAN_FIRST, &stage, true));
   TEST_ASSERT_EQUAL_INT(STAGE_RIG_BRINGUP, static_cast<int>(stage));
 
-  TEST_ASSERT_TRUE(stage_try_set(STATE_IDLE, STAGE_RIG_FULL, &stage));
+  TEST_ASSERT_TRUE(stage_try_set(STATE_IDLE, STAGE_RIG_FULL, &stage, true));
   TEST_ASSERT_EQUAL_INT(STAGE_RIG_FULL, static_cast<int>(stage));
-  TEST_ASSERT_TRUE(stage_try_set(STATE_IDLE, STAGE_HUMAN_FIRST, &stage));
+  TEST_ASSERT_TRUE(stage_try_set(STATE_IDLE, STAGE_HUMAN_FIRST, &stage, true));
   TEST_ASSERT_EQUAL_INT(STAGE_HUMAN_FIRST, static_cast<int>(stage));
+}
+
+// Both flag states. The default native build must leave the flag unset.
+void test_human_stages_locked_unless_flag(void) {
+  TEST_ASSERT_FALSE(human_stages_compiled());
+
+  TestStage stage = STAGE_RIG_BRINGUP;
+  TEST_ASSERT_FALSE(stage_try_set(STATE_IDLE, STAGE_HUMAN_FIRST, &stage, false));
+  TEST_ASSERT_FALSE(stage_try_set(STATE_IDLE, STAGE_HUMAN_VOLUNTEER, &stage, false));
+  TEST_ASSERT_EQUAL_INT(STAGE_RIG_BRINGUP, static_cast<int>(stage));
+  TEST_ASSERT_EQUAL_STRING("ERR human stage locked",
+                           stage_command_result(STATE_IDLE, STAGE_HUMAN_FIRST, false));
+  TEST_ASSERT_EQUAL_STRING("ERR human stage locked",
+                           stage_command_result(STATE_IDLE, STAGE_HUMAN_VOLUNTEER, false));
+
+  TEST_ASSERT_TRUE(stage_try_set(STATE_IDLE, STAGE_RIG_FULL, &stage, false));
+  TEST_ASSERT_EQUAL_INT(STAGE_RIG_FULL, static_cast<int>(stage));
+
+  stage = STAGE_RIG_BRINGUP;
+  TEST_ASSERT_TRUE(stage_try_set(STATE_IDLE, STAGE_HUMAN_FIRST, &stage, true));
+  TEST_ASSERT_EQUAL_INT(STAGE_HUMAN_FIRST, static_cast<int>(stage));
+  TEST_ASSERT_TRUE(stage_command_result(STATE_IDLE, STAGE_HUMAN_VOLUNTEER, true) == nullptr);
+  TEST_ASSERT_EQUAL_STRING("ERR stage only in IDLE",
+                           stage_command_result(STATE_ARMED, STAGE_HUMAN_FIRST, true));
 }
 
 void test_move_time_clamp_respects_effective_omega(void) {
   const float dq = deg_to_rad(90.0f);
+  // Rig trip is min(1.3*2, 2) = 2. Planned peak is 0.8*2 = 1.6 rad/s.
+  const float rig_peak = kPlanPeakFraction * stage_overspeed_trip(2.0f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 1.6f, rig_peak);
 
-  // 1.5 s for 90 deg peaks under the rig cap, so the request stands.
   float T = stage_clamp_move_time(1.5f, dq, 2.0f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 1.5f, T);
-  TEST_ASSERT_TRUE(traj_peak_speed(0.0f, dq, T) <= 2.0f + 1e-3f);
+  const float t_rig = kMinJerkPeakFactor * dq / rig_peak;
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, t_rig, T);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 1.6f, traj_peak_speed(0.0f, dq, T));
 
-  // HUMAN_FIRST is 0.5 rad/s. 1.5 s is too fast, so T grows until the
-  // peak sits on the cap: 1.875*|dq|/T == omega.
+  // HUMAN_FIRST trip is 0.65. Planned peak is 0.8*0.65 = 0.52 rad/s.
+  const float human_peak = kPlanPeakFraction * stage_overspeed_trip(0.5f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.52f, human_peak);
   T = stage_clamp_move_time(1.5f, dq, 0.5f);
   TEST_ASSERT_TRUE(T > 1.5f);
-  const float t_min = kMinJerkPeakFactor * dq / 0.5f;
-  TEST_ASSERT_FLOAT_WITHIN(1e-4f, t_min, T);
-  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 0.5f, traj_peak_speed(0.0f, dq, T));
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, kMinJerkPeakFactor * dq / human_peak, T);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, human_peak, traj_peak_speed(0.0f, dq, T));
 
   const TrajSample mid = traj_eval(0.0f, dq, T, T * 0.5f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 0.5f, mid.qd);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, human_peak, mid.qd);
 
-  // Already slow enough: do not shorten.
+  // Already slower than the planned cap: do not shorten.
   T = stage_clamp_move_time(30.0f, dq, 0.5f);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 30.0f, T);
-  TEST_ASSERT_TRUE(traj_peak_speed(0.0f, dq, T) < 0.5f);
+  TEST_ASSERT_TRUE(traj_peak_speed(0.0f, dq, T) < human_peak);
 
-  // Extension (negative dq) uses the absolute move.
+  // Extension (negative dq) uses the absolute move, against the 1.6 cap.
   T = stage_clamp_move_time(0.2f, -1.0f, 2.0f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kMinJerkPeakFactor * 1.0f / 2.0f, T);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kMinJerkPeakFactor * 1.0f / rig_peak, T);
 }
 
 int main(int argc, char** argv) {
@@ -133,6 +162,7 @@ int main(int argc, char** argv) {
   RUN_TEST(test_knee_blocked_in_human_stages);
   RUN_TEST(test_set_limit_can_only_lower);
   RUN_TEST(test_stage_change_only_in_idle);
+  RUN_TEST(test_human_stages_locked_unless_flag);
   RUN_TEST(test_move_time_clamp_respects_effective_omega);
   return UNITY_END();
 }

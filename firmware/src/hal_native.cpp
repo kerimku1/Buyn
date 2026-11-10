@@ -1,7 +1,23 @@
 #include "hal.h"
 
+#include "hal_test.h"
+
 // Host stubs so logic objects link under `pio test -e native`.
 // They do not pretend to be a device.
+
+namespace {
+bool g_led_on = false;
+int g_led_rising = 0;
+}  // namespace
+
+void hal_test_reset(void) {
+  g_led_on = false;
+  g_led_rising = 0;
+}
+
+bool hal_test_led_on(void) { return g_led_on; }
+
+int hal_test_led_rising_edges(void) { return g_led_rising; }
 
 void hal_init(void) {}
 
@@ -9,7 +25,10 @@ bool hal_estop_fault(void) { return false; }
 
 bool hal_arm_pressed(void) { return false; }
 
-void hal_led_set(bool on) { (void)on; }
+void hal_led_set(bool on) {
+  if (on && !g_led_on) ++g_led_rising;
+  g_led_on = on;
+}
 
 void hal_buzzer_set(bool on) { (void)on; }
 

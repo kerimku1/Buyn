@@ -1,13 +1,16 @@
 #include "actuator.h"
+#include "arm_button.h"
 #include "comms.h"
 #include "config.h"
 #include "controller.h"
 #include "emg.h"
 #include "hal.h"
 #include "kit_params.h"
+#include "kit_watch.h"
 #include "safety.h"
 #include "stage.h"
 #include "state_machine.h"
+#include "status_led.h"
 #include "trajectory.h"
 
 #include <Arduino.h>
@@ -24,7 +27,11 @@ bool g_log_on = false;
 bool g_reset_pulse = false;
 bool g_arm_pulse = false;
 bool g_cal_ok = false;  // CAL START is week 4. ARM stays in IDLE until then.
+bool g_inject_event = false;
 KitId g_kit = KIT_UNKNOWN;
+ArmButton g_arm_button;
+KitWatch g_kit_watch;
+StatusLed g_status_led;
 float g_target_deg = 90.0f;
 float g_move_time_s = kMinMoveTimeS;
 float g_hold_s = 1.0f;
@@ -110,8 +117,15 @@ void handle_cmd(const ParsedCmd& cmd) {
       }
       {
         TestStage next = g_stage;
-        if (!stage_try_set(g_state, cmd.stage, &next)) {
-          hal_serial_print("ERR stage only in IDLE\n");
+        // Human stages stay locked until QA signs the Human-Test Gate.
+        const char* err = stage_command_result(g_state, cmd.stage, human_stages_compiled());
+        if (err) {
+          hal_serial_print(err);
+          hal_serial_print("\n");
+          break;
+        }
+        if (!stage_try_set(g_state, cmd.stage, &next, human_stages_compiled())) {
+          hal_serial_print("ERR\n");
           break;
         }
         // Explicit command, logged. Raising the stage is not silent.
@@ -142,7 +156,13 @@ void handle_cmd(const ParsedCmd& cmd) {
       break;
     case CMD_FAULT_INJECT:
 #ifdef BUYN_ENABLE_FAULT_INJECT
-      hal_serial_print("ERR FAULT_INJECT not wired\n");
+      if (cmd.ok) {
+        // One rising edge on pin 13, consumed by the LED step. QA-T-S06.
+        g_inject_event = true;
+        hal_serial_print("INJECT\n");
+      } else {
+        reply_ok(false);
+      }
 #else
       // Release builds leave the symbol undefined (IF-08).
       hal_serial_print("ERR FAULT_INJECT disabled\n");
@@ -209,6 +229,9 @@ void maybe_log(const EmgOutput& emg, float q, float qd, float q_des, float tau_c
 void setup() {
   hal_init();
   act_init();
+  arm_button_reset(&g_arm_button);
+  kit_watch_init(&g_kit_watch);
+  status_led_init(&g_status_led);
   g_kit = kit_id_from_adc(hal_adc_read(PIN_KIT_ID));
   g_last_us = hal_micros();
 }
@@ -222,9 +245,11 @@ void loop() {
   g_last_us = now;
   const bool overrun = gap > kLoopOverrunUs;
 
-  if ((g_tick % kKitIdDivider) == 0u) {
-    g_kit = kit_id_from_adc(hal_adc_read(PIN_KIT_ID));
-  }
+  const float dt_ms = static_cast<float>(gap) / 1000.0f;
+  // Kit ID every tick so a 20 ms change can be told from a glitch (REQ-13).
+  const KitId kit_sample = kit_id_from_adc(hal_adc_read(PIN_KIT_ID));
+  const KitWatchOut watched = kit_watch_step(&g_kit_watch, kit_sample, dt_ms, g_state);
+  if (watched.have_limits) g_kit = watched.limits_kit;
 
   const EmgOutput emg =
       emg_update(hal_adc_read(PIN_EMG_ENV), hal_adc_read(PIN_EMG_RAW), kControlDtS);
@@ -234,14 +259,13 @@ void loop() {
   const float q = act.valid ? act.q_rad : 0.0f;
   const float qd = act.valid ? act.qd_rad_s : 0.0f;
 
-  // Effective caps (provisional test stage). The trajectory still holds
-  // the measured angle until ASSIST exists; move time is already clamped
-  // so a later move cannot exceed the stage speed.
-  const MotionLimits lim = stage_limits(g_stage, g_kit, g_tau_limit);
+  // Limits come from the captured kit while armed or in KIT_CHANGED.
+  const KitId limits_kit = watched.have_limits ? watched.limits_kit : KIT_UNKNOWN;
+  const MotionLimits lim = stage_limits(g_stage, limits_kit, g_tau_limit);
   const float q_target = deg_to_rad(g_target_deg);
   const float move_T = stage_clamp_move_time(g_move_time_s, q_target - q, lim.omega_rad_s);
   const TrajSample des = traj_eval(q, q, (move_T > 0.0f) ? move_T : g_move_time_s, 0.0f);
-  const KitParams* kit = kit_params_for(g_kit);
+  const KitParams* kit = kit_params_for(limits_kit);
 
   CtrlInput ctrl = {};
   ctrl.q = q;
@@ -257,13 +281,24 @@ void loop() {
 
   const bool reset_request = g_reset_pulse;
   g_reset_pulse = false;
-  const bool arm_request = hal_arm_pressed() || g_arm_pulse;
-  g_arm_pulse = false;
+  // Pin 4 must be released for 50 ms after boot/RESET, then pressed again.
+  bool arm_request = arm_button_step(&g_arm_button, hal_arm_pressed(), dt_ms);
+  if (g_arm_pulse) {
+    arm_request = true;
+    g_arm_pulse = false;
+  }
+
+  FaultCode kit_fault = FAULT_NONE;
+  if (watched.kit_changed) {
+    kit_fault = FAULT_KIT_CHANGED;
+  } else if (g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok) {
+    kit_fault = FAULT_KIT_CHANGED;
+  }
 
   SafetyInput sin = {};
   sin.estop_fault = hal_estop_fault();
   sin.can_timeout = act_link_lost();
-  sin.other_fault = FAULT_NONE;
+  sin.other_fault = kit_fault;
   sin.reset_request = reset_request;
   sin.loop_overrun = overrun;
   sin.latched_fault = g_latched;
@@ -274,6 +309,10 @@ void loop() {
   // RESET was accepted. QA-T-S08.
   safety_command(sout);
   g_latched = sout.fault;
+  if (sout.reset_accepted) {
+    arm_button_reset(&g_arm_button);
+    kit_watch_release(&g_kit_watch);
+  }
 
   SmInput sm = {};
   sm.self_test_ok = true;
@@ -282,11 +321,23 @@ void loop() {
   sm.arm_request = arm_request;
   sm.kit_valid = lim.motion_allowed;
   sm.calibrated = g_cal_ok;
+  const DeviceState prev_state = g_state;
   g_state = sm_step(g_state, sm);
+  if (g_state == STATE_ARMED && prev_state != STATE_ARMED) {
+    kit_watch_capture(&g_kit_watch);
+    if (g_kit_watch.has_capture) g_kit = g_kit_watch.captured;
+  }
 
-  // Bring-up heartbeat on the confirmed LED pin. Fault blink is part of W6.
-  if ((g_tick % 500u) == 0u) hal_led_set(true);
-  else if ((g_tick % 500u) == 250u) hal_led_set(false);
+  // Heartbeat is suppressed while fault injection is compiled in. The
+  // only pin-13 edge then is the rising edge at injection (QA-T-S06).
+  const bool heartbeat_on = ((g_tick / 250u) % 2u) == 0u;
+#ifdef BUYN_ENABLE_FAULT_INJECT
+  const bool inject_enabled = true;
+#else
+  const bool inject_enabled = false;
+#endif
+  status_led_step(&g_status_led, inject_enabled, g_inject_event, heartbeat_on);
+  g_inject_event = false;
 
   ActState sensed;
   act_read(sensed);

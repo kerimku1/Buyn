@@ -90,7 +90,8 @@ Live transitions (QA-T-S08, QA-T-S09):
 - `RESET` while a cause is still active stays in `FAULT`.
 - `RESET` after every cause is gone goes to `IDLE`, not `ARMED`, even if ARM is asserted on that same tick.
 - The accepted reset re-initialises the actuator (`act_init`) and does not enable it. The driver is treated as power-cycled.
-- A later explicit ARM (pin 4, active low, or the `ARM` command) reaches `ARMED` only from `IDLE`, with a valid kit and a finished calibration. Calibration is not implemented, so the board will not arm yet.
+- Pin 4 arms on an edge only. After boot or RESET it must read released (HIGH) for 50 ms, then a new press has to hold for 20 ms. A button held through RESET, or a pin stuck LOW, does not arm. The `ARM` command is still an explicit request. Either way, ARM is accepted only from `IDLE`, with a valid steady kit and a finished calibration. Calibration is not implemented, so the board will not arm yet.
+- The kit decoded at that ARM is captured. A different decode that lasts 20 ms in `ARMED`, `ASSIST`, `HOLD`, or `RETURN` latches `KIT_CHANGED`. Limits stay on the captured kit. `RESET` clears that fault only when some valid kit (elbow or knee, not necessarily the original) has been steady for 20 ms. `NO_KIT`, `KIT_SHORT`, `KIT_UNKNOWN`, and an unstable decode refuse `RESET`. The accepted kit's limits load in `IDLE`, and the next ARM captures that kit.
 
 `ESTOP` is the reported code when the e-stop and a CAN timeout are both active. A CAN timeout that the e-stop caused does not replace a latched `ESTOP`. `RESET` is still refused until that timeout has cleared too.
 
@@ -101,13 +102,13 @@ The supervisor runs after the controller. Faults latch. Torque on this branch is
 | # | Check | Condition | Action | Code | REQ | This branch |
 |---|---|---|---|---|---|---|
 | 1 | E-stop sense | fault level on pin 2 (see below) | torque 0, disable, latch | `ESTOP` | 12 | live |
-| 2 | Kit | no kit, short, unknown, changed, or blocked by stage | no motion | `KIT_*` | 13 | decode live; fault not latched yet |
+| 2 | Kit | no kit, short, unknown, changed, or blocked by stage | no motion | `KIT_*` | 13 | `KIT_CHANGED` latches after 20 ms away from the kit captured at ARM |
 | 3 | Comms | no feedback for 20 ms once the driver expects frames | torque 0, disable | `CAN_TIMEOUT` | 14 | reported under `ESTOP` when both are true; driver not live |
 | 4 | Soft wall | q past `q_soft` | virtual wall | — | 10 | limits stored; wall not applied |
 | 5 | Angle fault | 3° past the soft stop | torque 0 | `ANGLE_LIMIT` | 10 | not applied |
 | 6 | Torque clamp | always | clamp to the effective tau | — | 3/4 | effective limit is computed; command is 0 |
 | 7 | Torque rate | always | dτ/dt ≤ 50 N·m/s | — | — | not applied |
-| 8 | Speed | \|q̇\| > effective omega | damping; > 1.3× that cap | `OVERSPEED` | 6 | threshold is computed from the stage cap; not applied |
+| 8 | Speed | \|q̇\| > trip | damping below the trip; trip faults | `OVERSPEED` | 6 | trip = min(1.3× effective omega, 2.0 rad/s). Not applied yet |
 | 9 | Motor error / temp | driver flag or over temp | torque 0 | `MOTOR_ERR` | — | not applied |
 | 10 | Tracking | \|q_d − q\| > 25° for > 0.5 s | torque 0 | `TRACKING` | — | not applied |
 | 11 | EMG quality | saturated or flat | stop assist | `EMG_BAD` | 8 | not applied |
@@ -115,7 +116,7 @@ The supervisor runs after the controller. Faults latch. Torque on this branch is
 | 13 | Soft start | first 1 s after arm | tau ramps 0→100% | — | — | not applied |
 | 14 | Not armed | state not ASSIST/HOLD/RETURN | torque 0 | — | — | torque is 0 in every state |
 
-Check 8 uses **1.3 × the effective omega** (stage and kit), not 1.3 × the kit's 2 rad/s constant. At `HUMAN_FIRST` that threshold is 0.65 rad/s.
+Check 8 trips at **min(1.3 × the effective omega, 2.0 rad/s)**. On the rig stages that is 2.0 rad/s, not 2.6. At `HUMAN_FIRST` it is 0.65 rad/s. The minimum-jerk move is lengthened so its planned peak is at most 0.8× the trip (1.6 rad/s on the rig).
 
 ## E-stop sense polarity (final, D-007)
 
@@ -134,7 +135,7 @@ No Teensy 4.1 pin is 5 V tolerant.
 
 REQ-14 cannot be met by a CAN zero-torque frame once the bus is lost (QA S1). The intended fix is the driver CAN watchdog or Duration field, plus a hardware motor-enable / contactor cut. That has no decision number yet, so the supervisor only carries a TODO. No new pin.
 
-Pin 4 is START/ARM, `INPUT_PULLUP`, active LOW. A2 / pin 16 is the optional EMG RAW input (IF-04, confirmed by EE).
+Pin 4 is START/ARM, `INPUT_PULLUP`, active LOW, and it is edge-triggered as described above. While `BUYN_ENABLE_FAULT_INJECT` is set, pin 13 does not blink: it stays low, then has one rising edge at the injection instant (QA-T-S06). A2 / pin 16 is the optional EMG RAW input (IF-04, confirmed by EE).
 
 ## Test stages (provisional, no D-number)
 
@@ -152,15 +153,16 @@ Effective speed = min(kit `omega_max`, stage cap).
 
 `SET LIMIT TAU` can only lower the stored ceiling. It starts at the actuator peak (22 N·m, REQ-05) so it does not bind until someone lowers it. A power cycle restores that ceiling. There is no command to raise it again; that is an open question for PM.
 
-`SET STAGE <name>` is the only way to change stage, and only while `IDLE`. Raising the stage (for example bring-up → full, or into a human stage) is that explicit command, and the firmware prints `STAGE <old> -> <new>` on the serial console. The CSV columns are unchanged (D-005). The board boots in `RIG_BRINGUP`.
+`SET STAGE <name>` is the only way to change stage, and only while `IDLE`. `HUMAN_FIRST` and `HUMAN_VOLUNTEER` are rejected with `ERR human stage locked` unless the build defines `BUYN_ENABLE_HUMAN_STAGES`. That flag is not in `platformio.ini`. It may be enabled only after QA signs the Human-Test Gate. An accepted change prints `STAGE <old> -> <new>`. The board boots in `RIG_BRINGUP`.
 
-Move time is lengthened so the minimum-jerk peak stays inside the effective speed:
+Move time is lengthened so the planned peak stays at or below 0.8× the overspeed trip:
 
 ```
-T >= 1.875 * |qf - q0| / omega_effective
+trip = min(1.3 * omega_effective, 2.0)
+T >= 1.875 * |qf - q0| / (0.8 * trip)
 ```
 
-A 90° move in 1.5 s (peak ~1.96 rad/s) fits the rig caps and is lengthened under `HUMAN_FIRST`.
+On the rig stages the planned peak is 1.6 rad/s, so a 90° move in 1.5 s (about 1.96 rad/s) is lengthened.
 
 ## Kit parameters (IF-06, provisional)
 

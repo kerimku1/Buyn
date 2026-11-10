@@ -87,8 +87,12 @@ constexpr float rad_to_deg(float rad) { return rad * kRadToDeg; }
 // requirement: no D-number yet, and the QA Human-Test Gate has not been
 // signed. Caps can change. See firmware/ARCHITECTURE.md.
 //
-// Boot stage is RIG_BRINGUP. A later stage is selected only with SET STAGE
-// while IDLE, which is the explicit raise. SET LIMIT TAU only lowers.
+// Boot stage is RIG_BRINGUP. A later rig stage is selected only with
+// SET STAGE while IDLE. SET LIMIT TAU only lowers.
+//
+// HUMAN_FIRST and HUMAN_VOLUNTEER are refused unless the translation unit
+// is built with BUYN_ENABLE_HUMAN_STAGES. That flag is not in
+// platformio.ini. It may be enabled only after QA signs the Human-Test Gate.
 enum TestStage : uint8_t {
   STAGE_RIG_BRINGUP = 0,  // tau <= 2 Nm, omega <= 2.0 rad/s
   STAGE_RIG_FULL,         // tau = kit tau_max, omega <= 2.0 rad/s
@@ -103,3 +107,9 @@ constexpr float kStageHumanFirstOmega = 0.5f;       // ~28.6 deg/s, called ~30
 constexpr float kStageHumanVolunteerTauNm = 3.0f;   // elbow only
 constexpr float kStageHumanVolunteerOmega = 1.0f;
 constexpr float kOverspeedRatio = 1.3f;              // check 8, times effective omega
+// Trip is min(1.3 * effective omega, REQ-06 2.0 rad/s). Planned moves
+// stay at or below 0.8 of that trip so a normal trajectory does not trip.
+constexpr float kPlanPeakFraction = 0.8f;
+constexpr float kArmReleaseQualifyMs = 50.0f;        // HIGH before a new press counts
+constexpr float kArmPressDebounceMs = 20.0f;
+constexpr float kKitChangeDebounceMs = 20.0f;        // REQ-13 kit-change filter

@@ -92,9 +92,29 @@ MotionLimits stage_limits(TestStage stage, KitId kit, float set_limit_nm) {
 
   out.tau_nm = tau;
   out.omega_rad_s = omega;
-  out.overspeed_rad_s = kOverspeedRatio * omega;
+  out.overspeed_rad_s = stage_overspeed_trip(omega);
   out.motion_allowed = true;
   return out;
+}
+
+bool human_stages_compiled(void) {
+  // Off unless the build explicitly defines the flag. Do not set that
+  // flag until QA has signed the Human-Test Gate.
+#ifdef BUYN_ENABLE_HUMAN_STAGES
+  return true;
+#else
+  return false;
+#endif
+}
+
+const char* stage_command_result(DeviceState state, TestStage requested,
+                                 bool human_stages_enabled) {
+  if (state != STATE_IDLE) return "ERR stage only in IDLE";
+  if (!human_stages_enabled &&
+      (requested == STAGE_HUMAN_FIRST || requested == STAGE_HUMAN_VOLUNTEER)) {
+    return "ERR human stage locked";
+  }
+  return nullptr;
 }
 
 bool stage_try_lower_tau(float* session_nm, float requested_nm) {
@@ -105,18 +125,28 @@ bool stage_try_lower_tau(float* session_nm, float requested_nm) {
   return true;
 }
 
-bool stage_try_set(DeviceState state, TestStage requested, TestStage* current) {
+bool stage_try_set(DeviceState state, TestStage requested, TestStage* current,
+                   bool human_stages_enabled) {
   if (!current) return false;
-  if (state != STATE_IDLE) return false;
+  if (stage_command_result(state, requested, human_stages_enabled) != nullptr) return false;
   *current = requested;
   return true;
 }
 
+float stage_overspeed_trip(float omega_eff_rad_s) {
+  if (!(omega_eff_rad_s > 0.0f)) return 0.0f;
+  float trip = kOverspeedRatio * omega_eff_rad_s;
+  if (trip > kOmegaMaxRadS) trip = kOmegaMaxRadS;
+  return trip;
+}
+
 float stage_clamp_move_time(float requested_s, float dq_rad, float omega_rad_s) {
-  if (!(omega_rad_s > 0.0f)) return requested_s;
+  const float trip = stage_overspeed_trip(omega_rad_s);
+  const float peak_lim = kPlanPeakFraction * trip;
+  if (!(peak_lim > 0.0f)) return requested_s;
   float adq = dq_rad;
   if (adq < 0.0f) adq = -adq;
-  const float t_min = kMinJerkPeakFactor * adq / omega_rad_s;
+  const float t_min = kMinJerkPeakFactor * adq / peak_lim;
   if (!(requested_s > 0.0f)) return t_min;
   return (requested_s < t_min) ? t_min : requested_s;
 }
