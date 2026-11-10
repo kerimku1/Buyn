@@ -46,12 +46,15 @@ The actuator ships from China and takes 1–3 weeks. **Order it first, on day 1�
 |---|---|---|---|---|
 | 1 | SteadyWin GIM8108-8 (GDS68 / Dual Encoder) | 1 | $159 | Day 2 |
 | 2 | Teensy 4.1 with headers | 1 (+1 spare recommended) | $36 | Week 1 |
-| 3 | CAN transceiver (Adafruit CAN Pal; or isolated CAN board, see EE file) | 2 | $10 | Week 1 |
+| 3 | Isolated CAN transceiver (ISO1042 or ADM3053 board; planned: MikroE CAN Isolator 2 Click / ISO1042) (D-003) | 1 | $23 | Week 1 |
 | 4 | MyoWare 2.0 + electrodes (2× 10-pack) | 1 | $63 | Week 1 |
 | 5 | Mean Well LRS-150-24 (24 V 6.5 A) | 1 | $20 | Week 1 |
 | 6 | Latching e-stop (NC + NO contacts, ≥ 10 A) | 1 | $10–15 | Week 1 |
-| 7 | USB isolator (ADuM4160-based) | 1 | $15–30 | Week 2 |
+| 7 | USB isolator (ADuM4160-based; Adafruit 2107) (D-003) | 1 | $34.95 | Week 1 |
 | 8 | Aluminum flat bar 1"×1/4", M3/M4 hardware, dowel pins, straps, foam, connectors, fuse holder | — | $60–80 | Week 2 |
+
+
+**Isolation (D-003):** Row 3 is now an isolated CAN transceiver, not the $10 Adafruit CAN Pal. Qty **1** on the Teensy / logic side is enough because the GIM8108-8 already has a driver-side transceiver; the overview's earlier qty 2 was for non-isolated CAN Pals. Official TI ISO1042DWEVM is $88.61 (Mouser) / $91.14 (DigiKey) if a formal EVM is preferred instead of the $23 MikroE board. Row 7 (USB isolator) moves to Week 1 because it is now a human-test requirement; it is still not on the critical path before the actuator. Live prices and the budget total are in `docs/budget.md`.
 
 4. Log every purchase in `docs/budget.md`: item, link, price, shipping, order date, arrival date, who received it.
 5. Budget cap: **$450** (REQ-18). Anything above needs a decision-log entry.
