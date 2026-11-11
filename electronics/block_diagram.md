@@ -47,9 +47,10 @@ flowchart TB
     BUCK["24 V → 5 V buck<br/>referenced to motor GND"]
     ACT["SteadyWin GIM8108-8<br/>GDS68 driver, 22 Nm peak"]
     MAINS --> PSU --> FUSE --> RELAY --> VMOT
+    PSU -->|"PSU side of Schottky"| BUCK
     VMOT --> LED
     VMOT --> ACT
-    VMOT --> BUCK
+    VMOT --> SH["TL431 shunt, driver side"]
     BUCK -->|"VEXT / VCC2 = 5 V, GND2"| ISOCAN
     ISOCAN -->|"CAN_H / CAN_L, 1 Mbps"| ACT
   end
@@ -69,24 +70,25 @@ Rig-only tests (no electrodes on a person while the motor is powered) may tempor
 
 ## 2. Power architecture
 
-Logic is **not** powered from 24 V in v1. The Teensy runs from USB 5 V (onboard regulator to 3.3 V). For human tests the USB path goes through the ADuM4160 isolator (D-003). The ISO1042 bus side (VCC2) is powered from **24V_MOTOR** through a small 24 V → 5 V buck whose output and ground are referenced to **motor GND**, so the isolation barrier stays intact. Taking that buck from 24V_MOTOR (after the e-stop) also drops VCC2 when the e-stop is pressed.
+Logic is **not** powered from 24 V in v1. The Teensy runs from USB 5 V (onboard regulator to 3.3 V). For human tests the USB path goes through the ADuM4160 isolator (D-003). The ISO1042 bus side (VCC2) is powered by the D24V10F5 from the **PSU side of the series Schottky**, referenced to motor/PSU GND, so the isolation barrier stays intact. That buck is **not** on 24V_MOTOR. Pressing the e-stop cuts only the actuator rail. It does **not** remove VCC2.
 
 ```mermaid
 flowchart LR
-  MAINS["Mains AC"] --> PSU["LRS-150-24<br/>24 V / 6.5 A"]
-  PSU -->|"+24 V"| FUSE["7.5 A blade<br/>as close as possible to PSU +V"]
-  FUSE --> RELAY["Relay NO 30-87<br/>opens if coil power is lost"]
-  RELAY --> VMOT["24V_MOTOR"]
-  FUSE --> COILFEED["Coil supply, before the relay<br/>not taken from 24V_MOTOR"]
-  COILFEED --> NC1["E-stop NC #1"]
+  MAINS["Mains AC"] --> PSU["LRS-150-24<br/>24 V / 6.5 A, pot locked"]
+  PSU -->|"PSU side of the Schottky"| BUCK["D24V10F5<br/>ISO1042 VCC2"]
+  PSU -->|"coil feed, PSU side"| NC1["E-stop NC #1"]
   NC1 --> COIL["Relay coil"]
+  PSU --> SCH["MBR1645G"]
+  SCH --> FUSE["7.5 A blade"]
+  FUSE --> RELAY["Relay NO 30-87"]
+  RELAY --> VMOT["24V_MOTOR"]
   PSU -->|"PSU −V / motor GND"| MGND["Motor GND"]
 
   VMOT --> ACTP["Actuator V+"]
   MGND --> ACTG["Actuator GND"]
   VMOT --> LED["Power LED"]
   LED --> MGND
-  VMOT --> BUCK["24→5 V buck<br/>ref: motor GND"]
+  VMOT --> SHUNT["TL431 shunt<br/>driver side of relay"]
   BUCK -->|"5 V"| VCC2["ISO1042 VCC2 / VEXT"]
   MGND --> GND2["ISO1042 GND2"]
 
@@ -108,25 +110,70 @@ Rules:
 
 1. **REQ-12** still means a press removes motor power with **no software involved**. **PROPOSAL, pending owner decision (no D-number yet), §3:** the motor bus is a relay NO contact (30–87) that opens when the coil loses power. NC #1 switches that coil. The mushroom does not carry the bus.
 2. **NC #2** is a separate contact block on the logic side only: Teensy pin 2 (`INPUT_PULLUP`) → NC #2 → logic GND. LOW = released (contact closed). HIGH = pressed **or** the sense wire is open, and firmware latches `ESTOP`. There is no NO sense contact. The two blocks stay galvanically separate; do not bridge the isolation barrier. The firmware latch is additional; it does not replace the NC #1 cut. This IF-04 pin 2 polarity / 2NC sense change is per D-007 (§3).
-3. The fuse is as close to the PSU output as possible.
+3. The 7.5 A fuse is the first device on the motor-bus side of the series Schottky, before the relay.
 4. Wire gauge: **18 AWG (minimum 20 AWG)** for 24 V motor power; 24–26 AWG for signals.
 5. PSU mains side: enclosed terminals, strain relief, earth connected. Nobody touches the mains side with power on.
 6. A **power LED** is on 24V_MOTOR (after the e-stop) so everyone can see if the motor rail is live.
 7. Ground: see §4. With the isolated CAN transceiver, motor GND and logic GND stay separate.
 
-The 24 V → 5 V buck candidate in `electronics/bom_electronics.md` is the Pololu D24V10F5 (#2831), Vin max 36 V. Input from 24V_MOTOR, output 5 V to the MikroE **VEXT** header (isolated VCC2 / GND2). Do not power VCC2 from the Teensy 5 V / 3.3 V rails. Keep the ≥33 µF / ≥50 V capacitor at the buck input.
+The isolated-CAN buck stays the Pololu **D24V10F5** (#2831), Vin max 36 V. QA closed the 50 V-input buck item. Its input, and the relay coil feed, are on the **PSU side of the MBR1645G**, so regen on 24V_MOTOR cannot reach them. The highest voltage that rail should see is the LRS-150-24 OVP, **28.8–33.6 V**, which is under 36 V. Output 5 V goes to the MikroE **VEXT** header (VCC2 / GND2). Do not power VCC2 from the Teensy. Keep the ≥33 µF / ≥50 V capacitor at the buck input. Lock the PSU pot at **24 V**.
 
-**Bus regen clamp (QA-F-29) — mandatory. Candidate below is NOT ORDERED. S2 stays open until a part is chosen and the scope test passes.**
+**Bus regen clamp (QA-F-29) — mandatory on the driver side of the relay, before the GDS68. S2 stays open until the scope test passes. Nothing here is an order.**
 
-The lowest-rated part on the motor bus is the D24V10F5 at **36 V**. The GDS68 range in the EE role doc is 12–56 V. QA’s rationale for not using a TVS or capacitors alone: a 5KP28A/33A clamps at about 45–53 V, and capacitors alone reach about 35 V in the knee case (0.71 J). The LRS-150-24 OVP is given as 28.8–33.6 V, and whether it tolerates back-feed is **unstated**. Lock the PSU voltage pot at **24 V**.
+A TVS alone (5KP28A/33A) clamps around 45–53 V. Capacitors alone reach about 35 V in the knee case (0.71 J). The GDS68 is 12–56 V. Back-feed into the LRS-150-24 is unstated, which is why the Schottky is in series.
 
-- **Candidate, NOT ORDERED:** [Pololu #3777](https://www.pololu.com/product/3777) shunt regulator, fixed set point **33.0 V** (Pololu states ±3% on these fixed set points), **4.10 Ω**, **15 W**, **$15.98**. Mount it on the **driver side of the relay** (across 24V_MOTOR), not on the PSU side of 30–87. Pololu rates it for occasional pulses of up to tens of ms. A voltage held above the set point destroys it in under a second. At a 24 V pot setting the rail is below the set point, so it should only draw quiescent current in normal running.
-- **Series Schottky, candidate, NOT ORDERED:** onsemi **MBR1645G**, 16 A, 45 V, $2.26, from the PSU output **upstream of the fuse and the relay**, cathode toward the fuse, to block regen back into the PSU. It is not the e-stop and must not bypass 30–87. QA note: upgrade to a **≥ 30 A** part with a heatsink because of the **22 A** peak; dissipation is about **4.7 W at 7.5 A**.
-- **Bulk capacitors on this bus are 50 V only.** No 35 V parts. Optional candidate, NOT ORDERED: Panasonic **EEUFC1H222**, 2200 µF, 50 V, $4.02. The buck’s ≥33 µF input capacitor stays ≥ 50 V as well.
-- A buck with Vin(max) ≥ 60 V for the isolated CAN rail is still **optional on top** of this clamp. It does not replace the shunt or the Schottky.
-- **Test:** scope the bus during a hard knee deceleration at **2 rad/s**. The peak must be **≤ 34 V**.
+#### Sustained regen (Mechanical v0.3, PR #1 commit `4613cad`, `docs/mech_calcs.md` §6A)
 
-[Pololu #2815](https://www.pololu.com/product/2815) (Big MOSFET Slide Switch with Reverse Voltage Protection, HP) is **rig use only** and is not part of the Human-Test Gate. It does not replace the e-stop relay or this clamp.
+Gravity torque with the limb horizontal, **P = T × ω**, mechanical, before gearbox, motor, and inverter losses. Figures at **1.6 rad/s** are the “+ kit” column except the torque-limit rows.
+
+| Case | Power at 1.6 rad/s |
+|---|---|
+| Elbow rig | 5.2 W |
+| Knee rig, 5 kg | 21.4 W |
+| Knee rig, 2.5 kg | 11.2 W |
+| Human forearm | 5.4 W |
+| Human shank | 20.4 W |
+| Back-driving at the torque limit, elbow (8 Nm) | 12.8 W |
+| Back-driving at the torque limit, knee (16 Nm) | **25.6 W** |
+| Actuator-peak bound, 22 Nm × 1.6 rad/s | 35.2 W (about 1.06 A at 33 V) |
+
+Knee gravity lowering at 12.75 Nm (rig, before the kit) is 12.8 W at 1.0 rad/s and 20.4 W at 1.6 rad/s. The **sizing case is the knee back-driven at 25.6 W**, under the 35.2 W bound. The 2s2p dump network is rated 200 W, about **7.8×** 25.6 W.
+
+[Pololu #3777](https://www.pololu.com/product/3777) (33.0 V, 4.10 Ω, 15 W, $15.98) and [#3780](https://www.pololu.com/product/3780) (33.0 V, 32.8 Ω, 3 W, $10.30) are the same family. Pololu’s page says the ratings are “relative average power-handling capabilities of the boards for up to a few seconds”, the boards are “designed for clamping occasional short (up to tens of ms) pulses”, and a continuous voltage above the set point destroys them in under a second. **Neither part is continuous-rated.** #3777 is an optional pulse fallback only, plus the firmware 30 V trip, until the discrete shunt’s daily check passes.
+
+#### Primary clamp — TL431 linear shunt (CANDIDATE, NOT ORDERED)
+
+Across 24V_MOTOR, driver side of 30–87, before the GDS68.
+
+- **U:** TI TL431CLP, $0.868, [Newark 29AH7986](https://www.newark.com/texas-instruments/tl431clp/voltage-ref-shunt-2-495v-36v-to/dp/29AH7986). It only sinks current.
+- **Q:** Infineon IRL540NPBF, 100 V, 36 A, logic-level, TO-220AB, $2.20, [Newark 63J7809](https://www.newark.com/infineon/irl540npbf/mosfet-n-tube-50/dp/63J7809), on its **own** Wakefield 657-25ABPE (4.17 °C/W, $4.17).
+- **R_dump:** four TE CGS **HSA5022RJ**, 22 Ω, 50 W, $6.00 each, all bolted to the chassis. Wired as **two series pairs in parallel (2s2p)**: **22 Ω** total, **200 W** combined, each resistor sees a quarter of the power. QA asked for at least 70 W (2× the 35 W case) and the 200 W network also exceeds 100 W.
+- **Divider:** R1 = **12.0 kΩ** = 10.0 kΩ + 1.00 kΩ + 1.00 kΩ, all 1%, in series. R2 = 1.00 kΩ. BOM count is one 10.0 kΩ and three 1.00 kΩ. Set point **V = 2.495 × (1 + 12/1) = 2.495 × 13 = 32.44 V** (32.4 V). A divider of 10 kΩ alone would give 2.495 × 11 = **27.4 V**. That is not allowed: 27.4 V sits under the PSU OVP window (28.8–33.6 V), so the shunt would turn on while the supply is still below its OVP trip.
+
+The TL431 cathode pulls a PNP base through a resistor. The PNP is the high-side stage: its collector drives the IRL540N gate. A gate series resistor and a gate-to-source pull-down set the edges. A 12–15 V Zener clamps the gate. Compensation is a capacitor from cathode to the reference pin, with a series resistor. **Bring-up:** the scope must show no oscillation on the gate or on the bus at the clamp point.
+
+**PNP:** Multicomp Pro 2N3906, $0.206, [Newark 08N8112](https://www.newark.com/multicomp-pro/2n3906/trans-bjt-single-pnp-40v-200ma/dp/08N8112). **Gate Zener:** onsemi 1N5245B, 15 V, $0.176, [Newark 26AC5834](https://www.newark.com/onsemi/1n5245b/zener-array-diodes/dp/26AC5834). Base resistor, gate resistor, gate pull-down, compensation R and C: values are in the build (10 kΩ base, 100 Ω gate series, 100 kΩ pull-down, 1 kΩ + 10 nF compensation) and their prices are **TBD**. No estimated prices.
+
+Worst-case MOSFET dissipation with a resistive dump is V²/(4R). At 32.4 V and 22 Ω that is **11.9 W**, about **50 °C** of rise on the 4.17 °C/W sink (11.9 × 4.17 ≈ 50). Full turn-on is V²/R ≈ **47.7 W** into the 22 Ω network, inside the 200 W combined rating. Each HSA5022RJ then dissipates about **11.9 W**, about **24%** of its 50 W heatsinked rating. A 3.3 Ω dump is rejected: at the 1.06 A design current the MOSFET would take about I×(V − I×R) ≈ **31 W**.
+
+**HSA50 heatsink the 50 W rating assumes.** TE datasheet 1773035 rev E ([ENG_DS_1773035_E](https://www.te.com/commerce/DocumentDelivery/DDEController?Action=showdoc&DocId=Data+Sheet%7F1773035%7FE%7Fpdf%7FEnglish%7FENG_DS_1773035_E.pdf%7F2-2176733-5)): HSA50 dissipation is **50 W on the standard heatsink**, **20 W at 25 °C without a heatsink**. The standard heatsink is **53,500 mm², 1 mm thick**. Free-air is therefore 20 W, not an unknown. Mechanical is sizing an aluminium plate for the plywood rig. The 50 W figure is not a free-air rating, and up-rating above that heatsink is not what the datasheet recommends.
+
+**Failure modes**
+
+- MOSFET fails **shorted:** 24²/22 ≈ **26 W** continuous in the 2s2p network, about **6.5 W** in each resistor. That is inside the 20 W free-air figure and the 50 W heatsinked figure. The fuse and the PSU do not see a short.
+- MOSFET fails **open:** there is no clamp. Bring-up and a daily check, actuator disconnected: ramp a bench supply slowly onto the bus and confirm the clamp holds at **32.4 V ±3%**. Until that check passes, Pololu #3777 and the firmware 30 V trip are **fallbacks only**.
+
+**Open:** confirm the IRL540N linear SOA at about **10 V × 1.06 A** continuous from the Infineon datasheet before this is treated as a continuous clamp.
+
+**Schottky:** onsemi MBR1645G, 16 A, 45 V, $2.26, PSU output, anode at the PSU, cathode toward the fuse and the relay, upstream of both. It blocks regen back-feed. It is not the e-stop and must not bypass 30–87. About **4.7 W at 7.5 A**. It gets its **own** Wakefield 657-25ABPE, $4.17, not the MOSFET’s sink. QA still notes an upgrade to ≥ 30 A with a heatsink because of the 22 A peak. **Bring-up:** case temperature **≤ 100 °C** at a sustained 7.5 A.
+
+**Bulk capacitors on 24V_MOTOR are 50 V only.** No 35 V parts. Optional, not ordered: Panasonic EEUFC1H222, 2200 µF, 50 V, $4.02.
+
+**Money, not an order.** Shunt power stage at the unit prices above: TL431 $0.868 + MOSFET $2.20 + four HSA5022RJ $24.00 + divider about $0.55 (10-piece minimum bundle) + one sink $4.17 = **$31.78** with that minimum, or **$31.38** if the divider is counted at a unit-price bundle of $0.15 less. Adding the separate Schottky sink ($4.17) makes **$35.55** at unit prices and **$35.95** with the divider minimum. Gate-drive 2N3906 ($0.206) and 1N5245B ($0.176) are extra. Passives in the gate network are TBD and are not in these totals.
+
+**Test (QA-T-S06 and bring-up).** Scope 24V_MOTOR during a single knee hard deceleration at **2 rad/s**, during **10 back-to-back** stops, and during sustained lowering at **1.6 rad/s for at least 60 s**. Pass: bus peak **≤ 34 V**, and log the temperature of **all four** dump resistors, the MOSFET, and the Schottky. The software 30 V overvoltage fault and any lowering-speed cap are extra layers only. They are not this clamp.
+
+[Pololu #2815](https://www.pololu.com/product/2815) remains rig use only and is not this clamp.
 
 ---
 
@@ -142,22 +189,22 @@ Two independent **NC** contact blocks in one 22 mm latching mushroom. There is *
 - **IF-04 pin 2 polarity / 2NC sense change, per D-007.** D-007 is final on PR #2 (`5653764`). `docs/team/03_ELECTRONICS_ENGINEER.md` §4 and `docs/team/04_SOFTWARE_ENGINEER.md` §8 on `main` still say an NO contact and pin 2 LOW = pressed. Those role-guide lines are outdated and get fixed in a follow-up PR. Build and firmware follow D-007. When the bus returns, the GDS68 power-up behaviour is **TBD per the manual**. It must come up **idle** and must not execute a stale command. Firmware re-inits, then `RESET`, then START/ARM, before motion.
 - The e-stop is on the control box / table, not on the module (ME architecture). It must be within reach whenever the actuator has power. Acceptance if a mushroom were ever put in the bus itself: twist-to-release latching, and contact DC break **≥ 7.5 A at 24 V** (≥ 10 A preferred for the 22 Nm case). No 22 mm 2NC e-stop found states DC-13 ≥ 7.5 A at 24 V (IDEC HW, 5 A, was the best figure found), so the e-stop **must not** carry the bus directly.
 - **Baomain [NPBM22-R02R](https://baomain.com/products/baomain-emergency-stop-push-button-switch-2nc-npbm22-r02r) stays CANDIDATE - DO NOT ORDER.** The page states 22 mm, 2 NC, **10 A / 660 V**, UL/CSA/CE/TUV, $12.79. It does not say latching, Ith, or a 24 V DC breaking rating. That AC figure is not acceptance.
-- **Relay candidate — CANDIDATE – NOT ORDERED:** TE F4 **V23134-A0053-C643**, 20 A NO break at 28 V DC (resistive, or inductive with suppression), coil 24 V / 324 Ω / 1.8 W, 2 ms typical release **unsuppressed**, $16.76 at Newark. Fallback, also not ordered: Song Chuan **303-1AH-C-R1-U04-24VDC**, $3.01. Coil suppression is a **diode plus a Littelfuse SMAJ33A** TVS ($0.52), not a plain diode alone. Release time **with** the diode and TVS is **TBD** and is measured in QA-T-S06.
-- Pressing the e-stop opens NC #1, the coil drops, and 30–87 opens. 24V_MOTOR falls (LED off, actuator unpowered, ISO1042 bus side unpowered; ISO1042 bus pins go high-Z when unpowered, per the TI datasheet). NC #2 opens at the same time, so pin 2 reads HIGH unless the sense wire is shorted to logic GND. Firmware logs `ESTOP`, zeros torque, and latches. **QA-T-H01 passes only if 24V_MOTOR < 1 V within the measured time after the press.**
+- **Relay candidate — CANDIDATE – NOT ORDERED:** TE F4 **V23134-A0053-C643**, 20 A NO break at 28 V DC (resistive, or inductive with suppression), coil 24 V / 324 Ω / 1.8 W, 2 ms typical release **unsuppressed**, $16.76 at Newark. Coil suppression is a **diode plus a Littelfuse SMAJ33A** TVS ($0.52), not a plain diode alone. Release time **with** the diode and TVS is **TBD** and is measured in QA-T-S06. Song Chuan **303-1AH-C-R1-U04-24VDC** is **NOT ACCEPTABLE** for the e-stop or the S1 path: it has no inductive DC break rating. It is not a fallback.
+- The coil feed is on the **supply side of the Schottky**. Pressing the e-stop opens NC #1, the coil drops, and 30–87 opens. **Only 24V_MOTOR to the actuator is cut.** The D24V10F5 and ISO1042 VCC2 stay up, because that buck is upstream of the relay. The actuator itself loses 24 V, so its CAN node goes quiet. NC #2 opens at the same time, so pin 2 reads HIGH unless the sense wire is shorted to logic GND. Firmware logs `ESTOP`, zeros torque, and latches. **QA-T-H01 passes only if 24V_MOTOR is below 1 V within 50 ms of the press.**
 - Releasing / twisting the mushroom re-closes NC #1 (coil can pull in again, so the bus can return) and NC #2 (pin 2 returns LOW if the wire is intact). Firmware stays in `FAULT` until an explicit `RESET` and a START/ARM press (QA-T-S08 / QA-T-S09). Release with CAN idle must produce **no motion until RESET**.
 - QA-T-H01 cases, in addition to press during idle and during motion, 10× each: **sense wire open** (mushroom released, NC #2 conductor open, pin 2 HIGH, `ESTOP` latches; the bus is not required to fall); **sense short-to-GND** (e-stop pressed, pin 2 may read LOW, and the bus must still be < 1 V). The QA role doc does not list these cases yet.
 
 ```mermaid
 flowchart TB
-  PSUP["LRS-150-24 +24 V<br/>pot locked at 24 V"] --> SCH["Schottky MBR1645G<br/>candidate, blocks PSU back-feed"]
+  PSUP["LRS-150-24 +24 V<br/>pot locked at 24 V"] --> BUCK["D24V10F5<br/>PSU side of Schottky"]
+  PSUP --> COILSRC["Coil feed, PSU side<br/>not from 24V_MOTOR"]
+  PSUP --> SCH["Schottky MBR1645G<br/>blocks PSU back-feed"]
   SCH --> FUSE["7.5 A fuse"]
   FUSE --> RELAY["Relay NO 30-87<br/>bus opens if coil power is lost"]
-  RELAY --> VMOT["24V_MOTOR"]
+  RELAY --> VMOT["24V_MOTOR, actuator only"]
   VMOT --> ACT["Actuator V+"]
   VMOT --> LED["Power LED"]
-  VMOT --> CLAMP["Pololu 3777 shunt<br/>driver side of relay<br/>NOT ORDERED"]
-  VMOT --> BUCK["Buck to ISO1042 VCC2"]
-  FUSE --> COILSRC["Coil feed, before 30-87<br/>not from 24V_MOTOR"]
+  VMOT --> CLAMP["TL431 shunt<br/>driver side, before GDS68"]
   COILSRC --> NC1["E-stop NC #1"]
   NC1 --> QCOIL["Low-side transistor<br/>watchdog, can only open"]
   QCOIL --> COIL["Relay coil<br/>diode plus SMAJ33A"]
@@ -218,7 +265,7 @@ Source: Mean Well [LRS-150 series datasheet](https://www.meanwell.com/Upload/PDF
 | Rated power | 156 W |
 | Overload protection | 110–140% of rated output power, hiccup mode, auto-recovery |
 
-The team specifies an inline **7.5 A** blade fuse, as close as possible to the PSU +V output. Under the §3 proposal the fuse is ahead of both the relay NO contact and the coil feed.
+The team specifies an inline **7.5 A** blade fuse on the motor-bus feed, after the series Schottky and before the relay NO contact. The coil and the D24V10F5 are on the PSU side of that Schottky, so the fuse does not drop them.
 
 Rationale:
 
@@ -268,7 +315,7 @@ Back-feed: [PJRC](https://www.pjrc.com/store/teensy41.html) says not to apply VI
 
 ### ISO1042 bus side (VCC2, motor side — not on the 3.3 V budget)
 
-From the same TI ISO1042 Rev F table, VCC2 must be **4.5–5.5 V**. ICC2 is typ 43 mA / max **73.4 mA** with the bus dominant into 60 Ω, and typ 2.8 mA / max 4.1 mA recessive. Size the 24→5 V buck with margin above 73.4 mA (plus its own quiescent current). This current comes from 24V_MOTOR, after the e-stop.
+From the same TI ISO1042 Rev F table, VCC2 must be **4.5–5.5 V**. ICC2 is typ 43 mA / max **73.4 mA** with the bus dominant into 60 Ω, and typ 2.8 mA / max 4.1 mA recessive. Size the 24→5 V buck with margin above 73.4 mA (plus its own quiescent current). This current comes from the D24V10F5 on the **PSU side of the Schottky**, not from 24V_MOTOR. An e-stop does not remove it.
 
 ---
 
@@ -360,11 +407,11 @@ PM’s **D-004** working assumption is that the **proximal lever belongs to the 
 
 1. **Seller CAN manual, STEP, and 2D.** QA says the GIM8108-8 STEP, 2D drawings, and GIM driver protocol spec are on the OpenELAB product page under Reference Documents. **No URL for those files is in this repo, so the source is TBD** until someone pastes the link. Default CAN rate used here is **500 kbps**; E6 sets **1 Mbps** before bring-up. Whether the GDS68 terminator is built-in and switchable is **TBD per that manual**. The protocol spec documents **no comm-loss watchdog** (QA-F-01), so the §13 hardware watchdog is **required**, not optional.
 2. **Actuator connector type** for 24 V and CAN (XT30 vs seller-specific; JST-GH/XH vs 4-pin JST-XH). Needed to freeze E5.
-3. **24 V → 5 V buck and the mandatory bus clamp (QA-F-29, S2 until the scope test passes).** Pololu D24V10F5 (#2831) is 5 V / 1 A, Vin max 36 V, and it is the lowest-rated part on the bus. Clamp candidate is Pololu #3777 (33.0 V, 4.10 Ω, 15 W, $15.98), **NOT ORDERED**, on the driver side of the relay, plus series Schottky MBR1645G upstream of the fuse (§2). Bus bulk caps are 50 V only. Test peak ≤ 34 V at 2 rad/s knee deceleration. A ≥ 60 V-input buck is optional on top, not instead of the clamp. Pololu #2815 is rig only (§2).
+3. **QA-F-29 clamp and rails.** The D24V10F5 stays, on the PSU side of the Schottky (sees at most 33.6 V OVP vs 36 V). QA closed the 50 V-input buck item. The primary clamp is the TL431 / IRL540N / 2s2p HSA5022RJ shunt on the driver side of the relay (§2), not ordered. #3777 is a pulse fallback only. Scope tests: one stop at 2 rad/s, 10 back-to-back stops, and 60 s at 1.6 rad/s. Peak ≤ 34 V.
 4. **5 V measurement before E7.** The human-test arrangement is fixed in §7 (isolator = data only; logic-side power bank into VIN; VUSB–VIN pads cut). The bank part is still **TBD**. Measure Teensy 4.1 current at 600 MHz with the real peripherals. Also confirm USB full-speed through #2107 (§10).
 5. **MyoWare 2.0 supply current** and **buzzer current**: TBD. Supply voltage is cited in §7 (typically +3.3 V to +5 V on the SparkFun page; we use 3.3 V only). BOM buzzer candidate is Adafruit 160; the loaded page does not give current. Measure or cite a datasheet.
 6. **IF-01 cable-exit clearance ≥ 15 mm** to be confirmed against the GIM8108-8 STEP model (D-004 does not change this requirement).
-7. **E-stop relay, PROPOSAL, no D-number yet.** The mushroom must not carry the bus (§3). Baomain NPBM22-R02R stays **CANDIDATE - DO NOT ORDER**. TE F4 and the Song Chuan fallback are **CANDIDATE – NOT ORDERED**. QA-T-H01 still requires 24V_MOTOR **< 1 V** within the measured time after a press, including the sense short-to-GND case. Release time with diode + SMAJ33A is TBD (QA-T-S06).
+7. **E-stop relay, PROPOSAL, no D-number yet.** The mushroom must not carry the bus (§3). Baomain stays **CANDIDATE - DO NOT ORDER**. TE F4 is **CANDIDATE – NOT ORDERED**. Song Chuan 303-1AH-C-R1-U04-24VDC is **NOT ACCEPTABLE** for the e-stop or the S1 path (no inductive DC break rating). H01 requires 24V_MOTOR **below 1 V within 50 ms** of the press, including the sense short-to-GND case. The ISO1042 buck is not on that rail. Release time with diode + SMAJ33A is still measured in QA-T-S06.
 8. **REQ-20 / R-10 (provisional, D-009).** Independent hardware torque limit. A supply-side trip alone does not satisfy it. Route is still pending the GDS68 manual and QA-F-31’s three conditions: document the three safety layers, configure the driver phase-current limit and read it back at BOOT, and test with the software clamp bypassed (test build only) before any human test. Limit switches stay **out of v1**. The firmware latched cut 2° before the hard stop remains a logged condition and does not relax REQ-10 (≥ 5°). See §13.
 
 Isolated transceiver choice (formerly an open question) is **closed**: MikroE CAN Isolator 2 Click (ISO1042), bus side from 24V_MOTOR via a 24→5 V buck referenced to motor GND.
