@@ -163,8 +163,15 @@ Worst-case linear dissipation is V²/(4R) = 32.4²/88 ≈ **11.9 W**, when V_DS 
 
 - MOSFET fails **shorted:** 24²/22 ≈ **26 W** continuous in the 2s2p network, about **6.5 W** in each resistor. That is inside the 20 W free-air figure and the 50 W heatsinked figure. The fuse and the PSU do not see a short.
 - MOSFET fails **open:** there is no clamp. Bring-up and a daily check, actuator disconnected: ramp a bench supply slowly onto the bus and confirm the clamp holds at **32.4 V ±3%**. Until that check passes, Pololu #3777 and the firmware 30 V trip are **fallbacks only**.
+- **Idle-current check, same daily check.** Motor disabled, bus at 24 V: supply current stays under about **0.3 A**. A shorted FET draws about 24 / 22 ≈ **1.1 A** through the resistors, so this catches a short as well as the open-FET ramp.
 
-**Open:** confirm the IRL540N linear SOA at about **10 V × 1.06 A** continuous from the Infineon datasheet before this is treated as a continuous clamp.
+**SOA (QA S3 on review 5881787220).** The point to check is the worst linear point of this 22 Ω network, not 10 V × 1.06 A: **V_DS ≈ 16.2 V**, **I = (32.4 − 16.2) / 22 ≈ 0.74 A**, **P ≈ 11.9 W**, at about **80 °C** case.
+
+The International Rectifier IRL540N datasheet Fig. 8 (Maximum Safe Operating Area) plots single-pulse lines at **10 µs, 100 µs, 1 ms, and 10 ms** only, at T_C = 25 °C. There is **no DC line** ([datasheet PDF](https://datasheet.octopart.com/IRL540N-International-Rectifier-datasheet-76494.pdf)). The limit used here is therefore thermal, from RθJC, not from that curve:
+
+Pd = (Tjmax − Tc) / RθJC = (175 °C − 80 °C) / 1.1 °C/W ≈ **86 W**.
+
+11.9 W is under that ceiling. **Thermal-limited is not the same as safe from second breakdown.** The longest line on Fig. 8 is 10 ms, so a continuous 16.2 V / 0.74 A point is not read off the plot. Second-breakdown margin at 80 °C case is **not established**.
 
 **Schottky:** onsemi MBR1645G, 16 A, 45 V, $2.26, PSU output, anode at the PSU, cathode toward the fuse and the relay, upstream of both. It blocks regen back-feed. It is not the e-stop and must not bypass 30–87. About **4.7 W at 7.5 A**. It gets its **own** Wakefield 657-25ABPE, $4.17, not the MOSFET’s sink. QA still notes an upgrade to ≥ 30 A with a heatsink because of the 22 A peak. **Bring-up:** case temperature **≤ 100 °C** at a sustained 7.5 A.
 
