@@ -26,8 +26,9 @@ FaultCode g_latched = FAULT_NONE;
 bool g_log_on = false;
 bool g_reset_pulse = false;
 bool g_arm_pulse = false;
-bool g_cal_ok = false;  // CAL START is week 4. ARM stays in IDLE until then.
+bool g_cal_request = false;
 bool g_inject_event = false;
+EmgOutput g_emg = {};
 KitId g_kit = KIT_UNKNOWN;
 ArmButton g_arm_button;
 KitWatch g_kit_watch;
@@ -45,6 +46,69 @@ uint8_t g_line_len = 0;
 bool g_line_overflow = false;
 
 void reply_ok(bool ok) { hal_serial_print(ok ? "OK\n" : "ERR\n"); }
+
+void print_fixed3(float value) {
+  char buf[16];
+  int p = 0;
+  if (value < 0.0f) {
+    buf[p++] = '-';
+    value = -value;
+  }
+  if (value > 9999.0f) value = 9999.0f;
+  const uint32_t scaled = static_cast<uint32_t>(value * 1000.0f + 0.5f);
+  uint32_t ip = scaled / 1000u;
+  const uint32_t frac = scaled % 1000u;
+  if (ip == 0u) {
+    buf[p++] = '0';
+  } else {
+    char rev[8];
+    int n = 0;
+    while (ip > 0u && n < 8) {
+      rev[n++] = static_cast<char>('0' + (ip % 10u));
+      ip /= 10u;
+    }
+    while (n > 0) buf[p++] = rev[--n];
+  }
+  buf[p++] = '.';
+  buf[p++] = static_cast<char>('0' + (frac / 100u) % 10u);
+  buf[p++] = static_cast<char>('0' + (frac / 10u) % 10u);
+  buf[p++] = static_cast<char>('0' + (frac % 10u));
+  buf[p] = '\0';
+  hal_serial_print(buf);
+}
+
+void print_emg_note(const EmgOutput& emg) {
+  switch (emg.note) {
+    case EMG_NOTE_MVC_1: hal_serial_print("CAL MVC 1\n"); break;
+    case EMG_NOTE_MVC_2: hal_serial_print("CAL MVC 2\n"); break;
+    case EMG_NOTE_MVC_3: hal_serial_print("CAL MVC 3\n"); break;
+    case EMG_NOTE_GAP: hal_serial_print("CAL REST\n"); break;
+    case EMG_NOTE_OK:
+      hal_serial_print("CAL OK rest=");
+      print_fixed3(emg.rest_mean);
+      hal_serial_print(" std=");
+      print_fixed3(emg.rest_std);
+      hal_serial_print(" mvc=");
+      print_fixed3(emg.mvc);
+      hal_serial_print(" thr_on=");
+      print_fixed3(emg.thr_on);
+      hal_serial_print(" thr_off=");
+      print_fixed3(emg.thr_off);
+      hal_serial_print("\n");
+      break;
+    case EMG_NOTE_BAD_SAT: hal_serial_print("CAL BAD saturated\n"); break;
+    case EMG_NOTE_BAD_FLAT: hal_serial_print("CAL BAD flat\n"); break;
+    case EMG_NOTE_BAD_SPAN:
+      hal_serial_print("CAL BAD span rest=");
+      print_fixed3(emg.rest_mean);
+      hal_serial_print(" mvc=");
+      print_fixed3(emg.mvc);
+      hal_serial_print("\n");
+      break;
+    case EMG_NOTE_NONE:
+    default: break;
+  }
+}
 
 void handle_cmd(const ParsedCmd& cmd) {
   switch (cmd.id) {
@@ -64,6 +128,23 @@ void handle_cmd(const ParsedCmd& cmd) {
       hal_serial_print(fault_name(g_latched));
       hal_serial_print(" stage=");
       hal_serial_print(stage_name(g_stage));
+      hal_serial_print(" cal=");
+      if (g_emg.cal_state == EMG_CAL_RUNNING) hal_serial_print("run");
+      else if (g_emg.cal_state == EMG_CAL_OK) hal_serial_print("ok");
+      else if (g_emg.cal_state == EMG_CAL_BAD) hal_serial_print("bad");
+      else hal_serial_print("no");
+      if (g_emg.cal_ok) {
+        hal_serial_print(" rest=");
+        print_fixed3(g_emg.rest_mean);
+        hal_serial_print(" std=");
+        print_fixed3(g_emg.rest_std);
+        hal_serial_print(" mvc=");
+        print_fixed3(g_emg.mvc);
+        hal_serial_print(" thr_on=");
+        print_fixed3(g_emg.thr_on);
+        hal_serial_print(" thr_off=");
+        print_fixed3(g_emg.thr_off);
+      }
       hal_serial_print("\n");
       break;
     case CMD_LOG_ON:
@@ -149,9 +230,14 @@ void handle_cmd(const ParsedCmd& cmd) {
       reply_ok(true);
       break;
     case CMD_CAL_START:
+      if (!emg_cal_allowed(g_state)) {
+        hal_serial_print("ERR cal state\n");
+        break;
+      }
+      g_cal_request = true;
+      break;
     case CMD_DISARM:
     case CMD_ZERO:
-      // EMG calibration, disarm, and encoder zero are later weeks.
       hal_serial_print("ERR not implemented\n");
       break;
     case CMD_FAULT_INJECT:
@@ -229,6 +315,7 @@ void maybe_log(const EmgOutput& emg, float q, float qd, float q_des, float tau_c
 void setup() {
   hal_init();
   act_init();
+  emg_init();
   arm_button_reset(&g_arm_button);
   kit_watch_init(&g_kit_watch);
   status_led_init(&g_status_led);
@@ -251,8 +338,19 @@ void loop() {
   const KitWatchOut watched = kit_watch_step(&g_kit_watch, kit_sample, dt_ms, g_state);
   if (watched.have_limits) g_kit = watched.limits_kit;
 
-  const EmgOutput emg =
-      emg_update(hal_adc_read(PIN_EMG_ENV), hal_adc_read(PIN_EMG_RAW), kControlDtS);
+  // The begin tick does not count a sample. State is still IDLE until
+  // sm_step, and a restart from CALIBRATE waits one tick the same way.
+  const bool want_cal = g_cal_request;
+  g_cal_request = false;
+  bool cal_began = false;
+  if (want_cal && emg_cal_allowed(g_state)) {
+    emg_cal_begin();
+    cal_began = true;
+    hal_serial_print("CAL REST\n");
+  }
+  const bool in_cal = (g_state == STATE_CALIBRATE) && !cal_began;
+  g_emg = emg_update(hal_adc_read(PIN_EMG_ENV), hal_adc_read(PIN_EMG_RAW), kControlDtS, in_cal);
+  const EmgOutput& emg = g_emg;
 
   ActState act;
   act_read(act);
@@ -288,17 +386,22 @@ void loop() {
     g_arm_pulse = false;
   }
 
-  FaultCode kit_fault = FAULT_NONE;
+  // Kit change keeps the hook it already had. EMG_BAD uses that same
+  // other_fault input. safety.cpp is unchanged and still forces torque 0.
+  // A rejected calibration is not a fault; ARM stays refused.
+  FaultCode other_fault = FAULT_NONE;
   if (watched.kit_changed) {
-    kit_fault = FAULT_KIT_CHANGED;
+    other_fault = FAULT_KIT_CHANGED;
   } else if (g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok) {
-    kit_fault = FAULT_KIT_CHANGED;
+    other_fault = FAULT_KIT_CHANGED;
+  } else if (emg_fault_is_active(g_state, g_latched, emg.quality_bad)) {
+    other_fault = FAULT_EMG_BAD;
   }
 
   SafetyInput sin = {};
   sin.estop_fault = hal_estop_fault();
   sin.can_timeout = act_link_lost();
-  sin.other_fault = kit_fault;
+  sin.other_fault = other_fault;
   sin.reset_request = reset_request;
   sin.loop_overrun = overrun;
   sin.latched_fault = g_latched;
@@ -320,9 +423,18 @@ void loop() {
   sm.reset_accepted = sout.reset_accepted;
   sm.arm_request = arm_request;
   sm.kit_valid = lim.motion_allowed;
-  sm.calibrated = g_cal_ok;
+  sm.calibrated = emg.cal_ok;
+  sm.cal_request = cal_began;
+  sm.cal_done = emg.cal_finished;
+  sm.effort = emg.effort;
   const DeviceState prev_state = g_state;
   g_state = sm_step(g_state, sm);
+  if (prev_state == STATE_CALIBRATE && g_state != STATE_CALIBRATE && !emg.cal_finished) {
+    emg_cal_abort();
+  } else if (cal_began && g_state != STATE_CALIBRATE) {
+    emg_cal_abort();
+  }
+  print_emg_note(emg);
   if (g_state == STATE_ARMED && prev_state != STATE_ARMED) {
     kit_watch_capture(&g_kit_watch);
     if (g_kit_watch.has_capture) g_kit = g_kit_watch.captured;

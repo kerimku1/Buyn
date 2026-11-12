@@ -17,9 +17,24 @@ DeviceState sm_step(DeviceState current, const SmInput& in) {
     return in.self_test_ok ? STATE_IDLE : STATE_FAULT;
   }
 
-  // Explicit START/ARM. Role spec §9: only from IDLE, with a valid kit
-  // and a completed calibration. Motion states are not entered yet.
+  // CAL START wins over ARM on the same tick.
+  if (current == STATE_IDLE && in.cal_request) return STATE_CALIBRATE;
+
+  // Role spec §9: the routine ends in IDLE, accepted or rejected.
+  // ARM on that same tick does not continue into ARMED (QA-T-S08 shape).
+  if (current == STATE_CALIBRATE) {
+    if (in.cal_done && !in.cal_request) return STATE_IDLE;
+    return STATE_CALIBRATE;
+  }
+
+  // Only from IDLE, with a valid kit and an accepted calibration.
   if (current == STATE_IDLE && in.arm_request && in.kit_valid && in.calibrated) {
+    return STATE_ARMED;
+  }
+
+  if (current == STATE_ARMED) {
+    // Onset is consumed here. Week 7 turns it into ASSIST. Torque stays 0.
+    (void)in.effort;
     return STATE_ARMED;
   }
 
