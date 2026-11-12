@@ -44,7 +44,11 @@ PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Te
 | **CANDIDATE – NOT ORDERED.** Schottky heatsink, 4.17 °C/W. Not the MOSFET’s sink | Wakefield 657-25ABPE | 1 | $4.17 | $4.17 | QA price. Second piece | **No** | No |
 | **CANDIDATE – NOT ORDERED.** PNP high-side gate driver. TL431 only sinks | Multicomp Pro 2N3906 | 1 | $0.206 | $0.206 | https://www.newark.com/multicomp-pro/2n3906/trans-bjt-single-pnp-40v-200ma/dp/08N8112 | **No** | No |
 | **CANDIDATE – NOT ORDERED.** 15 V gate clamp | onsemi 1N5245B | 1 | $0.176 | $0.176 | https://www.newark.com/onsemi/1n5245b/zener-array-diodes/dp/26AC5834 | **No** | No |
-| Gate network passives: 10 kΩ base, 100 Ω series, 100 kΩ pull-down, 1 kΩ + 10 nF compensation | — | 1 set | TBD | TBD | No confirmed unit price loaded. Do not estimate | **No** | Yes |
+| **CANDIDATE – NOT ORDERED.** 1 kΩ 0.5 W in the 2N3906 collector, ahead of the 100 Ω and the Zener. (32.4 − 15) / 1.1 kΩ ≈ 16 mA, about 0.25 W | Multicomp Pro MF50 1K | 1 | $0.203 | $0.203 | https://www.newark.com/multicomp-pro/mf50-1k/res-tht-1k-1-500mw/dp/38K5140 | **No** | Yes |
+| **CANDIDATE – NOT ORDERED.** 100 Ω gate series, 0.5 W | Multicomp Pro MCF 0.5W 100R | 1 | $0.146 | $0.146 | https://www.newark.com/multicomp-pro/mcf-0-5w-100r/res-tht-100r-5-500mw/dp/38K0257 | **No** | Yes |
+| Gate passives still unpriced: 10 kΩ base, 100 kΩ pull-down, compensation 1 kΩ, 10 nF | — | 1 set | TBD | TBD | No confirmed unit price. Do not estimate | **No** | Yes |
+| **CANDIDATE – NOT ORDERED.** 1 A fuse for the coil and D24V10F5 branch, at the PSU output before that branch splits from the 7.5 A motor fuse | Multicomp Pro MST 1A 250V | 1 | $0.286 | $0.286 | https://www.newark.com/multicomp-pro/mst-1a-250v/fuse-radial-slow-blow-1a/dp/95M6780 | **No** | No |
+| Holder for that 1 A fuse | — | 1 | TBD | TBD | No confirmed unit price | **No** | No |
 | **CANDIDATE – NOT ORDERED.** Optional bus bulk capacitor. **50 V only; no 35 V parts** on this bus | Panasonic EEUFC1H222 | 1 | $4.02 | $4.02 | 2200 µF, 50 V. QA price | **No** | No |
 | BAT54S or similar Schottky clamp, A0 and A2, after 1 kΩ | BAT54S | 2 | TBD | TBD | Leads marked MAX 3.3 V | **No** | Yes |
 | USB power bank for logic-side 5 V (human-test Teensy supply; #2107 stays data-only, 100 mA) | — | 1 | TBD | TBD | Amazon pages were blocked; no official Anker page was loaded with a price | **No** | Yes (QA S2 fix: feed VIN and cut the Teensy VUSB–VIN pads so the isolator is not back-fed. Part still TBD. Measure before E7) |
@@ -69,7 +73,7 @@ PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Te
 
 **Buck note:** D24V10F5 stays (1 A, 36 V max). QA closed the 50 V-input buck item. Its input is on the **PSU side of the MBR1645G**, so it sees at most the LRS-150-24 OVP (28.8–33.6 V), not regen on 24V_MOTOR. It is not isolated. Output still feeds ISO1042 VEXT / GND2 only. Keep the ≥33 µF / ≥50 V cap at its input.
 
-**Shunt subtotal (not an order):** $31.38 at unit prices, or $31.78 with the divider’s 10-piece minimum ($0.55). Adding the separate MBR1645G heatsink ($4.17) makes **$35.55**, or **$35.95** with that minimum. 2N3906 ($0.206) and 1N5245B ($0.176) are extra. Gate-network passives are TBD and are not in the sum.
+**Shunt line list at unit prices (not an order):** TL431CLP $0.868, IRL540NPBF $2.20, 4× HSA5022RJ $24.00, 3× 1 kΩ 1% $0.306, 10 kΩ 1% $0.044 (minimum 10 = $0.44), 2× 657-25ABPE $8.34, 2N3906 $0.206, 1N5245B $0.176. **Subtotal $36.14** ($36.54 with the 10 kΩ minimum). Added on top, where a price loaded: MF50 1K $0.203, MCF 100 Ω $0.146, MST 1 A fuse $0.286. The 10 kΩ base, 100 kΩ pull-down, compensation 1 kΩ, 10 nF, and the 1 A holder are **TBD**.
 
 ---
 

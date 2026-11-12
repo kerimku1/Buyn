@@ -75,8 +75,9 @@ Logic is **not** powered from 24 V in v1. The Teensy runs from USB 5 V (onboard 
 ```mermaid
 flowchart LR
   MAINS["Mains AC"] --> PSU["LRS-150-24<br/>24 V / 6.5 A, pot locked"]
-  PSU -->|"PSU side of the Schottky"| BUCK["D24V10F5<br/>ISO1042 VCC2"]
-  PSU -->|"coil feed, PSU side"| NC1["E-stop NC #1"]
+  PSU --> F1A["1 A fuse<br/>coil and buck"]
+  F1A --> BUCK["D24V10F5<br/>ISO1042 VCC2"]
+  F1A --> NC1["E-stop NC #1"]
   NC1 --> COIL["Relay coil"]
   PSU --> SCH["MBR1645G"]
   SCH --> FUSE["7.5 A blade"]
@@ -110,7 +111,7 @@ Rules:
 
 1. **REQ-12** still means a press removes motor power with **no software involved**. **PROPOSAL, pending owner decision (no D-number yet), §3:** the motor bus is a relay NO contact (30–87) that opens when the coil loses power. NC #1 switches that coil. The mushroom does not carry the bus.
 2. **NC #2** is a separate contact block on the logic side only: Teensy pin 2 (`INPUT_PULLUP`) → NC #2 → logic GND. LOW = released (contact closed). HIGH = pressed **or** the sense wire is open, and firmware latches `ESTOP`. There is no NO sense contact. The two blocks stay galvanically separate; do not bridge the isolation barrier. The firmware latch is additional; it does not replace the NC #1 cut. This IF-04 pin 2 polarity / 2NC sense change is per D-007 (§3).
-3. The 7.5 A fuse is the first device on the motor-bus side of the series Schottky, before the relay.
+3. The **7.5 A** fuse is the first device on the motor-bus side of the series Schottky, before the relay. The coil and the D24V10F5 have their own **1 A** fuse at the PSU output, before that branch splits.
 4. Wire gauge: **18 AWG (minimum 20 AWG)** for 24 V motor power; 24–26 AWG for signals.
 5. PSU mains side: enclosed terminals, strain relief, earth connected. Nobody touches the mains side with power on.
 6. A **power LED** is on 24V_MOTOR (after the e-stop) so everyone can see if the motor rail is live.
@@ -150,13 +151,13 @@ Across 24V_MOTOR, driver side of 30–87, before the GDS68.
 - **R_dump:** four TE CGS **HSA5022RJ**, 22 Ω, 50 W, $6.00 each, all bolted to the chassis. Wired as **two series pairs in parallel (2s2p)**: **22 Ω** total, **200 W** combined, each resistor sees a quarter of the power. QA asked for at least 70 W (2× the 35 W case) and the 200 W network also exceeds 100 W.
 - **Divider:** R1 = **12.0 kΩ** = 10.0 kΩ + 1.00 kΩ + 1.00 kΩ, all 1%, in series. R2 = 1.00 kΩ. BOM count is one 10.0 kΩ and three 1.00 kΩ. Set point **V = 2.495 × (1 + 12/1) = 2.495 × 13 = 32.44 V** (32.4 V). A divider of 10 kΩ alone would give 2.495 × 11 = **27.4 V**. That is not allowed: 27.4 V sits under the PSU OVP window (28.8–33.6 V), so the shunt would turn on while the supply is still below its OVP trip.
 
-The TL431 cathode pulls a PNP base through a resistor. The PNP is the high-side stage: its collector drives the IRL540N gate. A gate series resistor and a gate-to-source pull-down set the edges. A 12–15 V Zener clamps the gate. Compensation is a capacitor from cathode to the reference pin, with a series resistor. **Bring-up:** the scope must show no oscillation on the gate or on the bus at the clamp point.
+The TL431 only sinks. Its cathode pulls a 2N3906 base through 10 kΩ. The PNP collector feeds a **1 kΩ, 0.5 W** resistor, then the 100 Ω gate resistor and the 1N5245B. A 100 kΩ pull-down goes from gate to source. Compensation is 1 kΩ in series with 10 nF from cathode to the reference pin. **Saturated case:** (32.4 − 15) / 1.1 kΩ ≈ **16 mA** into the Zener, which is ≤ 20 mA, and about **0.25 W** in the 1 kΩ, so that resistor is 0.5 W. **Bring-up:** hold the bus 1 V above the clamp (about **33.4 V**, current-limited bench supply, actuator disconnected) for **5 s**. Pass if the clamp holds, Zener current is ≤ 20 mA, and nothing overheats. Then recheck the clamp at **32.4 V ±3%**. The scope must also show no oscillation on the gate or the bus at the clamp point.
 
-**PNP:** Multicomp Pro 2N3906, $0.206, [Newark 08N8112](https://www.newark.com/multicomp-pro/2n3906/trans-bjt-single-pnp-40v-200ma/dp/08N8112). **Gate Zener:** onsemi 1N5245B, 15 V, $0.176, [Newark 26AC5834](https://www.newark.com/onsemi/1n5245b/zener-array-diodes/dp/26AC5834). Base resistor, gate resistor, gate pull-down, compensation R and C: values are in the build (10 kΩ base, 100 Ω gate series, 100 kΩ pull-down, 1 kΩ + 10 nF compensation) and their prices are **TBD**. No estimated prices.
+**PNP:** Multicomp Pro 2N3906, $0.206, [Newark 08N8112](https://www.newark.com/multicomp-pro/2n3906/trans-bjt-single-pnp-40v-200ma/dp/08N8112). **Collector limiter:** [MF50 1K](https://www.newark.com/multicomp-pro/mf50-1k/res-tht-1k-1-500mw/dp/38K5140), 1 kΩ 1% 0.5 W, $0.203. **Gate series:** [MCF 0.5W 100R](https://www.newark.com/multicomp-pro/mcf-0-5w-100r/res-tht-100r-5-500mw/dp/38K0257), $0.146. **Gate Zener:** onsemi 1N5245B, 15 V, $0.176, [Newark 26AC5834](https://www.newark.com/onsemi/1n5245b/zener-array-diodes/dp/26AC5834). The 10 kΩ base resistor, 100 kΩ pull-down, compensation 1 kΩ, and 10 nF are **TBD** (no confirmed unit price).
 
-Worst-case MOSFET dissipation with a resistive dump is V²/(4R). At 32.4 V and 22 Ω that is **11.9 W**, about **50 °C** of rise on the 4.17 °C/W sink (11.9 × 4.17 ≈ 50). Full turn-on is V²/R ≈ **47.7 W** into the 22 Ω network, inside the 200 W combined rating. Each HSA5022RJ then dissipates about **11.9 W**, about **24%** of its 50 W heatsinked rating. A 3.3 Ω dump is rejected: at the 1.06 A design current the MOSFET would take about I×(V − I×R) ≈ **31 W**.
+Worst-case linear dissipation is V²/(4R) = 32.4²/88 ≈ **11.9 W**, when V_DS is about 16 V. Infineon’s IRL540N page lists **RθJC max 1.1 °C/W**. The IR datasheet also lists RθCS **0.50 °C/W** typical (flat, greased), so case plus pad is **1.6 °C/W**. Required sink: (125 − 30 − 12 × 1.6) / 12 ≈ **6.3 °C/W**. The 657-25ABPE at 4.17 °C/W gives Tj ≈ 30 + 11.9 × (4.17 + 1.6) ≈ **99 °C**. Log the FET **case** temperature in the 60 s lowering test. Full turn-on is V²/R ≈ **47.7 W** into the 22 Ω network. Each HSA5022RJ then takes about **11.9 W**, about **24%** of its 50 W heatsinked rating. A 3.3 Ω dump is rejected: at 1.06 A the MOSFET would take about **31 W**.
 
-**HSA50 heatsink the 50 W rating assumes.** TE datasheet 1773035 rev E ([ENG_DS_1773035_E](https://www.te.com/commerce/DocumentDelivery/DDEController?Action=showdoc&DocId=Data+Sheet%7F1773035%7FE%7Fpdf%7FEnglish%7FENG_DS_1773035_E.pdf%7F2-2176733-5)): HSA50 dissipation is **50 W on the standard heatsink**, **20 W at 25 °C without a heatsink**. The standard heatsink is **53,500 mm², 1 mm thick**. Free-air is therefore 20 W, not an unknown. Mechanical is sizing an aluminium plate for the plywood rig. The 50 W figure is not a free-air rating, and up-rating above that heatsink is not what the datasheet recommends.
+**HSA50 heatsink the 50 W rating assumes.** TE 1773035 **rev F2** (09/26) matches **rev E** on these lines: HSA50 is **50 W** on the standard heatsink and **20 W at 25 °C** with no heatsink. The standard heatsink is **53,500 mm² × 1 mm**. [Rev F2 file](https://www.te.com/commerce/DocumentDelivery/DDEController?Action=showdoc&DocId=Data+Sheet%7F1773035%7FE%7Fpdf%7FEnglish%7FENG_DS_1773035_E.pdf%7F2-2176733-5) (footer: 1773035 REV F2). Mechanical is sizing an aluminium plate for the plywood rig. The 50 W figure is not a free-air rating.
 
 **Failure modes**
 
@@ -169,7 +170,21 @@ Worst-case MOSFET dissipation with a resistive dump is V²/(4R). At 32.4 V and 2
 
 **Bulk capacitors on 24V_MOTOR are 50 V only.** No 35 V parts. Optional, not ordered: Panasonic EEUFC1H222, 2200 µF, 50 V, $4.02.
 
-**Money, not an order.** Shunt power stage at the unit prices above: TL431 $0.868 + MOSFET $2.20 + four HSA5022RJ $24.00 + divider about $0.55 (10-piece minimum bundle) + one sink $4.17 = **$31.78** with that minimum, or **$31.38** if the divider is counted at a unit-price bundle of $0.15 less. Adding the separate Schottky sink ($4.17) makes **$35.55** at unit prices and **$35.95** with the divider minimum. Gate-drive 2N3906 ($0.206) and 1N5245B ($0.176) are extra. Passives in the gate network are TBD and are not in these totals.
+**Itemized shunt list at unit prices, not an order:**
+
+| Line | Ext. |
+|---|---|
+| TL431CLP | $0.868 |
+| IRL540NPBF | $2.20 |
+| 4× HSA5022RJ | $24.00 |
+| 3× 1 kΩ 1% | $0.306 |
+| 10 kΩ 1% | $0.044 (minimum 10 = $0.44) |
+| 2× 657-25ABPE | $8.34 |
+| 2N3906 | $0.206 |
+| 1N5245B | $0.176 |
+| **Subtotal** | **$36.14** ($36.54 with the 10 kΩ minimum) |
+
+Plus the new parts: MF50 1K collector resistor $0.203, MCF 100 Ω $0.146, and the 1 A fuse $0.286. The 10 kΩ base, 100 kΩ pull-down, compensation 1 kΩ, 10 nF, and the 1 A fuse holder are **TBD**.
 
 **Test (QA-T-S06 and bring-up).** Scope 24V_MOTOR during a single knee hard deceleration at **2 rad/s**, during **10 back-to-back** stops, and during sustained lowering at **1.6 rad/s for at least 60 s**. Pass: bus peak **≤ 34 V**, and log the temperature of **all four** dump resistors, the MOSFET, and the Schottky. The software 30 V overvoltage fault and any lowering-speed cap are extra layers only. They are not this clamp.
 
@@ -181,7 +196,7 @@ Worst-case MOSFET dissipation with a resistive dump is V²/(4R). At 32.4 V and 2
 
 Two independent **NC** contact blocks in one 22 mm latching mushroom. There is **no NO contact** in the sense circuit. The blocks stay galvanically separate. The mushroom does **not** carry the motor bus.
 
-**PROPOSAL, pending owner decision (no D-number yet).** NC #1 switches the coil of a DC relay. The motor bus runs through that relay’s **NO contact (pins 30–87)**, so the bus **opens on coil power loss**. The coil is powered from the **LRS-150-24 output before the motor-bus relay contact**, on the supply side and away from regen, **not from 24V_MOTOR**. Socket candidate, **NOT ORDERED:** TE **VCF4-1000** PCB Mini-ISO, $3.17, [Newark 17M3156](https://www.newark.com/te-connectivity/vcf4-1000/relay-socket/dp/17M3156). Its current rating is **not stated**. Open item: a temperature-rise test at **10 A**, or a terminal that states a current rating at or above the motor current. A low-side transistor in series with NC #1, driven by the §13 watchdog, can only **open** the coil circuit. It cannot bypass NC #1 and hold the coil on. Pressing the mushroom still removes motor power with no software (REQ-12).
+**PROPOSAL, pending owner decision (no D-number yet).** NC #1 switches the coil of a DC relay. The motor bus runs through that relay’s **NO contact (pins 30–87)**, so the bus **opens on coil power loss**. The coil and the D24V10F5 are fed from the **LRS-150-24 output through a 1 A fuse**, on the PSU side of the Schottky and away from regen, **not from 24V_MOTOR**. Socket candidate, **NOT ORDERED:** TE **VCF4-1000** PCB Mini-ISO, $3.17, [Newark 17M3156](https://www.newark.com/te-connectivity/vcf4-1000/relay-socket/dp/17M3156). Its current rating is **not stated**. Open item: a temperature-rise test at **10 A**, or a terminal that states a current rating at or above the motor current. A low-side transistor in series with NC #1, driven by the §13 watchdog, can only **open** the coil circuit. It cannot bypass NC #1 and hold the coil on. Pressing the mushroom still removes motor power with no software (REQ-12).
 
 - **NC #2** (logic side only): Teensy pin 2 (`INPUT_PULLUP`) → NC #2 → **logic GND**. Released = contact closed = pin 2 **LOW**. Pressed **or** the sense wire open = pin 2 **HIGH**, and firmware latches `ESTOP`.
 - A sense wire **shorted to logic GND** while the mushroom is pressed reads **LOW** and looks released. Pin 2 cannot see that fault. The credited cover is NC #1 opening the coil so the NO contact drops the bus in hardware. The public protocol spec documents **no** driver comm-loss watchdog (QA-F-01), so a driver CAN timeout is **not** credited for this case. The §13 hardware watchdog is what covers CAN loss when the e-stop is not pressed.
@@ -196,8 +211,9 @@ Two independent **NC** contact blocks in one 22 mm latching mushroom. There is *
 
 ```mermaid
 flowchart TB
-  PSUP["LRS-150-24 +24 V<br/>pot locked at 24 V"] --> BUCK["D24V10F5<br/>PSU side of Schottky"]
-  PSUP --> COILSRC["Coil feed, PSU side<br/>not from 24V_MOTOR"]
+  PSUP["LRS-150-24 +24 V<br/>pot locked at 24 V"] --> F1A["1 A fuse"]
+  F1A --> BUCK["D24V10F5<br/>PSU side of Schottky"]
+  F1A --> COILSRC["Coil feed, PSU side<br/>not from 24V_MOTOR"]
   PSUP --> SCH["Schottky MBR1645G<br/>blocks PSU back-feed"]
   SCH --> FUSE["7.5 A fuse"]
   FUSE --> RELAY["Relay NO 30-87<br/>bus opens if coil power is lost"]
@@ -265,7 +281,7 @@ Source: Mean Well [LRS-150 series datasheet](https://www.meanwell.com/Upload/PDF
 | Rated power | 156 W |
 | Overload protection | 110–140% of rated output power, hiccup mode, auto-recovery |
 
-The team specifies an inline **7.5 A** blade fuse on the motor-bus feed, after the series Schottky and before the relay NO contact. The coil and the D24V10F5 are on the PSU side of that Schottky, so the fuse does not drop them.
+Two fuses. The **7.5 A** blade is on the motor bus, after the Schottky and before the relay NO contact. The coil and the D24V10F5 are on the PSU side of that Schottky, so the 7.5 A fuse does not cover them. That branch gets its own **1 A** fuse at the PSU output, **before** it splits into coil and buck. A fault in the coil or the buck must not be an unfused tap off the 24 V output.
 
 Rationale:
 
