@@ -238,7 +238,7 @@ Tuning procedure:
 
 **Log line (100 Hz, CSV, header printed at `LOG ON`):**
 ```
-t_ms,state,kit,angle_deg,vel_dps,q_des_deg,torque_cmd_nm,torque_est_nm,emg_env,emg_thr_on,effort,fault
+t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
 ```
 
 **Commands (newline-terminated):**

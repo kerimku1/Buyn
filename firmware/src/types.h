@@ -1,0 +1,72 @@
+#pragma once
+// Shared enums. Names are the log tokens (IF-07, decision D-005).
+
+#include <stdint.h>
+
+// Device states. Full transition table: ARCHITECTURE.md.
+enum DeviceState : uint8_t {
+  STATE_BOOT = 0,
+  STATE_IDLE,
+  STATE_CALIBRATE,
+  STATE_ARMED,
+  STATE_ASSIST,
+  STATE_HOLD,
+  STATE_RETURN,
+  STATE_FAULT
+};
+
+// Latched faults. Torque reaction is owned by the safety module.
+enum FaultCode : uint8_t {
+  FAULT_NONE = 0,
+  FAULT_ESTOP,         // REQ-12, pin 2 LOW. Hardware NC already cut 24 V.
+  FAULT_NO_KIT,        // REQ-13
+  FAULT_KIT_SHORT,     // REQ-13
+  FAULT_KIT_UNKNOWN,   // REQ-13
+  FAULT_KIT_CHANGED,   // REQ-13, kit id changed while powered
+  FAULT_CAN_TIMEOUT,   // REQ-14
+  FAULT_ANGLE_LIMIT,   // REQ-10
+  FAULT_OVERSPEED,     // REQ-06
+  FAULT_MOTOR_ERR,
+  FAULT_TRACKING,
+  FAULT_EMG_BAD,       // REQ-08
+  FAULT_LOOP_OVERRUN
+};
+
+// IF-03 / REQ-13. Only ELBOW and KNEE may move.
+enum KitId : uint8_t {
+  KIT_ELBOW = 0,
+  KIT_KNEE,
+  KIT_NO_KIT,
+  KIT_SHORT,
+  KIT_UNKNOWN
+};
+
+// IF-08 FAULT_INJECT names. Disabled unless BUYN_ENABLE_FAULT_INJECT.
+enum FaultInject : uint8_t {
+  INJECT_NONE = 0,
+  INJECT_CAN_TIMEOUT,
+  INJECT_ANGLE,
+  INJECT_OVERSPEED,
+  INJECT_EMG_BAD,
+  INJECT_KIT
+};
+
+enum CmdId : uint8_t {
+  CMD_NONE = 0,
+  CMD_HELP,
+  CMD_STATUS,
+  CMD_LOG_ON,
+  CMD_LOG_OFF,
+  CMD_CAL_START,
+  CMD_ARM,
+  CMD_DISARM,
+  CMD_SET_TARGET,
+  CMD_SET_TIME,
+  CMD_SET_HOLD,
+  CMD_SET_LIMIT_TAU,
+  CMD_SET_STAGE,
+  CMD_RESET,
+  CMD_FAULT_INJECT,
+  CMD_ZERO,
+  CMD_UNKNOWN
+};
