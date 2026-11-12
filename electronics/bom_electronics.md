@@ -1,0 +1,142 @@
+# Electronics BOM draft (E1)
+
+Priced 10 November 2026, America/New_York. Compared against `docs/budget.md` on branch `pm/week1-setup` (PR https://github.com/kerimku1/Buyn/pull/2). Committed with E1. The PM budget on that branch still lists a 1 NC + 1 NO e-stop at $15.00. The 2 NC row below is a candidate only and is not an authorization to buy.
+
+Rules used here: only unit prices from product pages that loaded in this lookup; shipping and tax excluded (same as the PM budget). DigiKey product pages returned 403 and Amazon product pages returned a bot wall, so those listings are **TBD** even when a search snippet showed a number. Lab-stock candidates are flagged; they are still listed with a buy-price when one was verified, so PM can compare “buy all” vs “use the lab.”
+
+PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Teensy included). The PM $70 “hardware lot” is a midpoint of the $60–80 guide range and lumps ME metal/hardware together with “connectors, fuse holder,” so it does not itemize the EE bits below.
+
+---
+
+## Bill of materials
+
+| Item | Part number | Qty | Unit price | Ext. | Link (page loaded) | Already in PM budget? | Lab stock candidate? |
+|---|---|---:|---:|---:|---|---|---|
+| Teensy 4.1 (no headers; in stock) | SparkFun DEV-16771 | 1 | $31.50 | $31.50 | https://www.sparkfun.com/teensy-4-1.html | Yes, as “Teensy 4.1 with headers” at **$36.00** (PM also lists a second unit at $36.00 as a spare) | No |
+| Teensy 4.1 with pre-soldered headers (alternative to the row above) | SparkFun DEV-16996 | 1 | $35.95 | $35.95 | https://www.sparkfun.com/teensy-4-1-headers.html | Yes, $36.00. This SKU was **Backorder** on SparkFun’s Teensy category page | No |
+| Teensy stackable header kit (use with DEV-16771) | SparkFun PRT-13925 | 1 | $2.25 | $2.25 | https://www.sparkfun.com/teensy-stackable-header-kit.html | Not a separate line; PM assumed headers were included in the $36 board | No |
+| Teensy 4.1 spare (optional; PM included it) | DEV-16771 or DEV-16996 | 0–1 | $31.50 / $35.95 | — | same SparkFun pages | Yes, **$36.00** | No |
+| Isolated CAN transceiver (ISO1042) | MikroE CAN Isolator 2 Click | 1 | $23.00 | $23.00 | https://www.mikroe.com/can-isolator-2-click | Yes, **$23.00** (qty 1, matches D-003) | No |
+| USB isolator, ADuM4160, 100 mA isolated 5 V | Adafruit 2107 | 1 | $34.95 | $34.95 | https://www.adafruit.com/product/2107 | Yes, **$34.95**. Adafruit.com was **out of stock**. DigiKey 1528-1784-ND page did not load (403); stock there is still to be re-checked at order time | No |
+| MyoWare 2 Muscle Sensor (current 2.x; see note) | SparkFun DEV-27924 | 1 | $42.95 | $42.95 | https://www.sparkfun.com/myoware-2-muscle-sensor.html | Part of PM’s “MyoWare 2.0 + electrodes (2× 10-pack)” line at **$63.00** | No |
+| Disposable EMG electrodes, 24 mm, 10-pack | SparkFun SEN-12969 | 2 | $9.95 | $19.90 | https://www.sparkfun.com/disposable-surface-emg-ecg-ekg-electrode-24mm-10-pack.html | Yes, inside the $63.00 MyoWare line. Category page listed this SKU as **Backorder** | No |
+| MyoWare 2.0 Cable Shield (for off-board electrodes) | SparkFun DEV-18386 | 1 | $5.95 | $5.95 | https://www.sparkfun.com/myoware-2-0-cable-shield.html | **No** — not in the $63 line | No (needed for a boxed harness) |
+| Sensor cable, 3-electrode snaps to 3.5 mm TRS | SparkFun CAB-12970 | 1 | $8.75 | $8.75 | https://www.sparkfun.com/sensor-cable-electrode-pads-3-connector.html | **No** — not in the $63 line | No |
+| Mean Well LRS-150-24, 24 V 6.5 A, 156 W | LRS-150-24 | 1 | $18.80 | $18.80 | https://www.bravoelectro.com/lrs-150-24.html (authorized MEAN WELL US distributor) | Yes, **$20.00** (PM guide, not a live vendor page) | Possible lab stock (PM option 5) |
+| 24 V → 5 V buck, ≥200 mA, Vin max ≥30 V | Pololu D24V10F5 (#2831), 5 V 1 A, Vin 5.1–36 V | 1 | $13.95 | $13.95 | https://www.pololu.com/product/2831 | **No** | No |
+| Input cap for the buck (Pololu recommends ≥33 µF, ≥50 V at VIN when the source is >20 V) | — | 1 | TBD | TBD | Page with a live 33–47 µF 50 V electrolytic price did not load | **No** | Yes |
+| 7.5 A ATC/ATO blade fuse | e.g. Littelfuse 028707.5PXCN | 2+ | TBD | TBD | DigiKey / Mouser pages did not load | Fuse holder is mentioned only inside the un-itemized **$70 hardware lot**; the 7.5 A fuse itself is not a named line | Yes |
+| Inline ATC/ATO blade fuse holder (16 AWG or thicker leads) | e.g. Littelfuse 0FHA0001ZXJ | 1 | TBD | TBD | Distributor pages did not load | Mentioned in the **$70 lot**, not priced separately | Yes |
+| **CANDIDATE - DO NOT ORDER.** 22 mm 2NC mushroom. No 22 mm 2NC part found states DC-13 ≥ 7.5 A at 24 V, so this switch must not carry the motor bus | Baomain NPBM22-R02R | 1 | $12.79 | $12.79 | https://baomain.com/products/baomain-emergency-stop-push-button-switch-2nc-npbm22-r02r (page: 2 NC, 10 A / 660 V, UL/CSA/CE/TUV; no 24 V DC break, no “Ith”, no twist-to-release) | Yes, **$15.00** PM guide. Not a purchase approval | No — this is a safety part; buy a unit that meets the contact rating, do not assume lab junk-box quality |
+| **CANDIDATE – NOT ORDERED.** Motor-bus relay. Bus through NO 30–87 so the bus opens on coil power loss. Coil 24 V / 324 Ω / 1.8 W. 20 A NO break at 28 V DC with suppression. 2 ms typical release unsuppressed; release with diode+TVS is TBD | TE F4 V23134-A0053-C643 | 1 | $16.76 | $16.76 | Newark price as given by QA. Not in the dollar totals below | **No** | No |
+| **NOT ACCEPTABLE** for the e-stop or the S1 path. No inductive DC break rating. Not a fallback | Song Chuan 303-1AH-C-R1-U04-24VDC | 0 | $3.01 | — | QA price. Do not buy for the power cut | **No** | No |
+| **CANDIDATE – NOT ORDERED.** Relay socket, PCB Mini-ISO. Current rating **not stated**. Open: temperature-rise test at 10 A, or a terminal with a stated rating ≥ motor current | TE VCF4-1000 | 1 | $3.17 | $3.17 | https://www.newark.com/te-connectivity/vcf4-1000/relay-socket/dp/17M3156 | **No** | No |
+| **CANDIDATE – NOT ORDERED.** Coil TVS, used with a diode, not a plain diode alone | Littelfuse SMAJ33A | 1 | $0.52 | $0.52 | QA price | **No** | Yes |
+| **CANDIDATE – NOT ORDERED.** Limit switch, optional, not recommended, **out of v1** (QA OK) | Omron D4N-1120 | 0 | $44.41 | — | QA price, each. Do not buy for v1 | **No** | No |
+| 120 Ω actuator-end CAN terminator | — | 1 | TBD | TBD | Fit unless the GDS68 has a built-in switchable terminator (TBD per manual). Not a second resistor at the Teensy | **No** | Yes |
+| **Optional pulse fallback only, NOT ORDERED.** Not continuous-rated. Same limit on #3780 (33.0 V, 32.8 Ω, 3 W, $10.30) | Pololu #3777 | 0–1 | $15.98 | — | https://www.pololu.com/product/3777 . Pololu: pulses up to tens of ms; a held overvoltage destroys the board in under a second | **No** | No |
+| **CANDIDATE – NOT ORDERED.** Primary shunt reference. Set point 2.495 × 13 = 32.44 V with the divider below | TI TL431CLP | 1 | $0.868 | $0.868 | https://www.newark.com/texas-instruments/tl431clp/voltage-ref-shunt-2-495v-36v-to/dp/29AH7986 | **No** | No |
+| **CANDIDATE – NOT ORDERED.** Shunt MOSFET, 100 V, 36 A, logic-level, TO-220AB. SOA at ~10 V × 1.06 A continuous still to confirm | Infineon IRL540NPBF | 1 | $2.20 | $2.20 | https://www.newark.com/infineon/irl540npbf/mosfet-n-tube-50/dp/63J7809 | **No** | No |
+| **CANDIDATE – NOT ORDERED.** R_dump, 22 Ω 50 W, qty 4, wired 2s2p (22 Ω, 200 W). Each sees 1/4 of the power. 50 W rating assumes TE standard heatsink 53,500 mm² × 1 mm; free-air is 20 W at 25 °C | TE CGS HSA5022RJ | 4 | $6.00 | $24.00 | Newark price as given by QA. Bolted to the chassis plate Mechanical is sizing | **No** | No |
+| **CANDIDATE – NOT ORDERED.** Divider. One 10.0 kΩ and three 1.00 kΩ, all 1%. 10 kΩ alone would set 27.4 V and is not allowed | 1% metal film | 1 set | $0.55 | $0.55 | About $0.55 at the 10-piece minimum (QA). Not a single-resistor price | **No** | Yes |
+| **CANDIDATE – NOT ORDERED.** MOSFET heatsink, 4.17 °C/W. Separate from the Schottky sink | Wakefield 657-25ABPE | 1 | $4.17 | $4.17 | QA price | **No** | No |
+| **CANDIDATE – NOT ORDERED.** Series Schottky, PSU output, upstream of the fuse and relay. Buck input and coil feed stay on the PSU side of this diode. ~4.7 W at 7.5 A. Case ≤ 100 °C at sustained 7.5 A. Upgrade note: ≥30 A (22 A peak) | onsemi MBR1645G | 1 | $2.26 | $2.26 | 16 A, 45 V. QA price. Not the e-stop | **No** | No |
+| **CANDIDATE – NOT ORDERED.** Schottky heatsink, 4.17 °C/W. Not the MOSFET’s sink | Wakefield 657-25ABPE | 1 | $4.17 | $4.17 | QA price. Second piece | **No** | No |
+| **CANDIDATE – NOT ORDERED.** PNP high-side gate driver. TL431 only sinks | Multicomp Pro 2N3906 | 1 | $0.206 | $0.206 | https://www.newark.com/multicomp-pro/2n3906/trans-bjt-single-pnp-40v-200ma/dp/08N8112 | **No** | No |
+| **CANDIDATE – NOT ORDERED.** 15 V gate clamp | onsemi 1N5245B | 1 | $0.176 | $0.176 | https://www.newark.com/onsemi/1n5245b/zener-array-diodes/dp/26AC5834 | **No** | No |
+| **CANDIDATE – NOT ORDERED.** 1 kΩ 0.5 W in the 2N3906 collector, ahead of the 100 Ω and the Zener. (32.4 − 15) / 1.1 kΩ ≈ 16 mA, about 0.25 W | Multicomp Pro MF50 1K | 1 | $0.203 | $0.203 | https://www.newark.com/multicomp-pro/mf50-1k/res-tht-1k-1-500mw/dp/38K5140 | **No** | Yes |
+| **CANDIDATE – NOT ORDERED.** 100 Ω gate series, 0.5 W | Multicomp Pro MCF 0.5W 100R | 1 | $0.146 | $0.146 | https://www.newark.com/multicomp-pro/mcf-0-5w-100r/res-tht-100r-5-500mw/dp/38K0257 | **No** | Yes |
+| Gate passives still unpriced: 10 kΩ base, 100 kΩ pull-down, compensation 1 kΩ, 10 nF | — | 1 set | TBD | TBD | No confirmed unit price. Do not estimate | **No** | Yes |
+| **CANDIDATE – NOT ORDERED.** 1 A fuse for the coil and D24V10F5 branch, at the PSU output before that branch splits from the 7.5 A motor fuse | Multicomp Pro MST 1A 250V | 1 | $0.286 | $0.286 | https://www.newark.com/multicomp-pro/mst-1a-250v/fuse-radial-slow-blow-1a/dp/95M6780 | **No** | No |
+| Holder for that 1 A fuse | — | 1 | TBD | TBD | No confirmed unit price | **No** | No |
+| **CANDIDATE – NOT ORDERED.** Optional bus bulk capacitor. **50 V only; no 35 V parts** on this bus | Panasonic EEUFC1H222 | 1 | $4.02 | $4.02 | 2200 µF, 50 V. QA price | **No** | No |
+| BAT54S or similar Schottky clamp, A0 and A2, after 1 kΩ | BAT54S | 2 | TBD | TBD | Leads marked MAX 3.3 V | **No** | Yes |
+| USB power bank for logic-side 5 V (human-test Teensy supply; #2107 stays data-only, 100 mA) | — | 1 | TBD | TBD | Amazon pages were blocked; no official Anker page was loaded with a price | **No** | Yes (QA S2 fix: feed VIN and cut the Teensy VUSB–VIN pads so the isolator is not back-fed. Part still TBD. Measure before E7) |
+| 24 V_MOTOR power LED (sold as a 25-pack of 5 mm red) | Adafruit 299 | 1 pack | $4.00 | $4.00 | https://www.adafruit.com/product/299 | **No** | Yes (need one LED; pack is the listed sell quantity) |
+| Series resistor for the 24 V LED (≈2.2 kΩ, ≥1/2 W) | — | 1 | TBD | TBD | No 1/2 W 2.2 kΩ page loaded | **No** | Yes |
+| Buzzer (Teensy pin 3) | Adafruit 160, piezo | 1 | $1.50 | $1.50 | https://www.adafruit.com/product/160 | **No** | Yes |
+| START/ARM panel button (pin 4, INPUT_PULLUP) | Adafruit 1505, 16 mm momentary | 1 | $0.95 | $0.95 | https://www.adafruit.com/product/1505 | **No** | Yes |
+| Kit-ID resistors, 10 kΩ and 22 kΩ, **1%**, through-hole | — | a few of each | TBD | TBD | No 1% through-hole pack page loaded (SparkFun’s common 10 kΩ 20-pack is **5%**, so it is not a substitute for IF-03) | **No** (not itemized) | Yes |
+| 100 nF bypass, A1 to GND (50 V ceramic, 0.1" leads) | SparkFun “Capacitor Ceramic 0.1uF” (image/SKU 08375) | 2 | $0.32 | $0.64 | https://www.sparkfun.com/capacitor-ceramic-0-1uf.html | **No** | Yes |
+| JST-XH 2 / 3 / 4-pin housings, headers, and crimps | Adafruit 4423, 2.5 mm XH-compatible 560-piece kit | 1 | $24.95 | $24.95 | https://www.adafruit.com/product/4423 | Possibly inside the **$70 lot** (“connectors”), not itemized | Yes |
+| XT30 male/female pair (24 V actuator power) | Vetco VUPN645, AMASS XT30 pair | 1 | $3.99 | $3.99 | https://vetco.net/products/vupn645_xt30_connector_male-female_pair | Possibly inside the **$70 lot**, not itemized | Yes |
+| 18 AWG wire for 24 V motor power (red + black, a few meters) | — | 1 spool / length | TBD | TBD | No in-stock 18 AWG hookup-wire page loaded (SparkFun’s 18 AWG automotive jumper is retired) | Not itemized (wire is not named in the $70 lot) | Yes |
+| Signal wire, 22 AWG solid, 6 colors × 25 ft (stand-in for 24–26 AWG; 26 AWG silicone at Adafruit #1881 / #1970 was **out of stock**) | Adafruit 1311 | 1 | $15.95 | $15.95 | https://www.adafruit.com/product/1311 | **No** | Yes |
+| Perfboard / prototyping PCB | Adafruit 1609, Perma-Proto half-size | 1 | $4.50 | $4.50 | https://www.adafruit.com/product/1609 | **No** | Yes |
+| Heat shrink assortment | Adafruit 344 or 1649 | 1 | $4.95 | $4.95 | https://www.adafruit.com/product/344 and https://www.adafruit.com/product/1649 | **No** | Yes. Both Adafruit packs were **out of stock** on the loaded pages |
+| Project enclosure (or 3D-printed) | Printed box, or a commercial project box large enough if the PSU is inside (LRS-150 is 159 × 97 × 30 mm) | 1 | $0 if printed from ME filament; commercial TBD | — | No commercial enclosure page with a verified price was kept | **No** | Yes (print), or buy if the lab has no suitable box. Prefer **PSU outside** the control box, cable in, per the EE role doc |
+| Mains cable with earth + strain-relief gland | 3-conductor 18 AWG SJT (or equivalent) with NEMA 5-15P and a PG/cable gland | 1 | TBD | TBD | No product page with a live price loaded | **No** | Possible (lab / facilities cable and a gland) |
+
+**Recommended Teensy buy:** DEV-16771 ($31.50, in stock) + PRT-13925 headers ($2.25) = **$33.75**, instead of waiting on backordered DEV-16996 ($35.95). Do not buy both header kits and a pre-headered board.
+
+**MyoWare note:** SparkFun’s in-stock board is titled “MyoWare 2 Muscle Sensor,” SKU DEV-27924, $42.95. The older “MyoWare 2.0 Muscle Sensor” listings are discontinued. The loaded product page says the supply is typically +3.3 V to +5 V, maximum +5.47 V. Power it only from the Teensy 3.3 V pin, never from 5 V, and put 1 kΩ in series with ENV (A0) and RAW (A2). PM’s $63 line is consistent with $42.95 + 2 × $9.95 = **$62.85** for sensor + two electrode packs only. The cable shield and snap cable are extra and are what the harness actually wants.
+
+**Buck note:** D24V10F5 stays (1 A, 36 V max). QA closed the 50 V-input buck item. Its input is on the **PSU side of the MBR1645G**, so it sees at most the LRS-150-24 OVP (28.8–33.6 V), not regen on 24V_MOTOR. It is not isolated. Output still feeds ISO1042 VEXT / GND2 only. Keep the ≥33 µF / ≥50 V cap at its input.
+
+**Shunt line list at unit prices (not an order):** TL431CLP $0.868, IRL540NPBF $2.20, 4× HSA5022RJ $24.00, 3× 1 kΩ 1% $0.306, 10 kΩ 1% $0.044 (minimum 10 = $0.44), 2× 657-25ABPE $8.34, 2N3906 $0.206, 1N5245B $0.176. **Subtotal $36.14** ($36.54 with the 10 kΩ minimum). Added on top, where a price loaded: MF50 1K $0.203, MCF 100 Ω $0.146, MST 1 A fuse $0.286. The 10 kΩ base, 100 kΩ pull-down, compensation 1 kΩ, 10 nF, and the 1 A holder are **TBD**.
+
+---
+
+## Totals vs the PM budget
+
+Verified EE prices below use the in-stock Teensy path (DEV-16771 + header kit), one Teensy (spare called out separately), MyoWare sensor + 2 electrode packs, MikroE, Adafruit 2107, Bravo LRS-150-24, and the other loaded buy-prices. TBD lines are **not** in the dollar totals.
+
+### A. Overlap with PM’s itemized lines (live vs PM)
+
+| Item | PM price | Live price (this lookup) | Delta |
+|---|---:|---:|---:|
+| Teensy 4.1 with headers (one board) | $36.00 | $35.95 backorder, or **$33.75** in-stock board + header kit | −$0.05 or **−$2.25** |
+| Teensy 4.1 spare | $36.00 | $35.95 / $31.50 | −$0.05 / −$4.50 if the spare is kept |
+| MikroE CAN Isolator 2 Click | $23.00 | $23.00 | $0 |
+| Adafruit USB Isolator 2107 | $34.95 | $34.95 (Adafruit out of stock) | $0 |
+| MyoWare + 2× electrode 10-packs | $63.00 | $42.95 + $19.90 = **$62.85** | **−$0.15** |
+| LRS-150-24 | $20.00 | **$18.80** (Bravo Electro) | **−$1.20** |
+| Latching e-stop | $15.00 | **$12.79** (Baomain NPBM22-R02R). **CANDIDATE - DO NOT ORDER** until the 24 V DC breaking rating is confirmed | not a saving until a rated part is approved (−$2.21 vs $15 only then) |
+| $70 hardware lot (ME + connectors + fuse holder) | $70.00 | not itemized; cannot confirm | unknown |
+
+If the spare Teensy is kept and we use the in-stock Teensy path for both, PM’s corresponding electronics lines would be about **$33.75 + $33.75 + $23 + $34.95 + $62.85 + $18.80 = $207.10** versus PM’s $36+$36+$23+$34.95+$63+$20 = **$212.95** (about **$5.85 lower**, before the e-stop and the $70 lot). The e-stop candidate is $12.79 versus the PM $15, but that −$2.21 is not taken: the part is **CANDIDATE - DO NOT ORDER**.
+
+### B. Items missing from PM’s itemized budget
+
+Clearly not a PM line (must be bought, printed, or taken from lab stock / the $70 lump):
+
+- 24 V → 5 V buck (Pololu D24V10F5) **$13.95**
+- MyoWare Cable Shield **$5.95** and 3-electrode snap cable **$8.75**
+- START/ARM button **$0.95**, buzzer **$1.50**, power-LED pack **$4.00**, perfboard **$4.50**
+- 100 nF cap **$0.64** for two
+- JST-XH kit **$24.95**, XT30 pair **$3.99**, 22 AWG signal-wire set **$15.95**, heat shrink **$4.95** (OOS at Adafruit)
+- 18 AWG motor wire, 1% 10 kΩ / 22 kΩ, 7.5 A fuse, inline holder, LED series resistor, buck input cap, mains cable + gland, enclosure, power bank (part TBD) — **TBD**
+- E-stop candidate is Baomain NPBM22-R02R at **$12.79**, marked **CANDIDATE - DO NOT ORDER** until the 24 V DC breaking rating is confirmed (BOM line above). PM still carries **$15.00**. Cap figures below keep that $15
+
+**Added cost if these verified extras are all bought new** (buck, MyoWare cable + shield, button, buzzer, LED pack, caps, JST-XH kit, XT30, 22 AWG wire, perfboard, heat shrink):
+
+$13.95 + $5.95 + $8.75 + $0.95 + $1.50 + $4.00 + $0.64 + $24.95 + $3.99 + $15.95 + $4.50 + $4.95 = **$90.08**
+
+That is on top of PM’s $456.95, and it does not yet include TBD lines (18 AWG, 1% resistors, fuse + holder, mains + gland, enclosure, buck cap, LED resistor, power bank). The e-stop stays at the PM $15 in that total; the $12.79 row is do-not-order. If the JST-XH kit, XT30, fuse holder, and some wire were meant to come out of the $70 lot, do not double-count them; the lot would still have to also cover ME aluminum, hardware, dowels, straps, and foam.
+
+**Added cost if lab stock covers the flagged passives/connectors/wire/box hardware** (fuse + holder, 18 AWG and signal wire, JST-XH, XT30, 1% resistors, 100 nF, perfboard, LED + resistor, buzzer, button, heat shrink, power bank) and the box is printed:
+
+Only the parts we should not expect in a junk box: buck **$13.95** + MyoWare cable shield **$5.95** + electrode cable **$8.75** = **$28.65**, plus TBD mains cable/gland if the lab has no earthed flex and gland. That path is the realistic way to stay near the $450 cap.
+
+### C. Effect on the $450 cap (illustrative)
+
+Starting from PM’s $456.95:
+
+- Use live prices on the overlapping lines (in-stock Teensy + headers, no change to qty, Bravo PSU, MyoWare itemized): about **−$5.85** → ≈ **$451.10**, still slightly over. The e-stop stays at the PM **$15** in this figure because the $12.79 candidate is do-not-order.
+- Drop the spare Teensy (PM option 1, −$36.00) → under the cap even after the $28.65 lab-stock-minimized extras (≈ $456.95 − $36 − $5.85 + $28.65 ≈ **$443.75**, before TBD mains / 18 AWG). The e-stop stays at the PM $15 here; the candidate is do-not-order.
+- Buying all verified extras new (**+$90.08**) and keeping the spare Teensy would land at **$547.03** on top of PM’s $456.95, or about **$541** after the −$5.85 live-price adjustments — well over the cap, before TBD items.
+
+EE recommendation to PM (not a purchase): keep D-003 isolators as specified; pick the in-stock Teensy + header kit; use Bravo Electro’s $18.80 PSU price; add the Pololu buck and the MyoWare cable/shield; treat connectors, wire, fuse holder, passives, buzzer, button, LED, perfboard, heat shrink, and the power bank as lab-stock first; decide the spare Teensy and the $70 lot split with ME. Do not order an e-stop until its 24 V DC breaking rating is confirmed against actuator peak current; if that rating is not available, pick a part that states one, or switch 24V_MOTOR with a DC-rated contactor driven by e-stop NC #1. Re-price the 7.5 A fuse + holder, 18 AWG, 1% resistors, mains lead, and enclosure on a human-loaded distributor page before ordering. No spending in this draft.
+
+---
+
+## Lookup notes
+
+- SparkFun category page (https://www.sparkfun.com/development-boards/microcontrollers/teensy.html) was used for Teensy stock flags: DEV-16771 in stock, DEV-16996 backorder, header kit in stock.
+- Adafruit #2107, #344, and #1649 loaded as out of stock; #4423, #1505, #160, #1609, #299, and #1311 loaded as in stock.
+- MikroE loaded via the page fetch at $23.00 (a raw curl to the same URL returned 403; the rendered page is the source for the price).
+- Pololu #2831 loaded at $13.95 with Vin 5.1–36 V, 1 A.
+- Bravo Electro LRS-150-24 loaded at $18.80. TRC Electronics listed $20.39 including tariff (https://www.trcelectronics.com/products/mean-well-lrs-150-24) but showed “Availability: Contact Us,” so Bravo is the buy-price used above.
+- Vetco (Bellevue, WA) XT30 pair loaded at $3.99.
+- GetFPV’s XT30 5-pair page loaded but did **not** show a usable price in the fetched text, so it is not used.
+- This is an EE working draft for PM. It is not an authorization to spend.
