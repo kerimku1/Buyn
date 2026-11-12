@@ -24,7 +24,7 @@ firmware/src/
   config.h             IF-04 pins, rates, global limits, test-stage enum
   kit_params.h/.cpp    IF-06 parameters and IF-03 kit-ID decode (live)
   stage.h/.cpp         provisional per-stage caps (live)
-  emg.h/.cpp           acquisition interface (stub; volts only)
+  emg.h/.cpp           ENV low-pass, calibration, onset (live). Torque stays 0.
   actuator.h/.cpp      CAN driver interface (stub; sends nothing)
   safety.h/.cpp        supervisor (ESTOP latch live; other checks stubbed)
   state_machine.h/.cpp BOOT / FAULT / IDLE / ARM transitions (live)
@@ -75,9 +75,9 @@ waiting; it never calls `delay()`.
 | State | Meaning | Motor | Exit |
 |---|---|---|---|
 | `BOOT` | init, self-test | off | ok → `IDLE`; fail → `FAULT` |
-| `IDLE` | powered, not armed | off | `CAL START` → `CALIBRATE` (not entered yet); valid kit + calibrated + explicit ARM → `ARMED` |
-| `CALIBRATE` | EMG calibration | off | not entered yet |
-| `ARMED` | waiting for effort | 0 torque | not left yet (effort → `ASSIST` is week 7) |
+| `IDLE` | powered, not armed | off | `CAL START` → `CALIBRATE`; valid kit + accepted calibration + explicit ARM → `ARMED` |
+| `CALIBRATE` | EMG calibration | off | done or rejected → `IDLE`. A rejection does not arm. |
+| `ARMED` | waiting for effort | 0 torque | effort is consumed and does not enter `ASSIST` (week 7) |
 | `ASSIST` | moving with help | on | not entered yet |
 | `HOLD` | holding | on | not entered yet |
 | `RETURN` | back to start | on | not entered yet |
@@ -90,7 +90,7 @@ Live transitions (QA-T-S08, QA-T-S09):
 - `RESET` while a cause is still active stays in `FAULT`.
 - `RESET` after every cause is gone goes to `IDLE`, not `ARMED`, even if ARM is asserted on that same tick.
 - The accepted reset re-initialises the actuator (`act_init`) and does not enable it. The driver is treated as power-cycled.
-- Pin 4 arms on an edge only. After boot or RESET it must read released (HIGH) for 50 ms, then a new press has to hold for 20 ms. A button held through RESET, or a pin stuck LOW, does not arm. The `ARM` command is still an explicit request. Either way, ARM is accepted only from `IDLE`, with a valid steady kit and a finished calibration. Calibration is not implemented, so the board will not arm yet.
+- Pin 4 arms on an edge only. After boot or RESET it must read released (HIGH) for 50 ms, then a new press has to hold for 20 ms. A button held through RESET, or a pin stuck LOW, does not arm. The `ARM` command is still an explicit request. Either way, ARM is accepted only from `IDLE`, with a valid steady kit and an accepted EMG calibration. A rejected calibration leaves the device uncalibrated. Effort is reported to the state machine and does not enter `ASSIST`. Torque stays 0.
 - The kit decoded at that ARM is captured. A different decode that lasts 20 ms in `ARMED`, `ASSIST`, `HOLD`, or `RETURN` latches `KIT_CHANGED`. Limits stay on the captured kit. `RESET` clears that fault only when some valid kit (elbow or knee, not necessarily the original) has been steady for 20 ms. `NO_KIT`, `KIT_SHORT`, `KIT_UNKNOWN`, and an unstable decode refuse `RESET`. The accepted kit's limits load in `IDLE`, and the next ARM captures that kit.
 
 `ESTOP` is the reported code when the e-stop and a CAN timeout are both active. A CAN timeout that the e-stop caused does not replace a latched `ESTOP`. `RESET` is still refused until that timeout has cleared too.
@@ -111,7 +111,7 @@ The supervisor runs after the controller. Faults latch. Torque on this branch is
 | 8 | Speed | \|q̇\| > trip | damping below the trip; trip faults | `OVERSPEED` | 6 | trip = min(1.3× effective omega, 2.0 rad/s). Not applied yet |
 | 9 | Motor error / temp | driver flag or over temp | torque 0 | `MOTOR_ERR` | — | not applied |
 | 10 | Tracking | \|q_d − q\| > 25° for > 0.5 s | torque 0 | `TRACKING` | — | not applied |
-| 11 | EMG quality | saturated or flat | stop assist | `EMG_BAD` | 8 | not applied |
+| 11 | EMG quality | saturated or flat | stop assist | `EMG_BAD` | 8 | reported through the existing `other_fault` hook only while armed (or while that latch is held). Supervisor source unchanged; torque stays 0. A bad calibration does not use this fault. |
 | 12 | Loop overrun | tick gap > 2 periods | torque 0 | `LOOP_OVERRUN` | — | flag only |
 | 13 | Soft start | first 1 s after arm | tau ramps 0→100% | — | — | not applied |
 | 14 | Not armed | state not ASSIST/HOLD/RETURN | torque 0 | — | — | torque is 0 in every state |
@@ -231,9 +231,9 @@ Newline-terminated, case-sensitive.
 | Command | This branch |
 |---|---|
 | `HELP` | lists commands |
-| `STATUS` | state, kit, fault, stage |
+| `STATUS` | state, kit, fault, stage, calibration |
 | `LOG ON` / `LOG OFF` | CSV stream, header on ON |
-| `CAL START` | parsed, refused (week 4) |
+| `CAL START` | from IDLE or CALIBRATE, runs the §6 routine. Other states: `ERR cal state` |
 | `ARM` / `DISARM` | `ARM` is a one-shot request. `DISARM` refused |
 | `SET TARGET <deg>` | stored; clamped to `q_min`..`q_max` when a kit is present, not to the soft stop (QA-T-S01 needs a target past the wall) |
 | `SET TIME <s>` / `SET HOLD <s>` | stored. Time must be > 0. The loop lengthens time to the speed cap. |
@@ -252,5 +252,6 @@ Newline-terminated, case-sensitive.
 - D-005 header and one CSV line, IF-08 parser
 - NC sense polarity, ESTOP over CAN timeout, fault latch, RESET, ARM
 - stage `min()`, knee blocked in human stages, move-time clamp
+- EMG envelope step, rest / burst / spike, rejected calibration, onset does not move the state or the torque
 
 `pio run -e teensy41` builds the board image. It does not run the host tests.
