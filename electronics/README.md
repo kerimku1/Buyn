@@ -9,6 +9,7 @@ This folder is owned by the Electronics Engineer (EE). Design contracts live in 
 | Path | What it is |
 |---|---|
 | [block_diagram.md](block_diagram.md) | **E1** — system block diagram and power architecture |
+| [estop_isolation_wiring.md](estop_isolation_wiring.md) | **E2 start** — e-stop and isolation wiring (REQ-12, REQ-16). Proposal, nothing ordered |
 | [bom_electronics.md](bom_electronics.md) | **E1** — electronics BOM draft (prices 10 Nov 2026). E-stop row is a candidate; do not order |
 | `schematic/` | **E2** — schematic (KiCad or clean drawing), due W3 |
 | `harness.md` | **E5** — harness drawing and pinout table (IF-04), due W5 |
