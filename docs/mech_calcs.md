@@ -1,8 +1,16 @@
-# Buyn — Mechanical Hand Calculations (M3, draft v0.3)
+# Buyn — Mechanical Hand Calculations (M3, draft v0.4)
+
+**Changelog v0.4 (10 Nov 2026)**
+- **§5.7 rewritten:** contact speed for the cuff check is the stage **TRIP speed** (HUMAN_FIRST 0.65, HUMAN_VOLUNTEER ≤ 1.0, knee candidate 0.9 rad/s; planned peak = 0.8 × trip). The 2.0 / 1.6 rad/s pair is the RIG stage only. Recomputed for 80 kg / 1.80 m and 90 kg / 1.90 m: **max trip speeds for all cuffs ≤ 20 kPa — elbow 1.51 / 1.36 rad/s, knee 1.05 / 0.94 rad/s**; the knee at trip 1.0 fails for 90 kg (21.1 kPa), trip 0.9 passes (19.2 kPa). Bumper stays 4 mm. The wrong v0.3 note (planned cap as contact speed) is removed.
+- **F7 accepted with conditions** (§5.10 step 7, §8; kit-swap checklist in `docs/kit_params.md`): 2.5 Nm torque driver logged at every swap, faces clean and dry, paint witness line on each IF-02 joint; Ø5 dowel fallback through PM (SF 2.26).
+- **F8 stepped test** (§5.10): steps 0.5 / 1.0 / 1.5 / 2.0 rad/s with predicted overtravel and peak torque per step, output backlash (resolution ≤ 0.02°) and no-load current checked against the original pre-strike baseline after every step (stop at > 0.10° / > 10 %, any new noise or visible damage; QA-accepted), 24 V bus scoped on every step (stop the step-up above 34 V), rig-only IF-08 stop-strike command logged per IF-07. F8 stays S2.
+- **New §6B** dump-resistor heat plate: 250 × 150 × 3 mm aluminium plate keeps the HSA5022RJ case ≈ 85 °C at 26 W (≤ 100 °C), proposed BOM line (price TBD). §6A notes the human-stage regen at the planned peaks.
+- `cad/M1_concept_sketch.svg` labels corrected (6.35 mm 6061-T651 plate, PU Shore A 90 bumper, Ø5 pin / R53 lobe / 16 mm tab note).
+- §8 flags updated: F7 accepted-with-conditions, F8 S2, F10 and F12 revised, F13 added.
 
 **Changelog v0.3 (10 Nov 2026)**
 - **F1 closed (§5.6):** the full stop load path is sized to the dynamic peak (elbow 52.6 Nm / knee 65.1 Nm with the 2.5 kg rig / knee 77.6 Nm with the 5 kg rig), SF ≥ 1.5 against yield / proof / shear strength as stated. **F6 closed:** stop pin is now **Ø5 × 16 hardened** (ISO 8734 type A, HRC 58–62, or 1.4034; assumed yield ≥ 1,200 MPa, shear ≥ 600 MPa). Geometry changes: stop pin Ø4 → Ø5 (index holes Ø5, ligament 1.98 mm); hub-plate lobe outer radius 52 → **53 mm**; **tab width 12 → 16 mm** with R4 root fillet; stop block 30 × 21 × 12 mm on **2× M4 × 16**. IF-02 (Ø4 dowels, 2.5 Nm) unchanged.
-- **§5.7 human-stage rerun** (3 Nm held, 1.0 rad/s, Winter anthropometrics, 80 kg, 1.80 m): overtravel 0.53° / 1.04°, peak stop torque 16.7 / 33.1 Nm, peak cuff pressure ≤ 19.1 kPa on all four cuffs ✓ (no bumper resize). QA's rig-stage 45 kPa forearm number reproduced.
+- **§5.7 human-stage rerun** (v0.3 first pass at 1.0 rad/s, 80 kg; **superseded by the v0.4 trip-speed tables**). QA's rig-stage 45 kPa forearm number reproduced.
 - **§5.8** knee at 1.3 rad/s with 22 Nm held. **§5.9** flexion stops 135° / 110° reachability and QA's two stop pairs. **§5.10** post-stop-hit inspection and rig overtravel test (22 Nm, 2 rad/s, < 3°).
 - §8 flags updated: F1, F4, F6 closed; F7–F11 added.
 - New §5.3a: the 2.10 mm shim of the elbow −3° option is specified (6061-T651 offcut, 20 × 6.35 × 2.10 mm, no steel needed) and checked at the 52.6 / 77.6 Nm peak: crush, eccentric load, retention, tilt, SF ≥ 2.0. Clamp-bolt engagement checked: **M4 × 12 is not enough, use M4 × 16** (§5.3a). Pin bending was raised as F6 and is closed in §5.6.
@@ -210,7 +218,7 @@ Thicker pads lower the stress but the knee exceeds 3° at t ≥ 5 mm; thinner pa
 
 The result is not sensitive to the rotor inertia (the rig dominates), so the TBD assumption does not change the bumper choice; the PU datasheet modulus matters more.
 
-**Acceptance used (assumption, TBD against the PU datasheet):** overtravel < 3°; single fault-event stress ≤ ~16 MPa with the pad replaced after any strike; ≤ 10 MPa preferred for repeated contact. Elbow 10.3 MPa ≈ at the preferred limit; knee 15.3 MPa passes the single-event limit but the **43 % strain is high**. The aluminium behind it sees 15.3 MPa ≪ 276 MPa ✓. The best mitigation is not a different pad: it is cutting motor torque on contact (supervisor fault, hardware cut) — see the "motor torque cut" row. A knee speed cap is evaluated in §5.8; the human stage (3 Nm, 1 rad/s, real limb inertia) is in §5.7.
+**Acceptance used (assumption, TBD against the PU datasheet):** overtravel < 3°; single fault-event stress ≤ ~16 MPa with the pad replaced after any strike; ≤ 10 MPa preferred for repeated contact. Elbow 10.3 MPa ≈ at the preferred limit; knee 15.3 MPa passes the single-event limit but the **43 % strain is high**. The aluminium behind it sees 15.3 MPa ≪ 276 MPa ✓. The best mitigation is not a different pad: it is cutting motor torque on contact (supervisor fault, hardware cut) — see the "motor torque cut" row. A rig-stage knee trip-speed option (1.3 rad/s) is evaluated in §5.8; the human stages (3 Nm held, real limb inertia, contact at the stage trip speed) are in §5.7.
 
 **Structure at the peak stop force:** the design load of 25 Nm / 625 N is exceeded by the dynamic peak (elbow 52.6 Nm, knee 77.6 Nm). The whole stop load path is re-sized to the peak in §5.6 (flag F1 closed there).
 
@@ -303,7 +311,9 @@ The tab is 16 / 42 = 0.381 rad = 21.8° wide at r = 42 mm; its angular width is 
 
 **Summary (minimum SF, knee 5 kg unless stated; target ≥ 1.5):** bolts 1.57 (proof); block base 50; pin σ_eq 1.83, bearing 4.5, shear-out 2.06; lobe root 11.3; tab root 2.57; IF-02 dowels 3.6 (bearing), 3.9 (shear), 2.4 (bending, friction lower bound); all ≥ 1.5 ✓. Without friction credit IF-02 dowel bending is 1.18 (knee 5 kg) and 1.41 (knee 2.5 kg) ✗ — see F7.
 
-### 5.7 Human-stage rerun (3 Nm held, 1.0 rad/s, real limb inertia)
+### 5.7 Human stages: contact at the TRIP speed, 3 Nm held, real limb inertia
+
+**Stage speeds (firmware).** In each human stage firmware stores a per-stage overspeed **TRIP speed**, and the **planned-move peak is 0.8 × that trip**. A runaway can reach the trip speed before the fault fires, so **the contact speed for the cuff check is the TRIP speed**, not the planned peak. Trips: **HUMAN_FIRST 0.65 rad/s** (planned peak 0.52 rad/s); **HUMAN_VOLUNTEER ≤ 1.0 rad/s** (QA's hold; planned peak 0.8 rad/s); **knee candidate 0.9 rad/s** (planned peak 0.72 rad/s). The **2.0 rad/s trip / 1.6 rad/s planned-peak pair is the RIG stage**, used only for stop-path strength (§5.6) and regen (§6A). If the firmware itself fails, only the hardware limits the speed, which is why the stop path is designed to the rig peak and not to the human-stage values.
 
 **Inputs (Winter 2009, Table 4.1 mass fractions, COM and radii of gyration; segment lengths from Fig. 4.1 as fractions of height H):** subject **M = 80 kg, H = 1.80 m** (assumed). Lengths: forearm 0.146 H = **0.263 m**, hand 0.108 H = **0.194 m**, leg (shank) 0.246 H = **0.443 m**, foot 0.152 H = **0.274 m**. Foot assumed at 90° to the shank, ankle at the shank end, foot COM at 0.5 of its length from the ankle. Rigid limb in the cuffs (conservative); limb tissue compliance not credited.
 
@@ -316,31 +326,47 @@ The tab is 16 / 42 = 0.381 rad = 21.8° wide at r = 42 mm; its angular width is 
 | Foot (0.0145 M, COM 0.50, ρ_cg 0.475) | 1.16 kg | d = √(0.443² + 0.137²) = 0.463 m from knee | 1.16 × (0.475 × 0.274)² = 19.6 × 10⁻³ | 19.6 × 10⁻³ + 1.16 × 0.463² = **268.7 × 10⁻³** |
 | **Shank + foot** | 4.88 kg | COM 0.251 m | | **472.0 × 10⁻³ kg·m²** (rig 5 kg @ 0.26 m: 338 × 10⁻³ → human = 1.40 ×) |
 
-J_total = limb + kit + reflected actuator (6.4 × 10⁻³): **elbow 88.7 + 3.3 + 6.4 = 98.4 × 10⁻³**; **knee 472.0 + 12.6 + 6.4 = 491.0 × 10⁻³ kg·m²**. KE = ½·J·ω² (ω = 1.0): elbow **0.0492 J**, knee **0.2455 J**. Same bumper (k_θ = 1,824 N·m/rad), T = 3 Nm:
+J_total = limb + kit + reflected actuator (6.4 × 10⁻³). Both subjects (same Winter method; lengths × H, masses × M, so J_limb scales with M·H²):
 
-| | Elbow | Knee |
+| | 80 kg / 1.80 m | 90 kg / 1.90 m |
 |---|---|---|
-| √(T² + 2·k_θ·KE) | √(9 + 2 × 1,824 × 0.0492) = √(9 + 179.4) = 13.73 | √(9 + 2 × 1,824 × 0.2455) = √(9 + 895.7) = 30.08 |
-| θ = (3 + √…) / 1,824 | 16.73 / 1,824 = 0.00917 rad = **0.53°** | 33.08 / 1,824 = 0.01814 rad = **1.04°** |
-| Bumper deflection (θ × 40 mm), strain | 0.37 mm, 9 % | 0.73 mm, 18 % |
-| **Peak stop torque** = k_θ·θ; force | **16.7 Nm**; 418 N (3.3 MPa) | **33.1 Nm**; 827 N (6.5 MPa) |
+| Lengths: forearm / hand / leg / foot | 0.263 / 0.194 / 0.443 / 0.274 m | 0.277 / 0.205 / 0.467 / 0.289 m |
+| Forearm + hand about the elbow (1.76 kg / 1.98 kg) | 88.7 × 10⁻³ kg·m² | 111.1 × 10⁻³ kg·m² |
+| Shank + foot about the knee (4.88 kg / 5.49 kg) | 472.0 × 10⁻³ kg·m² | 591.7 × 10⁻³ kg·m² |
+| **J_total elbow** (limb + 3.3 + 6.4 × 10⁻³) | **98.4 × 10⁻³** | **120.9 × 10⁻³** |
+| **J_total knee** (limb + 12.6 + 6.4 × 10⁻³) | **491.1 × 10⁻³** | **610.7 × 10⁻³** |
 
-**Peak cuff pressure** (QA's bounding method: all of T_pk goes through the cuff, p = T_pk / (r × A); r and A from §6; limit **≤ 20 kPa**):
+Strike model as before (bumper t = 4 mm, k_θ = 1,824 N·m/rad, motor torque T = 3 Nm held through the deflection): KE = ½·J·ω²; θ = [T + √(T² + 2·k_θ·KE)] / k_θ; T_pk = k_θ·θ; cuff pressure p = T_pk / (r·A) (QA's bounding method: all of T_pk through the cuff; r and A from §6). Worked example, elbow, 80 kg, trip 0.65 rad/s: KE = ½ × 0.09839 × 0.65² = 0.0208 J; √(3² + 2 × 1,824 × 0.0208) = √(9 + 75.8) = 9.21; θ = (3 + 9.21) / 1,824 = 0.00669 rad = **0.38°**; T_pk = 1,824 × 0.00669 = **12.2 Nm**; forearm p = 12.2 / 0.150 / 7,800 mm² = **10.4 kPa**.
 
-| Cuff | r | A | F = T_pk / r | p | Result |
-|---|---|---|---|---|---|
-| Forearm | 0.150 m | 7,800 mm² | 16.73 / 0.150 = 111.5 N | **14.3 kPa** | ✓ |
-| Upper arm | 0.120 m | 9,750 mm² | 16.73 / 0.120 = 139.4 N | **14.3 kPa** | ✓ |
-| Knee shank | 0.250 m | 7,200 mm² | 33.08 / 0.250 = 132.3 N | **18.4 kPa** | ✓ (8 % margin) |
-| Thigh | 0.180 m | 9,600 mm² | 33.08 / 0.180 = 183.8 N | **19.1 kPa** | ✓ (4.5 % margin) |
+**Results at each stage TRIP speed** (limit ≤ 20 kPa for peaks < 1 s):
 
-Refined (not required for the pass): the proximal cuff carries T_pk − T_m, the distal cuff (T_pk − T_m) × J_limb/J_total (elbow 0.935, knee 0.987) → forearm 11.0, upper arm 11.7, shank 16.5, thigh 17.4 kPa.
+| Joint, subject | Trip ω (rad/s) | KE (J) | Overtravel θ | T_pk | Cuff 1 (kPa) | Cuff 2 (kPa) | ≤ 20 kPa |
+|---|---|---|---|---|---|---|---|
+| Elbow, 80 kg | 0.65 (HUMAN_FIRST) | 0.0208 | 0.38° | 12.2 Nm | forearm 10.4 | upper arm 10.4 | ✓ |
+| Elbow, 80 kg | 1.0 (HUMAN_VOLUNTEER) | 0.0492 | 0.53° | 16.7 Nm | forearm 14.3 | upper arm 14.3 | ✓ |
+| Elbow, 90 kg | 0.65 | 0.0255 | 0.41° | 13.1 Nm | forearm 11.2 | upper arm 11.2 | ✓ |
+| Elbow, 90 kg | 1.0 | 0.0604 | 0.57° | 18.1 Nm | forearm 15.5 | upper arm 15.5 | ✓ |
+| Knee, 80 kg | 0.65 | 0.1037 | 0.71° | 22.7 Nm | shank 12.6 | thigh 13.1 | ✓ |
+| Knee, 80 kg | 0.9 (candidate) | 0.1989 | 0.95° | 30.1 Nm | shank 16.7 | thigh 17.4 | ✓ |
+| Knee, 80 kg | 1.0 | 0.2455 | 1.04° | 33.1 Nm | shank 18.4 | thigh 19.1 | ✓ (4.5 % margin) |
+| Knee, 90 kg | 0.65 | 0.1290 | 0.78° | 24.9 Nm | shank 13.8 | thigh 14.4 | ✓ |
+| Knee, 90 kg | 0.9 (candidate) | 0.2473 | 1.04° | 33.2 Nm | shank 18.4 | thigh 19.2 | ✓ (4 % margin) |
+| Knee, 90 kg | 1.0 | 0.3053 | 1.15° | 36.5 Nm | shank 20.3 | thigh 21.1 | **✗** |
 
-**Result: all four cuffs pass ≤ 20 kPa at the nominal subject, so the bumper is not resized** (t = 4 mm, rig-stage overtravel stays 1.65° / 2.44° < 3°). If a resize were needed: t = 5 mm would give a human knee peak of 27.8 Nm (shank 15.5, thigh 16.1 kPa) but the rig knee overtravel goes to 3.21° ✗, so a softer pad is not available; the lever is the contact speed instead.
-**Sensitivity:** 90 kg and 1.90 m (inertia × 1.25): knee T_pk 36.5 Nm → shank **20.3**, thigh **21.1 kPa** ✗ (by the bounding method; refined 18.0 / 19.4 ✓); elbow 15.5 kPa ✓. A knee contact-speed cap of 0.9 rad/s gives 18.4 / 19.2 kPa (0.8 rad/s: 16.6 / 17.3) — flag F10.
+**Maximum trip speed that keeps every cuff ≤ 20 kPa.** The torque that gives 20 kPa is T_lim = 20 kPa × A × r: forearm 20,000 × 0.0078 × 0.150 = 23.4 Nm; upper arm 20,000 × 0.00975 × 0.120 = 23.4 Nm; shank 20,000 × 0.0072 × 0.250 = 36.0 Nm; thigh 20,000 × 0.0096 × 0.180 = 34.56 Nm. So T_lim = **23.4 Nm (elbow)** and **34.56 Nm (knee, thigh governs)**. Setting T_pk = T + √(T² + k_θ·J·ω²) = T_lim and solving: **ω_max = √[((T_lim − T)² − T²) / (k_θ·J)]**.
+
+| Joint | Subject | J_total | ω_max | Overtravel at ω_max |
+|---|---|---|---|---|
+| Elbow | 80 kg / 1.80 m | 0.09839 | √[(20.4² − 9) / (1,824 × 0.09839)] = √(407.2 / 179.4) = **1.51 rad/s** | 0.74° (T_pk = 23.4 Nm) |
+| Elbow | 90 kg / 1.90 m | 0.12086 | √(407.2 / 220.4) = **1.36 rad/s** | 0.74° |
+| Knee | 80 kg / 1.80 m | 0.49105 | √[(31.56² − 9) / (1,824 × 0.49105)] = √(987.0 / 895.5) = **1.05 rad/s** | 1.09° (T_pk = 34.56 Nm) |
+| Knee | 90 kg / 1.90 m | 0.61070 | √(987.0 / 1,113.7) = **0.94 rad/s** | 1.09° |
+
+**Reading the result:** the planned peaks (0.52 / 0.8 / 0.72 rad/s) are 0.8 × the trips and are not used as contact speeds. HUMAN_FIRST (trip 0.65) passes every cuff by ≥ 28 % (worst 14.4 kPa). HUMAN_VOLUNTEER (trip ≤ 1.0): the elbow passes for both subjects (limit 1.36 rad/s), but **the knee passes at 1.0 only for ≤ 80 kg (limit 1.05) and fails for 90 kg (limit 0.94)**; the knee candidate **trip 0.9 rad/s passes both subjects** (90 kg: 19.2 kPa, 4.6 % speed margin). Recommended knee trip for the volunteer stage: **0.9 rad/s**, not 1.0. The bumper stays at 4 mm (t = 5 mm would lower the knee peak by ≈ 16 % but takes the rig knee overtravel to 3.21° ✗). The margin is thin at the knee: speed overshoot above the trip before the fault acts is not credited (flag F10). The bounding method is conservative: with the refined split (proximal cuff T_pk − T_m, distal cuff × J_limb/J_total) the 90 kg knee at 1.0 rad/s gives shank 18.0, thigh 19.4 kPa, but the bounding numbers are the ones above.
+
 **Rig stage (reproduces QA's ~45 kPa):** same method with the rig peaks, T_pk / (r × A): elbow 52.57 / 0.150 = 350 N → **44.9 kPa** forearm; upper arm 52.57 / 0.120 = 438 N → **44.9 kPa**; knee 5 kg 77.57: shank 310 N → 43.1 kPa, thigh 431 N → 44.9 kPa; knee 2.5 kg 65.08: 36.2 / 37.7 kPa. These exceed 20 kPa and the 30 kPa abort limit, which is why the rig stage (22 Nm, 2 rad/s) is **dummy-limb only, never a person**. Hypothetical: a human limb at rig conditions would give elbow 1.78° / 56.7 Nm and knee 2.69° / 85.8 Nm (flag F9).
 
-### 5.8 Knee at 1.3 rad/s contact, 22 Nm held (speed-cap option)
+### 5.8 Rig stage: knee at 1.3 rad/s contact, 22 Nm held (rig trip-speed option)
 
 Same bumper (k_θ = 1,824), T = 22 Nm, J = 357.0 × 10⁻³ (5 kg rig) → KE = ½ × 0.357 × 1.3² = **0.3017 J** (2.5 kg rig: J = 188.0 × 10⁻³, KE 0.1589 J).
 
@@ -384,16 +410,33 @@ The cap cuts the knee peak by 20 % (overtravel −0.5°). Structure at 61.8 Nm (
 4. **Stop pin and block:** pin straight (roll on a flat), no ovality or burr; pin-hole go/no-go with a Ø5.02 pin gauge; witness paint line across block and lobe unbroken; block not shifted.
 5. **Bolts:** re-torque check at 2.5 Nm (break-away ≥ 2.0 Nm); replace any bolt that turns or shows slip marks.
 6. **Tab root and lobe:** 10× visual (dye penetrant if in doubt) for cracks at the R4 tab fillet and around the pin holes; no cracks allowed — any crack retires the part.
-7. **IF-02 joints:** witness marks unbroken, dowels free of galling, 2.5 Nm check; kit zero repeats within ±0.5° at the hard stop.
+7. **IF-02 joints — F7 conditions (QA accepted the friction credit of §5.6 E only on these):**
+   - **(a) 2.5 Nm torque driver at every swap, logged** — look up the swap log entry for each IF-02 joint since the last inspection; a missing entry fails this step.
+   - **(b) IF-02 faces clean and dry, no lubricant** — faces, dowels, bolts and inserts free of oil, grease, anti-seize or thread-locker (the 70.7 Nm and 39.5 Nm friction figures assume K = 0.2 dry; with K = 0.15 the preload would be 4.2 kN, +35 %, and μ becomes unpredictable).
+   - **(c) Paint witness line across each IF-02 joint** (2 lines per joint, opposite sides, drawn after the 2.5 Nm tightening) — unbroken and aligned on both joints of the kit; any break or offset means slip: retire the dowels and recheck the bores.
+   - Also: dowels free of galling, 2.5 Nm check, kit zero repeats within ±0.5° at the hard stop.
+   - **If any of (a)–(c) cannot be met, the IF-02 dowels go to Ø5 through PM.** Fallback check (Ø5 dowel, Z = π·5³/32 = 12.27 mm³, knee 5 kg, no friction credit, F_d = 1,939 N, arm 3.18 mm): σ_b = 1,939 × 3.18 / 12.27 = 502 MPa, τ = 1,939 / 19.63 = 98.8 MPa, σ_eq = √(502² + 3 × 98.8²) = 530 MPa → SF = 1,200 / 530 = **2.26** ✓; bearing in the 6.35 mm plate 1,939 / (5 × 6.35) = 61.1 MPa → SF 4.5 ✓. It changes the IF-02 pattern on every module, adapter and kit plate, so it needs a PM decision and a kit-wide change.
+   - The kit-swap checklist that produces these records is in `docs/kit_params.md`.
 8. **Actuator:** free-rotation check and no-load current normal; gearbox shock rating per the seller (F8).
 9. **No-load check:** drive both stops at 10 % speed, hard-stop angles within ±0.5° of nominal.
-10. QA sign-off in the log. **Any human strike above the §5.7 values, any cracked or bent part, or a failed step 9 requires the Human-Test Gate to be re-signed before anyone wears the device.**
+10. QA sign-off in the log. **Any human strike above the §5.7 values at the stage trip speed, any cracked or bent part, any failed F7 condition, or a failed step 9 requires the Human-Test Gate to be re-signed before anyone wears the device.**
 
-**Rig overtravel test (QA-T-M08):** dummy limb only (elbow 1.8 kg @ 0.17 m; knee 2.5 kg @ 0.26 m, then 5 kg @ 0.26 m only after G6), guard in place, no person near. Test mode raises the torque limit to 22 Nm only with no human present (test hook per IF-08, name TBD with Software).
-- **Instruments:** motor encoder sampled ≥ 1 kHz (the 100 Hz log cannot resolve a strike) or a scope on the encoder channel; dial indicator on the block face for static set; optional strain gauge on the tab. First-contact angle θ₀ found with a slow (0.05 rad/s) approach before the strikes.
-- **Ladder:** (ω, motor torque) = (0.5 rad/s, 5 Nm) → (1.0 rad/s, 11 Nm) → **(2.0 rad/s, 22 Nm)**, three strikes per rung, inspection (steps 2–7) between rungs. Contact speed measured from the encoder just before contact, within ±5 %.
+**Rig overtravel test (QA-T-M08):** dummy limb only (elbow 1.8 kg @ 0.17 m; knee 2.5 kg @ 0.26 m, then 5 kg @ 0.26 m only after G6), guard in place, no person near. The strikes are run only with the **rig-only IF-08 stop-strike command**, which raises the torque limit to 22 Nm only with no human present, and every strike is **logged per IF-07** (command, contact speed, torque, angles, fault flags). Command name and arming interlock: TBD with Software.
+- **Instruments:** motor encoder sampled ≥ 1 kHz (the 100 Hz log cannot resolve a strike) or a scope on the encoder channel; dial indicator on the block face for static set; optional strain gauge on the tab. **The 24 V motor bus is scoped during every step** (peak, and the dump-resistor current if fitted). First-contact angle θ₀ found with a slow (0.05 rad/s) approach before the strikes.
+- **Steps (F8 stepped test):** contact speed **0.5 → 1.0 → 1.5 → 2.0 rad/s** with the motor torque ramped as T = 11 Nm per rad/s (5.5, 11, 16.5, 22 Nm), three strikes per step, inspection (steps 2–7 above) after each step. Contact speed measured from the encoder just before contact, within ±5 %. Predicted overtravel / peak stop torque for each step (§5.4 model, bumper t = 4 mm):
+
+| Step: ω, T | Elbow (1.8 kg rig) | Knee 2.5 kg rig | Knee 5 kg rig |
+|---|---|---|---|
+| 0.5 rad/s, 5.5 Nm | 0.41° / 13.1 Nm | 0.51° / 16.3 Nm | 0.61° / 19.4 Nm |
+| 1.0 rad/s, 11 Nm | 0.83° / 26.3 Nm | 1.02° / 32.5 Nm | 1.22° / 38.8 Nm |
+| 1.5 rad/s, 16.5 Nm | 1.24° / 39.4 Nm | 1.53° / 48.8 Nm | 1.83° / 58.2 Nm |
+| 2.0 rad/s, 22 Nm | 1.65° / 52.6 Nm | 2.04° / 65.1 Nm | 2.44° / 77.6 Nm |
+
+- **Baseline and drift check (after every step):** before the first step record the **output backlash** (motor torque off, rock the output ±2 Nm, dial indicator or distal encoder at a known radius) and the **no-load current** (same fixture, same speed 0.5 rad/s, same direction, mean over 5 s, logged per IF-07). Repeat both after each step and compare with the **original pre-strike baseline** (not the previous step, so small shifts cannot accumulate unseen). Backlash measurement must resolve **≤ 0.02°** (e.g. dial indicator at r ≥ 60 mm reading 0.01 mm, or a distal encoder ≥ 14 bit). **Stop the step-up if** backlash changes > 0.10° from baseline, no-load current changes > 10 % from baseline, **any new noise is heard, or any visible damage appears** (QA-accepted, Nov 12). A shift means the gearbox or the output stage has been affected: do not go to the next step, retire the strike series, and report to the seller.
+- **F8 stays an S2** (open) until the seller gives the GIM8108-8 output shock rating; passing this test does not close it.
+- **Bus limit:** if the 24 V bus peak on any strike exceeds **34 V** (24 V + 10 V), **stop the step-up**: do not go to the next step, log the value, and return it to Electrical (dump resistor / bus capacitor sizing from §6A) before continuing. The bus peak is recorded for each strike next to the overtravel.
 - **Overtravel** = θ_max − θ₀ per strike.
-- **Pass criteria (all must hold):** overtravel **< 3.0°** on every strike at 2 rad/s / 22 Nm (predicted 1.65° elbow, 2.44° knee; a measured value more than 0.5° above the prediction stops the test for a model review even if < 3°); bumper permanent set ≤ 0.2 mm after the series; zero pin or block movement (witness line intact); hard-stop angle repeats within ±0.5°; bolts hold ≥ 2.0 Nm break-away; no cracks at the tab root or lobe; peak torque, if measured, ≤ 80 Nm; actuator free and in spec afterward.
+- **Pass criteria (all must hold):** overtravel **< 3.0°** on every strike at 2 rad/s / 22 Nm (predicted 1.65° elbow, 2.44° knee; a measured value more than 0.5° above the prediction stops the test for a model review even if < 3°); bumper permanent set ≤ 0.2 mm after the series; zero pin or block movement (witness line intact); hard-stop angle repeats within ±0.5°; bolts hold ≥ 2.0 Nm break-away; no cracks at the tab root or lobe; peak torque, if measured, ≤ 80 Nm; actuator free and in spec afterward; **24 V bus peak ≤ 34 V on every strike**; the IF-07 log is complete for every strike (a strike without a log entry does not count).
 - **Fail:** stop, retire the damaged parts, QA writes a bug report; no human stage until it is re-run and signed.
 
 ## 6. Cuff contact pressure (medical limits, v0.2)
@@ -415,13 +458,13 @@ Force at a cuff = T / r_cuff (r = distance from the joint axis to the cuff centr
 - **Abort (30 kPa)** corresponds to a torque T = p·A·r: forearm 30,000 × 0.0078 × 0.150 = 35.1 Nm; upper arm 30,000 × 0.00975 × 0.120 = 35.1 Nm; shank 30,000 × 0.0072 × 0.250 = 54.0 Nm; thigh 30,000 × 0.0096 × 0.180 = 51.8 Nm — all above the 22 Nm actuator peak, so a 30 kPa abort is a fault / strap-shift detector, not a torque limit.
 - **12.7 Nm knee figure** = rig gravity load: 5 kg × 9.81 × 0.26 m = 12.75 Nm (quoted as 12.7), which is below the **REQ-04 16 Nm cap** ✓. It is a rig load, not a human load (if carried through the shank cuff at 0.250 m: 51 N → 7.1 kPa). Pre-G6 the rig is 2.5 kg → 6.4 Nm.
 - **Superseded sizes (v0.1) and why:** forearm 100 × 60 (peak 24.4 kPa ✗ > 20), forearm 80 × 50 (working 13.3 kPa ✗, peak 36.7 kPa ✗), upper arm 110 × 70 (peak 23.8 kPa ✗), knee shank 100 × 60 (working 10.7 kPa ✗).
-- Dynamic cuff pressure during a stop strike: human stage 14.3 / 14.3 / 18.4 / 19.1 kPa (forearm / upper arm / shank / thigh) ≤ 20 kPa ✓, see §5.7. The rig-stage 45 kPa is dummy-limb only.
+- Dynamic cuff pressure during a stop strike at the stage trip speeds (§5.7): worst case over 80 kg / 90 kg subjects ≤ 15.5 kPa (elbow, trip 1.0) and ≤ 19.2 kPa (knee, trip 0.9) ✓; the knee at trip 1.0 fails for 90 kg (21.1 kPa). Max trip speeds for ≤ 20 kPa: elbow 1.51 / 1.36 rad/s, knee 1.05 / 0.94 rad/s (80 / 90 kg). The rig-stage 45 kPa is dummy-limb only.
 
 Design rule: **forearm cuff ≥ 120 × 65 mm, upper-arm cuff ≥ 130 × 75 mm, shank ≥ 120 × 60 mm, thigh ≥ 120 × 80 mm**. Cuffs: PETG/nylon, wall ≥ 3 mm with ribs, 5–8 mm foam, 25–40 mm hook-and-loop.
 
 ## 6A. Gravity load and sustained regen power (for the bus dump resistor)
 
-**Assumptions:** worst case = limb segment horizontal (gravity torque is m·g·c·cos of the angle from horizontal, maximum at horizontal). Rig-stage masses and COM arms are from `docs/kit_params.md` (elbow 1.8 kg @ 0.17 m, knee 5 kg @ 0.26 m, pre-G6 2.5 kg @ 0.26 m); the kit distal mass is added in the "+ kit" column (elbow 0.23 kg @ 0.12 m, knee 0.35 kg @ 0.19 m). Constant-speed lowering with the motor absorbing the whole gravity torque: **P = T × ω, mechanical, before gearbox, motor and inverter losses**. g = 9.81 m/s². ω = 1.0 rad/s and the 1.6 rad/s planned-move cap.
+**Assumptions:** worst case = limb segment horizontal (gravity torque is m·g·c·cos of the angle from horizontal, maximum at horizontal). Rig-stage masses and COM arms are from `docs/kit_params.md` (elbow 1.8 kg @ 0.17 m, knee 5 kg @ 0.26 m, pre-G6 2.5 kg @ 0.26 m); the kit distal mass is added in the "+ kit" column (elbow 0.23 kg @ 0.12 m, knee 0.35 kg @ 0.19 m). Constant-speed lowering with the motor absorbing the whole gravity torque: **P = T × ω, mechanical, before gearbox, motor and inverter losses**. g = 9.81 m/s². ω = 1.0 rad/s and the **1.6 rad/s RIG-stage planned-move peak** (= 0.8 × the 2.0 rad/s rig trip). The human stages run slower (planned peaks 0.52 rad/s HUMAN_FIRST, 0.8 rad/s HUMAN_VOLUNTEER, 0.72 rad/s knee candidate), so the rig numbers are the design case for the dump resistor.
 
 | Load | Gravity torque (rig / limb only) | + kit | P at 1.0 rad/s (+ kit) | P at 1.6 rad/s (+ kit) |
 |---|---|---|---|---|
@@ -436,7 +479,31 @@ Design rule: **forearm cuff ≥ 120 × 65 mm, upper-arm cuff ≥ 130 × 75 mm, s
 - **Check against the torque caps:** all gravity torques are below the REQ-03/04 caps (elbow 8 Nm; knee 16 Nm) ✓; knee rig 12.75 Nm (13.4 Nm with the kit) is below the 16 Nm cap.
 - **Energy per lowering swing** (upper bound for a dump resistor / bus capacitor): a 90° swing from horizontal to vertical releases m·g·c ≈ T_max in joules (elbow rig 3.0 J, knee rig 12.8 J); a full 180° swing releases 2 × T_max: elbow 6.0 J (6.5 J with kit), knee 25.5 J (26.8 J with kit), human knee 24.3 J (25.6 J with kit).
 - **Torque-limit bound** (the human or rig back-drives the actuator while it holds the torque limit): P = T_limit × ω: elbow 8 Nm × 1.6 = **12.8 W** (1.0 rad/s: 8.0 W); knee 16 Nm × 1.6 = **25.6 W** (16.0 W); the actuator peak 22 Nm × 1.6 = **35.2 W** (22 W). The knee gravity case is therefore the sustained design case for the dump resistor (≈ 21 W peak at 1.6 rad/s with the kit); the torque-limit bound is the worst case if a person pushes the joint against the controller.
+- **Human-stage regen at the planned peaks** (human + kit gravity torque × ω): elbow 3.39 Nm × 0.52 = 1.8 W, × 0.8 = 2.7 W; knee 12.78 Nm × 0.52 = 6.6 W, × 0.72 = 9.2 W, × 0.8 = 10.2 W — all below the rig case (21.4 W).
 - Not included: gearbox and motor losses (they reduce what reaches the bus), the stop-strike energy (§5.4, ≈ 0.7–1.7 J, a one-off), and any friction that helps hold the limb.
+
+## 6B. Dump-resistor heat plate (for Buyn Electrical / PM)
+
+**Load (from Electrical):** 4× TE HSA5022RJ (22 Ω, 50 W). Each resistor sees ≤ 12 W; total **26 W continuous** (knee back-driven at 25.6 W, §6A → 6.5 W per resistor) and **48 W short** at full turn-on (12 W per resistor).
+
+**TE datasheet 1773035** (the copy I could open is marked REV F2; the HSA50 ratings below are the ones Electrical cited from rev E — Electrical to confirm the revision): HSA50 = **50 W on the standard 53,500 mm² × 1 mm heatsink**; derating curve = allowed power versus **allowable heatsink temperature**, 50 W at 25 °C falling to 0 W at 200 °C; **20 W in free air at 25 °C**; operating range −55 to 200 °C; body L 51 × N 30 × P 17 mm high, overall M 72.5 mm with flanges, mounting 2× Ø3.3 at 39.7 mm pitch; TE recommends heatsink compound. The curve does not give the temperature a given plate will reach, so the plate is sized below.
+- Element-to-heatsink resistance implied by the curve: (200 − 25) / 50 = **3.5 K/W**; free air: (200 − 25) / 20 = 8.75 K/W.
+- Allowed per resistor with the heatsink at 100 °C: 50 × (200 − 100) / 175 = **28.6 W** vs 12 W peak (2.4×) and 6.5 W continuous (4.4×).
+
+**Model (assumptions stated):** still air, ambient **25–30 °C**; horizontal plate, resistors on the top face, plate on **20 mm standoffs** over the plywood base; **top face h_conv = 6 W/m²K** (natural convection, horizontal heated surface facing up, ΔT ≈ 50–60 K), **top finish matt black (anodise or high-temperature paint), ε = 0.85**; **bottom face h_conv = 3 W/m²K** (facing down over a 20 mm gap, restricted), **bottom left bare, ε ≈ 0.10** (also keeps radiation to the plywood low); radiation h_r = ε·σ·(T_s² + T_a²)(T_s + T_a); plate edges and the resistor housings' own surface ignored (conservative); resistor footprint 72.5 × 30 mm each (8,700 mm² for four) is not exposed; case-to-plate R = 0.5 K/W with compound (assumed); 5052-H32 (k = 138 W/m·K, the conservative choice; 6061-T651 is 167).
+
+**Calculation, selected plate 250 × 150 × 3 mm** (A = 37,500 mm² per face, exposed top = 37,500 − 8,700 = 28,800 mm²):
+- At T_plate ≈ 82 °C (30 °C ambient): h_r,top = 0.85 × 5.67 × 10⁻⁸ × (355² + 303²)(355 + 303) = 6.9 → h_top = 6 + 6.9 = **12.9 W/m²K**; h_r,bottom = 0.10 × … = 0.8 → h_bottom = **3.8 W/m²K**.
+- Fin efficiency (3 mm, m = √(2·h̄/(k·t)), L_c ≈ 0.047 m): **η = 0.98** (spreading from the four resistors is not limiting).
+- Conductance G = 12.9 × 0.0288 × 0.98 + 3.8 × (0.0087 + 0.0288 × 0.98) = 0.364 + 0.139 = **0.50 W/K**.
+- T_plate = T_amb + 26 W / 0.50 = 30 + 51.7 = **81.7 °C** → resistor case = 81.7 + 0.5 K/W × 6.5 W = **84.9 °C** (25 °C ambient: 80.6 °C) ≤ 100 °C ✓, **15 K margin**. Element temperature ≈ case + (3.5 − 0.5) × 6.5 = 104 °C vs 200 °C limit.
+- **Minimum plate** for case ≤ 100 °C at 30 °C ambient with these assumptions: ≈ **30,000 mm²** (224 × 134 mm: case 98.8 °C). 250 × 150 mm is the next sensible size with margin. Thinner or thicker plate changes little (2 mm: 85.4 °C, 4 mm: 84.7 °C); 3 mm keeps it stiff enough to stand on standoffs. **A bare (mill-finish) top face gives 109 °C ✗** at 250 × 150 — the matt black finish is needed.
+- **48 W burst** (12 W per resistor, element ≈ plate + 3.5 × 12 = 142 °C at a 100 °C plate, below 200 °C): plate mass 250 × 150 × 3 × 2.70 g/cm³ = **304 g**, heat capacity 0.304 × 896 = **272 J/K**; from the 26 W steady state the headroom to 100 °C is 15 K × 272 = 4.1 kJ against a net 48 − 26 = 22 W → ≈ **190 s**. A burst under ~1.5 min keeps a factor 2; sustained 48 W is not covered (steady state would be ≈ 124 °C case).
+- **To the plywood:** radiation from the bare bottom ≈ 0.09 × 5.67 × 10⁻⁸ × (355⁴ − 318⁴) × 0.0375 ≈ 1 W; four stainless M4 screws (k = 16 W/m·K, 12.6 mm², 20 mm) conduct 4 × 0.5 = 2 W — use **G10 spacer tubes** (OD 8 / ID 4.3 × 20 mm, rated ≥ 130 °C) around the screws, not nylon (softens near 85–100 °C) and not steel standoffs (a solid steel standoff would conduct several W). The plywood under the plate stays far below its safe long-term temperature.
+
+**Layout and mounting:** four resistors in a row across the centre, 72.5 mm long axis across the 150 mm width, 30 mm wide, 12 mm gaps → 4 × 30 + 3 × 12 = 156 mm along the 250 mm length; each with 2× M3 at 39.7 mm pitch (Ø3.3 holes) and heatsink compound; plate flat to 0.1 mm. Plate on 4 standoffs (G10 tube + stainless M4 × 30 screw) at the corners on the plywood rig base. **Rig only** (not worn).
+
+**Proposed BOM line for PM (price TBD — not added to `bom_mechanical.md`):** dump-resistor heat plate, 250 × 150 × 3 mm 5052-H32 or 6061-T651 offcut, top face matt-black anodised or high-temperature matt black paint, bottom bare; with 4× G10 spacer tubes OD 8 / ID 4.3 × 20 mm, 4× stainless M4 × 30 screws and washers, 8× M3 screws for the resistors, one small tube of heatsink compound. Estimated mass ≈ 0.31 kg plate.
 
 ## 7. Mass budget, first pass (REQ-17)
 
@@ -454,23 +521,26 @@ Lever bar: 161.3 mm² × 2.70 g/cm³ = 0.436 kg/m. Hub plate Ø64×6.35 = π/4 �
 
 (v0.1 subtotals 0.78 / 0.97 kg; v0.1 targets 1.20 / 1.60 kg are implied by the old actuator allowances.) So the actuator may weigh at most **≈ 0.40 kg (elbow)** = 1.20 − 0.80 / **≈ 0.61 kg (knee)** = 1.60 − 0.99 to meet REQ-17 targets (v0.1: 0.42 / 0.63 kg). If the datasheet mass is higher, elbow mass is a risk → lightening pockets and shorter levers. Added to the risk register request to PM. Not yet counted: adjustable stop block/pins/shim (§5.3), PU bumper (127 mm² × 4 mm × ~1.2 g/cm³ ≈ 0.6 g), slip clutch (+0.10 kg elbow, not adopted).
 
-## 8. Flags for PM / QA (v0.3)
+## 8. Flags for PM / QA (v0.4)
 
-**Closed in v0.3**
-- ~~F1~~ Stop load path sized to the dynamic peak, SF ≥ 1.5 (§5.6): pin σ_eq 1.83, shear-out 2.06, bolts 1.57 (proof), lobe 11.3, tab root 2.57, IF-02 dowels 3.6 / 3.9 (2.4 in bending with the friction lower bound). Human-stage cuff peaks pass (§5.7).
-- ~~F4~~ Lobe defined: R = 53 mm, pin ring r = 40, clamp slot r = 47.5 (§5.3). The drawing is still to be made in M1.
-- ~~F6~~ Pin bending: one Ø5 × 16 hardened pin (ISO 8734 type A, HRC 58–62 or 1.4034; yield ≥ 1,200 MPa assumed, vendor certificate TBD); tab width 12 → 16 mm.
+**Closed**
+- ~~F1~~ Stop load path sized to the dynamic peak, SF ≥ 1.5 (§5.6, v0.3).
+- ~~F4~~ Lobe defined: R = 53 mm, pin ring r = 40, clamp slot r = 47.5 (§5.3); drawing to follow in M1.
+- ~~F6~~ One Ø5 × 16 hardened pin (ISO 8734 type A, HRC 58–62 or 1.4034; yield ≥ 1,200 MPa assumed, vendor certificate TBD); tab 16 mm wide.
 
-**Still open**
-- **F2** Soft-limit windows (110° elbow / 80° knee) vs REQ-01/02 (0–120° / 0–90°). QA pair 1 (−5° / 125° hard, 0°–120° soft, margins 5° / 5°) meets REQ-01 exactly; pair 2 (−3° / 133° or 135° hard, 2°–122° soft) loses 0–2° (§5.9). PM to decide.
-- **F3** Overtravel past the stops: rig stage up to 2.44° (knee) / 1.65° (elbow); human stage 1.04° / 0.53°. Medical to confirm the knee 0° stop (D-008) and the overtravel.
+**Accepted with conditions**
+- **F7 (accepted-with-conditions, QA)** IF-02 Ø4 dowels rely on the lower-bound friction credit of §5.6 E (39.5 Nm; SF ≥ 2.4 knee 5 kg; without it 1.18 / 1.41 in bending). Conditions: **(a)** 2.5 Nm torque driver at every swap, logged; **(b)** IF-02 faces clean and dry, no lubricant; **(c)** paint witness line across each IF-02 joint, checked in §5.10. The swap checklist is in `docs/kit_params.md`. **If any condition cannot be met, the IF-02 dowels go to Ø5 through PM** (fallback SF 2.26 with no friction credit, §5.10 step 7).
+
+**Open**
+- **F2** Soft-limit windows (110° elbow / 80° knee) vs REQ-01/02 (0–120° / 0–90°); QA pair 1 (−5° / 125° hard, 0°–120° soft) meets REQ-01 exactly, pair 2 (−3° / 133° or 135° hard, 2°–122° soft) loses 0–2° (§5.9). PM to decide.
+- **F3** Overtravel past the stops: rig stage up to 2.44° (knee) / 1.65° (elbow); human stages 0.38–1.15° (§5.7). Medical to confirm the knee 0° stop (D-008) and the overtravel.
 - **F5** Slip clutch 5 Nm vs 8 Nm elbow torque limit (option not adopted).
-- **F7** IF-02 dowels (Ø4, frozen) pass shear and bearing with no friction credit (SF ≥ 3.6) but fail shear + bending without it (knee 5 kg 1.18, knee 2.5 kg 1.41); they pass (SF ≥ 2.4) only with the lower-bound friction credit (μ 0.15, −25 % preload, 39.5 Nm). QA to accept that, or cap the knee at 1.3 rad/s (1.48) and cut motor torque on contact.
-- **F8** The stop torque (52.6–77.6 Nm) passes through the actuator gearbox: the seller's shock / peak-torque rating of the GIM8108-8 output is unknown (TBD, seller reply).
-- **F9** The rig dummy under-represents the human limb inertia (forearm + hand 88.7 vs 52.0 × 10⁻³ kg·m², ×1.70; shank + foot 472 vs 338 × 10⁻³, ×1.40). A human at rig conditions would give knee 2.69° / 85.8 Nm. Human stage is limited to 3 Nm and 1 rad/s, so this is not a human-stage problem, but the rig test is not worst-case for a heavy limb.
-- **F10** Knee cuffs have thin margin at the human stage (shank 18.4, thigh 19.1 kPa vs 20); a 90 kg, 1.90 m subject gives 20.3 / 21.1 kPa. Consider a 0.9 rad/s contact-speed cap for heavier subjects.
-- **F11** Elbow flexion stop at 135°: cuff-to-cuff distance 0.107 m at the 150 mm forearm slot is probably too small; CAD and limb girth needed. 133° (2.10 mm shim) is slightly better; 127° needs a new 4.91 mm shim.
-- **F12** Gravity load / regen numbers for Buyn Electrical (§6A): knee 12.75 Nm → 12.8 W at 1.0 rad/s, 20.4 W at 1.6 rad/s (13.4 Nm, 21.4 W with the kit); elbow 3.0 Nm → 3.0 / 4.8 W; torque-limit bound 12.8 W (elbow) / 25.6 W (knee) at 1.6 rad/s, before losses.
+- **F8 (S2, open until the seller gives the GIM8108-8 output shock rating)** The stop torque (52.6–77.6 Nm) passes through the gearbox. The stepped rig test (0.5 / 1.0 / 1.5 / 2.0 rad/s, §5.10) checks output backlash and no-load current after each step, scopes the 24 V bus (stop above 34 V) and uses the rig-only IF-08 stop-strike command logged per IF-07; a pass does not close F8.
+- **F9** The rig dummy under-represents the human limb inertia (forearm + hand ×1.70, shank + foot ×1.40 at 80 kg); a human at rig conditions would give knee 2.69° / 85.8 Nm. Not a human-stage problem (human stages use the trip speeds of §5.7), but the rig test is not worst-case for a heavy limb.
+- **F10** Knee cuff margin at the human stages is thin: the 90 kg knee passes at trip 0.9 rad/s with 19.2 kPa (speed margin 4.6 %, limit 0.94 rad/s) and **fails at trip 1.0 (21.1 kPa)**; 80 kg limit 1.05 rad/s. Recommended knee trip for HUMAN_VOLUNTEER: 0.9 rad/s. Speed overshoot above the trip before the fault fires is not credited. Elbow limits 1.51 / 1.36 rad/s (80 / 90 kg) are clear of the 1.0 rad/s trip.
+- **F11** Elbow flexion stop at 135°: cuff-to-cuff distance 0.107 m at the 150 mm forearm slot is probably too small; CAD and limb girth needed. 133° is slightly better; 127° needs a new 4.91 mm shim.
+- **F12** Gravity / regen for Buyn Electrical (§6A): knee 12.75 Nm → 12.8 W at 1.0 rad/s, 20.4 W at the 1.6 rad/s rig planned peak (13.4 Nm, 21.4 W with the kit); elbow 3.0 Nm → 3.0 / 4.8 W; torque-limit bound 12.8 W (elbow) / 25.6 W (knee) at 1.6 rad/s; human-stage planned peaks give ≤ 10.2 W. Before losses.
+- **F13** Dump-resistor heat plate (§6B): 250 × 150 × 3 mm plate, case ≈ 85 °C at 26 W; BOM line proposed to PM, price TBD; rig only.
 
 ## 9. Still to do
 - Recheck §4 and the output adapter once the actuator STEP gives the output flange pattern (TBD-STEP).

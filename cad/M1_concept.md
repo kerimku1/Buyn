@@ -1,4 +1,9 @@
-# Buyn — M1 Concept + Kit Interface Definition (IF-02), draft v0.3
+# Buyn — M1 Concept + Kit Interface Definition (IF-02), draft v0.4
+
+**Changelog v0.4 (10 Nov 2026)**
+- F7 accepted with conditions: every kit swap uses a 2.5 Nm torque driver (logged), clean dry IF-02 faces (no lubricant) and a paint witness line across each IF-02 joint; checklist in `docs/kit_params.md`. Ø5 dowels (IF-02 change) go through PM if a condition cannot be met.
+- `cad/M1_concept_sketch.svg` labels corrected: plate 6.35 mm 6061-T651, bumper PU Shore A 90, note on the Ø5 stop pin / R53 lobe / 16 mm tab (the v0.3 line below about stale labels is now fixed).
+- Heat plate for Electrical's dump resistors (rig only, not part of the kit): `docs/mech_calcs.md` §6B.
 
 **Changelog v0.3 (10 Nov 2026)**
 - Stop load path re-sized to the dynamic peak (`docs/mech_calcs.md` §5.6): **stop pin Ø5 × 16** hardened (index holes Ø5, 10° pitch at r = 40 mm), hub-plate lobe **R = 53 mm**, stop tab **w = 16 mm** with R4 root fillet and a 20 mm radial tip, stop block 30 × 21 × 12 mm on 2× M4 × 16. IF-02 is unchanged.
@@ -8,9 +13,9 @@
 **Changelog v0.2 (10 Nov 2026)**
 - IF-02 plates are **1/4" (6.35 mm) 6061-T651**, not 6 mm. Bolt and dowel lengths and the 2.5 Nm torque unchanged.
 - Hard stops per D-008 (provisional): knee 0° / 95°, soft 5° / 85°; elbow −5° / 125°, soft 5° / 115°. Knee travel between stops is now 95°.
-- Stop block is **adjustable**: Ø4 pin holes every 10° on an arc slot (v0.3: Ø5, see above), 2× M4 clamp, 3.5 mm shim for 5° steps. PU bumper (Shore A ~90, 20 × 6.35 × 4 mm) replaces the TPU pad. Calcs: `docs/mech_calcs.md` §5.3–5.4.
+- Stop block is **adjustable**: Ø5 pin holes every 10° on an arc slot (v0.3; was Ø4 in v0.2), 2× M4 clamp, 3.5 mm shim for 5° steps. PU bumper (Shore A ~90, 20 × 6.35 × 4 mm) replaces the TPU pad. Calcs: `docs/mech_calcs.md` §5.3–5.4.
 - Elbow slip clutch (D-009 / REQ-20 option) noted as **not adopted**.
-- Stale in `cad/M1_concept_sketch.svg` (not edited): "6 mm 6061" label and "Al + TPU" on the stop block.
+- (v0.3 note: the sketch labels "6 mm 6061" and "Al + TPU" were stale — fixed in v0.4.)
 
 Owner: Buyn Mechanical · Week 1. Sketch: `cad/M1_concept_sketch.svg`. Calcs: `docs/mech_calcs.md`.
 
@@ -33,7 +38,7 @@ Origin = joint axis, +X along the lever at 0°, viewed from the kit side.
 | Kit ID | 2-pin JST-XH on the proximal hub (IF-03), routed along the proximal lever |
 | Marking | Engraved "0°" line + flexion arrow on every hub plate |
 
-Swap estimate: 8 bolts × ~8 s + connector ≈ 1.5 min, within the 2-minute target.
+Swap estimate: 8 bolts × ~8 s + connector ≈ 1.5 min, within the 2-minute target. The F7 checklist (clean faces, 2.5 Nm torque driver and log, witness lines) adds an estimated 30–40 s, so the 2-minute target is at risk.
 
 ## Hard stops (D-008, provisional) — see `docs/mech_calcs.md` §5
 | | Hard min / max | Soft limit min / max | REQ-10 margin |

@@ -11,10 +11,11 @@
 <circle cx="260" cy="260" r="32" fill="#bbb" stroke="#333"/>
 <text x="222" y="335">GIM8108-8 (Ø~96, TBD-STEP)</text>
 <text x="315" y="265">module plate + output adapter</text>
-<rect x="296" y="230" width="10" height="14" fill="#e55" stroke="#333"/><text x="315" y="230">hard-stop block (kit, Al + TPU)</text>
+<rect x="296" y="230" width="10" height="14" fill="#e55" stroke="#333"/><text x="315" y="230">hard-stop block (kit, Al + PU Shore A 90 bumper)</text>
+<text x="315" y="244" fill="#555">stop pin Ø5 × 16 on 10° holes @ r 40 · lobe R53 · tab w 16</text>
 <text x="60" y="360" fill="#555">0° = extended, + = flexion (CCW viewed from output face)</text>
 <circle cx="700" cy="250" r="102.4" fill="#eee" stroke="#333" stroke-width="2"/>
-<text x="605" y="135" font-weight="bold">IF-02 face (Ø64, 6 mm 6061)</text>
+<text x="605" y="135" font-weight="bold">IF-02 face (Ø64, 6.35 mm 6061-T651)</text>
 <circle cx="636.0" cy="314.0" r="7.2" fill="white" stroke="#000"/>
 <circle cx="636.0" cy="186.0" r="7.2" fill="white" stroke="#000"/>
 <circle cx="764.0" cy="314.0" r="7.2" fill="white" stroke="#000"/>
@@ -23,6 +24,6 @@
 <circle cx="700.0" cy="314.0" r="6.4" fill="#333"/>
 <circle cx="700" cy="250" r="19.200000000000003" fill="white" stroke="#000" stroke-dasharray="3,2"/>
 <line x1="700" y1="250" x2="796.0" y2="250" stroke="#c00"/><text x="799.0" y="254" fill="#c00">+X / 0°</text>
-<text x="590" y="375">○ 4× M4 @ (±20,±20)   ● 2× Ø4 dowel @ (+20,0),(0,−20)</text>
+<text x="590" y="375">○ 4× M4 @ (±20,±20)   ● 2× Ø4 IF-02 dowel @ (+20,0),(0,−20)</text>
 <text x="590" y="392">asymmetric dowels → one mounting orientation</text>
 </svg>
