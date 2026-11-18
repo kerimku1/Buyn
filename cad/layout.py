@@ -162,60 +162,147 @@ def stop_records(kit: str, tau: float = TAB_OFFSET_DEG) -> list[dict]:
     return rows
 
 
-def index_holes(records: list[dict]) -> list[float]:
-    """10° grid across each stop's bolt span, plus the exact pin angle.
+def nearest_stop(hole_deg: float, records: list[dict]) -> dict:
+    return min(records, key=lambda rec: abs(norm_deg(hole_deg - rec["pin_deg"])))
 
-    Grid holes that would break into an adopted pin hole are dropped.
+
+def stop_angle_from_hole(hole_deg: float, rec: dict) -> float:
+    """Joint angle if the stop pin is put in this hole with that stop's shim.
+
+    pin_xy is linear in the stop angle for a fixed shim and side, so the
+    adopted pair (pin angle, hard-stop angle) fixes the offset.
     """
-    holes: list[float] = []
+    return hole_deg - (rec["pin_deg"] - rec["phi"])
 
-    def too_close(a, b, r=INDEX_R, gap=6.5):
-        # 10° pitch at r = 40 is a 6.98 mm chord (ligament 1.98 mm). Reject
-        # anything closer than that so a pin 2° off the grid does not split the web.
-        d = abs(norm_deg(a - b))
-        chord = 2.0 * r * math.sin(math.radians(abs(d)) / 2.0)
-        return chord < gap
 
+def hole_margins(hole_deg: float, records: list[dict]) -> dict:
+    """Margin from the stop this hole produces to each hard-stop limit.
+
+    Positive margin is inside the adopted range. Zero is the adopted stop.
+    Negative is past the hard stop and must not be drilled.
+    """
+    rec = nearest_stop(hole_deg, records)
+    hard_min = min(r["phi"] for r in records)
+    hard_max = max(r["phi"] for r in records)
+    stop = stop_angle_from_hole(hole_deg, rec)
+    return {
+        "hole_deg": hole_deg,
+        "stop_deg": stop,
+        "stop_name": rec["name"],
+        "shim": rec["shim"],
+        "margin_min": stop - hard_min,
+        "margin_max": hard_max - stop,
+        "hard_min": hard_min,
+        "hard_max": hard_max,
+    }
+
+
+def _too_close(a: float, b: float, r: float = INDEX_R, gap: float = 6.5) -> bool:
+    # 10° pitch at r = 40 is a 6.98 mm chord (ligament 1.98 mm).
+    d = abs(norm_deg(a - b))
+    chord = 2.0 * r * math.sin(math.radians(abs(d)) / 2.0)
+    return chord < gap
+
+
+def index_holes(records: list[dict]) -> list[float]:
+    """Adopted pin holes, plus inward 10° holes whose stop stays inside the limits.
+
+    An outward hole (elbow −110° / 110°, knee −100° / 80°) is not drilled:
+    with the shim fitted it puts the stop past hard_min / hard_max.
+    """
+    hard_min = min(r["phi"] for r in records)
+    hard_max = max(r["phi"] for r in records)
+    candidates: list[float] = []
     for rec in records:
-        angs = [rec["pin_deg"]]
-        lo = min(angs) - 20.0
-        hi = max(angs) + 20.0
-        # Walk in absolute degrees without wrapping through the cut.
+        candidates.append(rec["pin_deg"])
+        lo = rec["pin_deg"] - 20.0
+        hi = rec["pin_deg"] + 20.0
         a = math.ceil(lo / INDEX_PITCH_DEG) * INDEX_PITCH_DEG
         while a <= hi + 1e-9:
-            holes.append(norm_deg(a))
+            candidates.append(a)
             a += INDEX_PITCH_DEG
-        holes.append(norm_deg(rec["pin_deg"]))
     kept: list[float] = []
-    # Exact pin angles win over the nearby grid hole.
-    pins = [norm_deg(r["pin_deg"]) for r in records]
-    for h in pins + holes:
-        if any(too_close(h, k) for k in kept):
+    # Adopted pins first so a grid hole that would break the ligament loses.
+    ordered = [r["pin_deg"] for r in records] + candidates
+    for raw in ordered:
+        h = norm_deg(raw)
+        if any(_too_close(h, k) for k in kept):
+            continue
+        margins = hole_margins(h, records)
+        if margins["margin_min"] < -1e-6 or margins["margin_max"] < -1e-6:
+            continue
+        if margins["stop_deg"] < hard_min - 1e-6 or margins["stop_deg"] > hard_max + 1e-6:
             continue
         kept.append(h)
     return kept
 
 
+def _bolt_angles_for_hole(hole_deg: float, rec: dict) -> list[float]:
+    shift = hole_deg - rec["pin_deg"]
+    return [a + shift for a in rec["bolt_deg"]]
+
+
 def slot_spans(records: list[dict]) -> list[tuple[float, float]]:
-    """Arc slot wide enough for the two clamp bolts plus one 10° index step."""
+    """Arc slot covering the clamp bolts at every drilled hole, and no further outboard.
+
+    Outboard of the adopted pin there is no extra slot: a block cannot be
+    clamped past the hard stop even if someone wanted to drill the hole later.
+    Pad is the M4 shank radius at r = 47.5, about 3°.
+    """
+    pad = math.degrees(2.6 / SLOT_R_OUT)
+    holes = index_holes(records)
     spans = []
     for rec in records:
-        anchor = rec["pin_deg"]
-        rel = [norm_deg(a - anchor) for a in rec["bolt_deg"]]
-        spans.append((anchor + min(rel) - 14.0, anchor + max(rel) + 14.0))
+        angs = list(rec["bolt_deg"])
+        for h in holes:
+            if nearest_stop(h, records)["name"] != rec["name"]:
+                continue
+            angs.extend(_bolt_angles_for_hole(h, rec))
+        adopted_lo = min(rec["bolt_deg"])
+        adopted_hi = max(rec["bolt_deg"])
+        lo = min(angs) - pad
+        hi = max(angs) + pad
+        if rec["side"] < 0:
+            # Extension: more-negative angle is outboard (hyperextension).
+            lo = max(lo, adopted_lo - pad)
+        else:
+            hi = min(hi, adopted_hi + pad)
+        spans.append((lo, hi))
     return spans
 
 
 def lobe_spans(records: list[dict]) -> list[tuple[float, float]]:
-    """Sector a little outside each slot, out to R = 53."""
+    """Sector covering the block at every drilled hole, out to R = 53.
+
+    Does not run outboard of the adopted block.
+    """
+    holes = index_holes(records)
     spans = []
     for rec in records:
-        anchor = rec["pin_deg"]
-        rel = [norm_deg(a - anchor) for a in rec["bolt_deg"]]
-        # Also cover the block corners angularly, with 12° of edge past the holes.
-        rel += [norm_deg(ang_of(c) - anchor) for c in rec["corners"]]
-        spans.append((anchor + min(rel) - 14.0, anchor + max(rel) + 14.0))
+        angs = [ang_of(c) for c in rec["corners"]]
+        angs.extend(rec["bolt_deg"])
+        for h in holes:
+            if nearest_stop(h, records)["name"] != rec["name"]:
+                continue
+            shift = h - rec["pin_deg"]
+            angs.extend(ang_of(c) + shift for c in rec["corners"])
+            angs.extend(a + shift for a in rec["bolt_deg"])
+        adopted_lo = min(ang_of(c) for c in rec["corners"])
+        adopted_hi = max(ang_of(c) for c in rec["corners"])
+        lo = min(angs) - 8.0
+        hi = max(angs) + 8.0
+        if rec["side"] < 0:
+            lo = max(lo, adopted_lo - 8.0)
+        else:
+            hi = min(hi, adopted_hi + 8.0)
+        spans.append((lo, hi))
     return spans
+
+
+def _deg(value: float) -> str:
+    if abs(value) < 1e-6:
+        value = 0.0
+    return f"{value:6.2f}"
 
 
 def report() -> str:
@@ -233,6 +320,12 @@ def report() -> str:
             )
         holes = index_holes(stop_records(kit))
         lines.append(f"  index holes ({len(holes)}): " + ", ".join(f"{h:.2f}" for h in holes))
+        for h in holes:
+            m = hole_margins(h, stop_records(kit))
+            lines.append(
+                f"    hole {m['hole_deg']:8.2f}° -> {m['stop_name'][:3]} stop {m['stop_deg']:7.2f}°"
+                f"  margin min {_deg(m['margin_min'])}°  max {_deg(m['margin_max'])}°"
+            )
         lines.append(f"  slots: {[(round(a, 1), round(b, 1)) for a, b in slot_spans(stop_records(kit))]}")
         lines.append(f"  lobes: {[(round(a, 1), round(b, 1)) for a, b in lobe_spans(stop_records(kit))]}")
     return "\n".join(lines)
@@ -246,6 +339,17 @@ def _assert_layout():
                 assert SLOT_R_IN - 0.05 <= r <= SLOT_R_OUT + 0.05, (kit, rec["name"], r)
             assert rec["backed_mm"] > 14.0, (kit, rec["name"], rec["backed_mm"])
             assert face_plane_residual(rec["phi"], rec["side"], rec["shim"]) < 1e-9
+        holes = index_holes(stop_records(kit))
+        for h in holes:
+            m = hole_margins(h, stop_records(kit))
+            assert m["margin_min"] >= -1e-6 and m["margin_max"] >= -1e-6, (kit, m)
+        # The outboard grid holes QA flagged must not be drilled.
+        forbidden = {
+            "elbow": (-110.0, 110.0),
+            "knee": (-100.0, 80.0),
+        }[kit]
+        for bad in forbidden:
+            assert all(abs(norm_deg(h - bad)) > 1.0 for h in holes), (kit, bad, holes)
             # Lobe radius still covers the pin-hole edge rule at r = 40.
             assert LOBE_R - (INDEX_R + 2.5) >= 10.0 - 1e-6
     # Proximal lever keep-out, world 160°–200°, must not contain a pin.

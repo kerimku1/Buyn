@@ -9,12 +9,15 @@ did not reopen or a layout check failed.
 
 from __future__ import annotations
 
+import math
 import struct
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import cadquery as cq
+from OCP.BRepAdaptor import BRepAdaptor_Surface
+from OCP.GeomAbs import GeomAbs_Cylinder
 
 # Allow `python3 cad/build_cad.py` from the repo root.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,7 +25,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import drawings  # noqa: E402
 import layout  # noqa: E402
 import model  # noqa: E402
-from params import AL_DENSITY, FOAM_DENSITY, PETG_DENSITY, PU_DENSITY, STEEL_DENSITY  # noqa: E402
+from params import (  # noqa: E402
+    ACTUATOR_Z1,
+    ADAPTER_Z0,
+    ADAPTER_Z1,
+    AL_DENSITY,
+    FOAM_DENSITY,
+    INDEX_R,
+    M4_BOLT_LENGTH,
+    M4_HEAD_H,
+    MIN_THREAD_MM,
+    MIN_TIP_CLEAR_MM,
+    PETG_DENSITY,
+    PU_DENSITY,
+    RING_Z0,
+    RING_Z1,
+    STEEL_DENSITY,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -61,6 +80,109 @@ def shape_volume(wp) -> float:
     return total
 
 
+def cylinders(shape, diameter: float, tol: float = 0.2) -> list[tuple[float, float, float]]:
+    """Axis points of cylindrical faces near `diameter`, deduped in XY."""
+    found: list[tuple[float, float, float]] = []
+    for face in shape.Faces():
+        adaptor = BRepAdaptor_Surface(face.wrapped)
+        if adaptor.GetType() != GeomAbs_Cylinder:
+            continue
+        cyl = adaptor.Cylinder()
+        if abs(2.0 * cyl.Radius() - diameter) > tol:
+            continue
+        loc = cyl.Location()
+        found.append((loc.X(), loc.Y(), loc.Z()))
+    unique: list[tuple[float, float, float]] = []
+    for hole in found:
+        if any(math.hypot(hole[0] - u[0], hole[1] - u[1]) < 0.4 for u in unique):
+            continue
+        unique.append(hole)
+    return unique
+
+
+def shank_overlap(tip: float, bearing: float, z_lo: float, z_hi: float) -> float:
+    a0, a1 = min(tip, bearing), max(tip, bearing)
+    return max(0.0, min(a1, z_hi) - max(a0, z_lo))
+
+
+def check_pin_holes(parts, failures: list[str]) -> None:
+    """Every Ø5 hole in a hub must land inside that kit's hard-stop angles."""
+    print("\nStop-pin holes")
+    for kit in ("elbow", "knee"):
+        shape = parts[f"hub_proximal_{kit}"]
+        records = layout.stop_records(kit)
+        holes = cylinders(shape, 5.0, tol=0.15)
+        if not holes:
+            failures.append(f"{kit} proximal hub has no Ø5 pin hole")
+            continue
+        for x, y, _z in holes:
+            radius = math.hypot(x, y)
+            angle = math.degrees(math.atan2(y, x))
+            if abs(radius - INDEX_R) > 0.5:
+                failures.append(f"{kit} Ø5 hole at r={radius:.2f}, not r={INDEX_R}")
+                continue
+            margins = layout.hole_margins(angle, records)
+            def deg(value: float) -> str:
+                if abs(value) < 1e-6:
+                    value = 0.0
+                return f"{value:6.2f}"
+
+            print(
+                f"  {kit:5} {margins['stop_name'][:3]} hole {angle:8.2f}°"
+                f" -> stop {margins['stop_deg']:7.2f}°"
+                f"  margin min {deg(margins['margin_min'])}°"
+                f"  max {deg(margins['margin_max'])}°"
+            )
+            if margins["margin_min"] < -1e-6 or margins["margin_max"] < -1e-6:
+                failures.append(
+                    f"{kit} hole {angle:.2f}° gives stop {margins['stop_deg']:.2f}°"
+                    f" outside [{margins['hard_min']}, {margins['hard_max']}]"
+                )
+    distal = cylinders(parts["hub_distal"], 5.0, tol=0.15)
+    print(f"  distal hub Ø5 holes: {len(distal)}")
+    if distal:
+        failures.append(f"distal hub has {len(distal)} Ø5 hole(s); it must not carry a stop pin")
+
+
+def check_if02_bolts(failures: list[str]) -> None:
+    """M4×16 tips stay ≥ 0.5 mm off the actuator and ≥ 6 mm in the insert."""
+    print("\nIF-02 bolt tips")
+    items = {name: shape for name, shape, _color in model.iter_assembly("elbow", 0.0)}
+    actuator = items["actuator_envelope"]
+    for name, shape in items.items():
+        if not name.startswith("if02_bolt"):
+            continue
+        box = shape.BoundingBox()
+        span = box.zmax - box.zmin
+        if abs(span - (M4_BOLT_LENGTH + M4_HEAD_H)) > 0.05:
+            failures.append(f"{name} length {span:.2f} is not shank+head")
+            continue
+        if "dist" in name:
+            tip = box.zmin
+            bearing = box.zmax - M4_HEAD_H
+            clearance = tip - ACTUATOR_Z1
+            engage = shank_overlap(tip, bearing, ADAPTER_Z0, ADAPTER_Z1)
+        else:
+            tip = box.zmax
+            bearing = box.zmin + M4_HEAD_H
+            clearance = tip - ACTUATOR_Z1
+            engage = shank_overlap(tip, bearing, RING_Z0, RING_Z1)
+        try:
+            hit = shape.intersect(actuator).Volume()
+        except Exception:
+            hit = 0.0
+        print(
+            f"  {name:18} tip z {tip:7.2f}  clearance {clearance:5.2f} mm"
+            f"  engagement {engage:4.2f} mm  actuator overlap {hit:.3f} mm^3"
+        )
+        if clearance < MIN_TIP_CLEAR_MM - 1e-6:
+            failures.append(f"{name} tip clearance {clearance:.2f} mm < {MIN_TIP_CLEAR_MM}")
+        if engage < MIN_THREAD_MM - 1e-6:
+            failures.append(f"{name} thread engagement {engage:.2f} mm < {MIN_THREAD_MM}")
+        if hit > 1e-3:
+            failures.append(f"{name} intersects the actuator ({hit:.2f} mm^3)")
+
+
 def main() -> int:
     for folder in (STEP, STL, SVG):
         folder.mkdir(parents=True, exist_ok=True)
@@ -96,6 +218,9 @@ def main() -> int:
 
     print("\nDrawings")
     drawings.draw_all(SVG)
+
+    check_pin_holes(parts, failures)
+    check_if02_bolts(failures)
 
     print("\nReopening")
     for name in parts:

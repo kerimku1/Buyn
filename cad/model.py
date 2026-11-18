@@ -17,6 +17,7 @@ from layout import (
     bumper_span,
     index_holes,
     lobe_spans,
+    pin_station,
     pin_xy,
     slot_spans,
     stop_records,
@@ -98,6 +99,9 @@ from params import (
     SHIM_5DEG,
     SHIM_L,
     SHIM_W,
+    SPACER_OD,
+    SPACER_T,
+    TIP_POCKET_D,
     SLOT_R_IN,
     SLOT_R_OUT,
     STATOR_BOLT_D,
@@ -291,6 +295,24 @@ def module_ring() -> cq.Shape:
     return shape.clean()
 
 
+def output_spacer() -> cq.Shape:
+    """4 mm disc between the actuator output face and the adapter.
+
+    The M4×16 tips end in Ø8 pockets in this part. They do not enter the motor.
+    Flange-bolt holes match the placeholder output pattern so the spacer is
+    clamped by the same screws as the adapter. Built at z = 0…SPACER_T.
+    """
+    shape = _cyl(SPACER_OD / 2.0, 0.0, SPACER_T)
+    shape = _cut(shape, _cyl(CENTER_BORE_D / 2.0, -1.0, SPACER_T + 1.0))
+    for x, y in IF02_BOLTS:
+        shape = _cut(shape, _cyl(TIP_POCKET_D / 2.0, -0.5, SPACER_T + 0.5, x, y))
+    for k in range(OUTPUT_BOLT_N):
+        ang = OUTPUT_BOLT_PHASE_DEG + k * (360.0 / OUTPUT_BOLT_N)
+        x, y = polar(OUTPUT_BOLT_R, ang)
+        shape = _cut(shape, _cyl(OUTPUT_BOLT_D / 2.0, -0.5, SPACER_T + 0.5, x, y))
+    return shape.clean()
+
+
 def output_adapter() -> cq.Shape:
     """Rotating IF-02 disc. Local +X is the distal lever at 0° flexion.
     Built with its inner face at z = 0; the assembly lifts it to ADAPTER_Z0.
@@ -415,10 +437,26 @@ def hub_proximal(kit: str) -> cq.Shape:
     return shape.clean()
 
 
-def stop_block() -> cq.Shape:
+def _block_frame(phi: float, side: int, shim: float) -> Matrix:
+    pin, _, _, u, n_out = pin_xy(phi, side, shim)
+    return Matrix(
+        [
+            [u[0], -n_out[0], 0.0, pin[0]],
+            [u[1], -n_out[1], 0.0, pin[1]],
+            [0.0, 0.0, 1.0, PROX_Z0],
+            [0.0, 0.0, 0.0, 1.0],
+        ]
+    )
+
+
+def stop_block(keyed: bool = False) -> cq.Shape:
     """30 × 21 × 12 block. Pin at the local origin, contact face at local y = +6.
 
     Axial thickness runs from z = 0 (base, against the hub) to z = −12.
+    A keyed block (every stop that uses the 3.50 mm shim) has an 8 mm slot
+    instead of a Ø5 hole, and clearance holes instead of M4 threads. The shim
+    carries both the close-fit pin hole and the threads, so the block cannot
+    be located or clamped without it.
     """
     x0 = -PIN_FROM_INNER
     y0 = PIN_FROM_FACE - 30.0
@@ -429,27 +467,27 @@ def stop_block() -> cq.Shape:
         .translate((0, 0, -BLOCK_AXIAL))
         .val()
     )
-    # The box above starts at z = 0 and goes +Z if extrude is positive; the
-    # translate shifts it to −12…0. center()+box(centered False) starts at
-    # (x0, y0). Confirm by the bbox in the build check.
-    block = _cut(block, _cyl(STOP_PIN_D / 2.0, -PIN_IN_BLOCK, 0.5))
-    for x, y in BOLT_LOCAL:
-        block = _cut(block, _cyl(2.1, -11.0, 0.5, x, y))  # M4 tap drill, 11 mm deep
+    if keyed:
+        slot = (
+            Workplane("XY")
+            .center(-4.0, -3.2)
+            .box(8.0, PIN_FROM_FACE + 3.6, BLOCK_AXIAL + 1.0, centered=(False, False, False))
+            .translate((0, 0, -BLOCK_AXIAL - 0.2))
+            .val()
+        )
+        block = _cut(block, slot)
+        for x, y in BOLT_LOCAL:
+            block = _cut(block, _cyl(4.1, -11.0, 0.5, x, y))
+    else:
+        block = _cut(block, _cyl(STOP_PIN_D / 2.0, -PIN_IN_BLOCK, 0.5))
+        for x, y in BOLT_LOCAL:
+            block = _cut(block, _cyl(2.1, -11.0, 0.5, x, y))
     return block.clean()
 
 
 def _place_block(phi: float, side: int, shim: float) -> cq.Shape:
-    pin, _, _, u, n_out = pin_xy(phi, side, shim)
-    block = stop_block()
-    m = Matrix(
-        [
-            [u[0], -n_out[0], 0.0, pin[0]],
-            [u[1], -n_out[1], 0.0, pin[1]],
-            [0.0, 0.0, 1.0, PROX_Z0],
-            [0.0, 0.0, 0.0, 1.0],
-        ]
-    )
-    return block.transformGeometry(m)
+    block = stop_block(keyed=shim > 0)
+    return block.transformGeometry(_block_frame(phi, side, shim))
 
 
 def _rect_on_face(s0: float, s1: float, n0: float, n1: float, u, n_out, z0: float, z1: float) -> cq.Shape:
@@ -480,15 +518,6 @@ def _bumper_world(phi: float, side: int, shim: float) -> cq.Shape:
     )
 
 
-def _shim_world(phi: float, side: int, shim: float) -> cq.Shape:
-    _, _, _, u, n_out = pin_xy(phi, side, shim)
-    s0, s1, _, _ = bumper_span(shim)
-    s0 += 2.0
-    s1 += 2.0
-    n0 = TAB_HALF_OFFSET + BUMPER_T
-    return _rect_on_face(s0, s1, n0, n0 + shim, u, n_out, _BUMPER_Z0, _BUMPER_Z1)
-
-
 def bumper() -> cq.Shape:
     return (
         Workplane("XY")
@@ -498,11 +527,40 @@ def bumper() -> cq.Shape:
 
 
 def stop_shim() -> cq.Shape:
-    return (
+    """3.50 mm contact pad plus the key the stop pin and the clamp bolts need.
+
+    Built in the block's local frame (pin at the origin, contact face at y = +6).
+    Without this part the keyed block has no Ø5 bore and no M4 threads.
+    """
+    s_pin, _ = pin_station(SHIM_5DEG)
+    b0, b1, _, _ = bumper_span(SHIM_5DEG)
+    b0 += 2.0
+    b1 += 2.0
+    pad = (
         Workplane("XY")
-        .box(SHIM_L, SHIM_5DEG, SHIM_W, centered=(True, True, False))
+        .center(b0 - s_pin, PIN_FROM_FACE)
+        .box(b1 - b0, SHIM_5DEG, SHIM_W, centered=(False, False, False))
+        .translate((0, 0, -SHIM_W))
         .val()
     )
+    # Key fills the block slot and is the only close-fit bore for the Ø5 pin.
+    key = (
+        Workplane("XY")
+        .center(-3.9, -2.8)
+        .box(7.8, PIN_FROM_FACE + 2.8, 9.0, centered=(False, False, False))
+        .translate((0, 0, -9.0))
+        .val()
+    )
+    key = _cut(key, _cyl(STOP_PIN_D / 2.0, -9.4, 0.3))
+    bosses = []
+    for x, y in BOLT_LOCAL:
+        boss = _cut(_cyl(3.6, -7.0, -0.05, x, y), _cyl(1.65, -7.4, 0.3, x, y))
+        bosses.append(boss)
+    return _fuse([pad, key, *bosses])
+
+
+def _place_shim(phi: float, side: int, shim: float) -> cq.Shape:
+    return stop_shim().transformGeometry(_block_frame(phi, side, shim))
 
 
 def stop_pin() -> cq.Shape:
@@ -673,18 +731,21 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
     for i, ang in enumerate(COLUMN_ANGLES):
         out.append((f"column_{i}", _column_placed(ang), AL_D))
     out.append(("module_ring", module_ring(), AL))
+    out.append(("output_spacer", _rotate_z(output_spacer(), flexion), AL))
     adapter = _translate(output_adapter(), 0, 0, ADAPTER_Z0)
     out.append(("output_adapter", _rotate_z(adapter, flexion), AL))
     distal = _translate(hub_distal(), 0, 0, DISTAL_Z0)
     out.append(("hub_distal", _rotate_z(distal, flexion), AL))
     out.append((f"hub_proximal_{kit}", hub_proximal(kit), AL))
 
-    # Levers. Distal bar occupies z = −LEVER_T…0 in its local build, and the
-    # hub inner face is DISTAL_Z0, so translate by DISTAL_Z0.
-    # Distal bar sits on the inner face of the lug (world z −6.35…0), outside
-    # the actuator radius. It is already built at that z.
-    dlev = lever(
-        cfg["distal_length"], "dist", cfg["dist_cuff_stations"], cfg["dist_slider"], DISTAL_LEVER_R0
+    # Distal bar is built at z = −LEVER_T…0. The lug's inner face is at
+    # DISTAL_Z0, so the bar is translated up to meet it, still outside the
+    # actuator radius.
+    dlev = _translate(
+        lever(cfg["distal_length"], "dist", cfg["dist_cuff_stations"], cfg["dist_slider"], DISTAL_LEVER_R0),
+        0,
+        0,
+        DISTAL_Z0,
     )
     out.append((f"lever_{kit}_distal", _rotate_z(dlev, flexion), AL_D))
     # Proximal bar: sit it on the OUTER face (z = PROX_Z1 … PROX_Z1+t)
@@ -699,18 +760,14 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
         out.append((f"stop_block_{tag}", _place_block(rec["phi"], rec["side"], rec["shim"]), AL))
         out.append((f"bumper_{tag}", _bumper_world(rec["phi"], rec["side"], rec["shim"]), PU))
         if rec["shim"] > 0:
-            out.append((f"shim_{tag}", _shim_world(rec["phi"], rec["side"], rec["shim"]), SHIM_C))
+            out.append((f"shim_{tag}", _place_shim(rec["phi"], rec["side"], rec["shim"]), SHIM_C))
         px, py = rec["pin"]
         pin = _translate(stop_pin(), px, py, PROX_Z1 - STOP_PIN_L)
         out.append((f"stop_pin_{tag}", pin, STEEL))
         for j, (bx, by) in enumerate(bolt_world(rec["phi"], rec["side"], rec["shim"])):
-            # Head on the outer face, shank going −Z into the block.
-            bolt = m4_bolt()
-            # Canonical bolt has shank 0…L and head at +L. We want the head
-            # bearing face at PROX_Z1, shank toward −Z. Rotate 180° about X
-            # then translate.
-            bolt = bolt.rotate((0, 0, 0), (1, 0, 0), 180)
-            bolt = _translate(bolt, bx, by, PROX_Z1)
+            # Canonical bolt: tip at z = 0, head bearing face at z = L, head
+            # toward +Z. Bearing face on the hub outer face, shank toward −Z.
+            bolt = _translate(m4_bolt(), bx, by, PROX_Z1 - M4_BOLT_LENGTH)
             out.append((f"stop_bolt_{tag}_{j}", bolt, STEEL))
 
     # IF-02 dowels and bolts, proximal (fixed, pattern rot180) and distal (spun).
@@ -723,42 +780,20 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
         out.append((f"dowel_dist_{n}", _rotate_z(dd, flexion), STEEL))
     for (x, y), n in zip(IF02_BOLTS, range(4)):
         wx, wy = _rot180(x, y)
-        # Head on the proximal hub inner face, shank +Z.
-        bolt = _translate(m4_bolt(), wx, wy, PROX_Z0 - M4_BOLT_LENGTH)
-        # Canonical shank is +Z from the origin of the bolt; bearing face of
-        # the head is at z = length. Shift so the head face is at PROX_Z0
-        # and the shank points +Z: place origin at PROX_Z0 − length.
-        out.append((f"if02_bolt_prox_{n}", bolt, STEEL))
-        db = _translate(m4_bolt(), x, y, DISTAL_Z0 - M4_BOLT_LENGTH)
-        # Distal head on the inner face of the distal hub (z = DISTAL_Z0),
-        # shank +Z into the adapter. Origin at DISTAL_Z0 − length puts the
-        # head face at DISTAL_Z0. That puts the head on the adapter side,
-        # which is wrong — the head must be on the hub's outer? Spec:
-        # threads on the adapter, head on the kit plate. Kit plate outer
-        # face is DISTAL_Z1. Head face at DISTAL_Z1, shank toward −Z
-        # (into the adapter which is at lower Z). 
-        db = m4_bolt().rotate((0, 0, 0), (1, 0, 0), 180)
-        db = _translate(db, x, y, DISTAL_Z1)
-        out.append((f"if02_bolt_dist_{n}", _rotate_z(db, flexion), STEEL))
-
-    # Redo proximal IF-02 bolts so the head is on the hub inner face and the
-    # shank runs +Z. Canonical: shank 0..L, head face at z=L (head extends
-    # to L+head_h). We want head face at PROX_Z0 and shank toward +Z, so the
-    # bolt origin is at PROX_Z0 − L. Head then occupies PROX_Z0…PROX_Z0+head
-    # which is the WRONG side (into the ring). 
-    # Want head on the −Z side of PROX_Z0. So rotate 180°: after rotation
-    # about X, +Z becomes −Z. Place the rotated bolt's origin at PROX_Z0.
-    # I'll replace the proximal bolts below by rebuilding that slice.
-    out = [item for item in out if not item[0].startswith("if02_bolt_prox_")]
-    for (x, y), n in zip(IF02_BOLTS, range(4)):
-        wx, wy = _rot180(x, y)
+        # Proximal: head on the hub inner face (−Z side), shank toward +Z
+        # into the ring. After a 180° flip the head bearing is at z = −L;
+        # translating by PROX_Z0 + L puts that face on the hub.
         bolt = m4_bolt().rotate((0, 0, 0), (1, 0, 0), 180)
-        bolt = _translate(bolt, wx, wy, PROX_Z0)
+        bolt = _translate(bolt, wx, wy, PROX_Z0 + M4_BOLT_LENGTH)
         out.append((f"if02_bolt_prox_{n}", bolt, STEEL))
+        # Distal: head on the hub outer face, shank toward −Z through the
+        # adapter and into the spacer pocket. Tip at DISTAL_Z1 − 16.
+        db = _translate(m4_bolt(), x, y, DISTAL_Z1 - M4_BOLT_LENGTH)
+        out.append((f"if02_bolt_dist_{n}", _rotate_z(db, flexion), STEEL))
 
     # Cuffs. Distal station is the middle of the slider (or the only station).
     dist_station = cfg["dist_cuff_stations"][len(cfg["dist_cuff_stations"]) // 2]
-    z_dist = -LEVER_T / 2.0
+    z_dist = DISTAL_Z0 - LEVER_T / 2.0
     z_prox = PROX_Z1 + LEVER_T / 2.0
     for end, size, radius, station, ang, zmid in (
         ("proximal", cfg["prox_cuff_size"], cfg["limb_prox_r"], cfg["prox_cuff_r"], PROX_LEVER_ANGLE, z_prox),
@@ -786,11 +821,13 @@ def canonical_parts() -> dict[str, cq.Shape]:
         "module_plate": module_plate(),
         "module_column": module_column(),
         "module_ring": module_ring(),
+        "output_spacer": output_spacer(),
         "output_adapter": output_adapter(),
         "hub_distal": hub_distal(),
         "hub_proximal_elbow": hub_proximal("elbow"),
         "hub_proximal_knee": hub_proximal("knee"),
-        "stop_block": stop_block(),
+        "stop_block": stop_block(False),
+        "stop_block_shimmed": stop_block(True),
         "stop_shim": stop_shim(),
         "bumper": bumper(),
         "stop_pin": stop_pin(),

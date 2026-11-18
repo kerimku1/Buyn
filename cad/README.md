@@ -55,16 +55,16 @@ REQ or IF tables was changed to make the model close.
 | A3 | Output flange bolts | 6× M3 clearance on Ø44, phase 15°, on the adapter only | Not in the docs. Placeholder. Not cut into the fixed envelope, because the flange rotates. |
 | A4 | Cable bundle | Ø8 mm at 245° on the actuator wall | IF-01 is "≥ 15 mm clearance" and does not give a bundle size or a clocking. |
 | A5 | IF-01 notch | 38 mm wide (Ø8 + 15 mm each side), from the actuator OD to the plate edge | Makes the 15 mm side clearance explicit on the module plate. |
-| A6 | Module plate | 130 × 130 × 6.35 mm, plus three ears | The mass budget used 110 × 110 before columns existed. 130 mm covers the column footprints. |
+| A6 | Module plate | 120 × 120 × 6.35 mm, plus three ears | The mass budget used 110 × 110 before columns existed. 120 mm plus ears covers the column footprints. |
 | A7 | Columns | 3× 8 mm radial × 12 mm tangential, centred at r = 58, angles 215° / 290° / 325°, 2× M4 at 8 mm spacing | Brings a fixed IF-02 ring onto the output side so the stop tab and the stop block share a plane. The calc's pin is 16 mm and cannot bridge the 55 mm actuator. |
-| A8 | Stack | Output face at z = 0. Adapter 0–6.35. Distal hub plate 6.35–12.70. Proximal hub 18.525–24.875. Ring on the proximal outer face. | Puts the bumper centroid 8.75 mm off the block base (the calc's h = 9 mm was "CAD unknown"). The 0.25 mm difference is the lug clearance in A10. |
-| A9 | IF-02 bolt | M4×16 socket head, no washer, 2.5 N·m | §5.3a shows M4×12 does not give 6 mm of steel-insert engagement. The shank protrudes about 3 mm past the 6.35 mm insert plate. |
+| A8 | Stack | Actuator face at z = 0, then a 4 mm output spacer, adapter 4–10.35, distal hub plate 10.35–16.70. Proximal hub follows so the bumper centroid stays 8.75 mm off the block base. | The calc's h = 9 mm was "CAD unknown". The 0.25 mm difference from 9 mm is the lug clearance in A10. |
+| A9 | IF-02 bolt | M4×16 socket head, no washer, 2.5 N·m, plus a 4 mm spacer we machine between the output adapter and the actuator face. Ø8 pockets in the spacer take the tips. | 6 mm of insert engagement and 0.5 mm of tip clearance do not both fit in a 6.35 mm plate. M4×12 engages only 5.65 mm. With M4×16 the tip ends at z = 0.70, 0.70 mm clear of the actuator, and 6.35 mm of thread stays in the insert. The actuator is not machined for this. |
 | A10 | Distal lever | Bar from r = 50 to the tip, on a lug on the hub's inner face (world z −6.35 to 0), outside the Ø92 body | The lug is not in the tab plane, so it can pass under the bumpers. M5 couple at r = 60 and r = 100 (pitch 40 mm) so both holes clear the IF-02 dowel at (20, 0) and the actuator. |
 | A11 | Proximal lever | Bar from r = 42, on the outer face of the proximal hub, same M5 stations | Same couple. The ring is only Ø80, so the bolts at r = 60 sit outside it. |
 | A12 | Dowel length | Ø4 × 12, as the mechanical BOM | Two 6.35 mm plates are 12.7 mm, so each end is 0.35 mm below the face. Press Ø4.00 in the module side, slip Ø4.02 in the kit plate. |
 | A13 | Insert drill | Ø4.2 for the steel M4 insert | The docs call for a steel insert and do not give the tap drill. |
 | A14 | Tab clocking | Centreline 60° clockwise from the distal lever | Keeps both stop sectors off the proximal lever (world 180°) and off the column bay. One distal hub then fits both kits. |
-| A15 | Pin in the block | 6 mm behind the contact face, 8 mm from the inner radial edge | The pin has to stay on the r = 40 index circle while the 16 mm tab face (8 mm off the centreline) and the 4 mm bumper share a plane. It is not the geometric centre of the 30 mm depth. |
+| A15 | Pin in the block | 6 mm behind the contact face, 8 mm from the inner radial edge. On a shimmed stop the Ø5 bore and the M4 threads are in the shim, and the block has an 8 mm slot and clearance holes | The pin has to stay on the r = 40 index circle. The shim is the locating part: without it the pin does not seat and the clamp bolts have nothing to thread into. Knee extension has no shim and uses the plain block. |
 | A16 | Block bolts | Depth stations 7.5 mm and 22.5 mm from the rear edge (§5.6). Radial stations differ (local x = +7.5 and −4.2) | Both then fall in the specified arc slot, r = 45.25–49.75. A single radial station cannot put both bolts on that circle. |
 | A17 | Adopted pin angles | Elbow −97.51° and +97.51°. Knee −86.74° and +67.51°. Plus the 10° grid beside them | Contact angle is the hard-stop angle. The 10° holes are the adjustment grid. A grid hole that would leave less than the 1.98 mm ligament next to the adopted pin is omitted. |
 | A18 | Shims | 3.50 mm (40·tan 5°) on both elbow stops and on the knee flexion stop. No shim on knee extension | Elbow −5°/125° and knee 95° are the 5° offsets. Knee 0° is on a 10° station. The 2.10 mm elbow −3° option is not adopted and is not modeled. |
@@ -78,6 +78,21 @@ REQ or IF tables was changed to make the model close.
 | A26 | Engraving | Arrow and datum tick, 0.4 mm deep. The characters "0°" are on the drawing | A text font is not assumed in the solid. |
 | A27 | Fastener heads | M4 head Ø7 × 4, hex 3 mm. M5 head Ø8.5 × 5, hex 4 mm | Standard socket heads. Socket shown as a counterbore. |
 | A28 | Materials density | 6061 2.70, steel 7.85, PETG 1.27, PU 1.20, foam 0.10 g/cm³ | Foam density is an assumption. Actuator mass is the placeholder in A1, not the cylinder volume. |
+
+## Re-cut when the seller STEP arrives
+
+Nothing below is cut into the actuator. When the GIM8108-8 / GDS68 STEP replaces the envelope, re-cut the parts that were drawn against the placeholder and re-run the checks.
+
+| Placeholder | Parameters | Parts to re-cut | Drawings | Checks to re-run |
+|---|---|---|---|---|
+| A1 envelope, Ø92 × 55 mm and the length the stack is built on | `ACTUATOR_OD`, `ACTUATOR_LENGTH` | `actuator_envelope`. If the real length or OD changes the output-face stack: `output_spacer`, `output_adapter`, `module_column` (length), `module_plate` (notch vs real OD), `pinch_guard` | `actuator_envelope.svg`, and the plate, column, spacer and guard sheets if those parts move | `python3 cad/build_cad.py` (stop contact, bolt-tip clearance, lever-to-actuator clearance) |
+| A2 stator bolt pattern | `STATOR_BOLT_N`, `STATOR_BOLT_R`, `STATOR_BOLT_D`, `STATOR_BOLT_PHASE_DEG` | `actuator_envelope` (face marks), `module_plate` | `actuator_envelope.svg`, `module_plate.svg` | Bolt circles on the plate and the envelope still match; IF-01 notch still clears the pattern |
+| A3 output flange pattern | `OUTPUT_BOLT_N`, `OUTPUT_BOLT_R`, `OUTPUT_BOLT_D`, `OUTPUT_BOLT_PHASE_DEG` | `output_adapter`, `output_spacer` | `output_adapter.svg`, `output_spacer.svg` | Flange holes line up through adapter and spacer; IF-02 tip pockets still miss the flange screws; bolt-tip check |
+| A4 cable size and clocking | `CABLE_D`, `CABLE_ANGLE_DEG`, `CABLE_NOTCH_W` | `actuator_envelope` (nub), `module_plate` (notch) | `actuator_envelope.svg`, `module_plate.svg` | IF-01: 15 mm from the real connector to the plate, the columns and the stator bolts |
+| A7 / A8 column bay and stack, if the real body is not Ø92 × 55 | `COLUMN_ANGLES`, `COLUMN_R`, `SPACER_T`, the z positions derived from `ACTUATOR_LENGTH` | `module_column`, `module_ring` (ears), `output_spacer`, `pinch_guard` | column, ring, spacer, guard sheets | Full `build_cad.py`: stop contact, bolt tips ≥ 0.5 mm clear and ≥ 6 mm engaged, columns clear of the levers and the blocks |
+| A25 pinch guard, because its arc assumes the column angles and the 5.83 mm gap | guard radii and angles in `model.pinch_guard` | `pinch_guard` | `pinch_guard.svg` | Guard still clears the tab sweep and the columns |
+
+Do not machine the actuator to hide a bolt tip or a cable. Clearance stays on the spacer, the adapter, the module plate and the columns.
 
 ## Hard-stop check
 

@@ -37,6 +37,14 @@ DOWEL_LENGTH = 12.0
 # M4×16 gives the steel-insert engagement the stop-bolt check requires
 # (mech_calcs §5.3a). Used for IF-02 as well.
 M4_BOLT_LENGTH = 16.0
+# Insert engagement and tip clearance for IF-02 bolts (QA S3). The 6.35 mm
+# adapter alone cannot hold 6 mm of thread and still leave 0.5 mm before the
+# actuator face, so a spacer we machine takes the protruding tip.
+MIN_THREAD_MM = 6.0
+MIN_TIP_CLEAR_MM = 0.5
+SPACER_T = 4.0
+SPACER_OD = 80.0  # covers the IF-02 bolt circle (r ≈ 28.3) and the flange pattern
+TIP_POCKET_D = 8.0  # clearance for the M4 tip inside the spacer, not a thread
 M4_HEAD_D = 7.0
 M4_HEAD_H = 4.0
 M4_HEX = 3.0
@@ -169,8 +177,10 @@ RING_R = 40.0  # covers IF-02 heads (r ≈ 31.8) and stops short of the r = 47.5
 # --- axial stack, output face of the actuator at z = 0, +Z toward the distal limb ---
 # Distal hub sits on the output adapter. Proximal hub is outboard of it, with
 # the stop block bridging back onto the distal tab. See README (A-STACK).
-ADAPTER_Z0 = 0.0
-ADAPTER_Z1 = ADAPTER_Z0 + PLATE_T  # 6.35
+# Spacer occupies 0…SPACER_T against the actuator output face. The adapter
+# sits on the spacer, so an M4×16 tip ends inside the spacer, not in the motor.
+ADAPTER_Z0 = SPACER_T
+ADAPTER_Z1 = ADAPTER_Z0 + PLATE_T  # 10.35
 DISTAL_Z0 = ADAPTER_Z1  # 6.35
 DISTAL_Z1 = DISTAL_Z0 + PLATE_T  # 12.70
 # Bumper centroid at h = 9 mm from the block base lands on the distal-hub midplane.

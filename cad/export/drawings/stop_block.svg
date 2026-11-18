@@ -27,10 +27,13 @@
 <text x="40.00" y="160.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">HARD STOP BLOCK. 30 tangential × 21 radial × 12 axial.</text>
 <text x="40.00" y="164.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø5 pin hole, 9.65 deep from the base (2.35 mm remains). Pin is 6 mm</text>
 <text x="40.00" y="168.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">behind the contact face and 8 mm from the inner radial edge — not the centre.</text>
-<text x="40.00" y="172.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">2× M4 tap drill Ø4.2, 11 mm deep, 7.5 mm and 22.5 mm from the rear edge.</text>
-<text x="40.00" y="176.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Their radial stations differ so both sit in the r=47.5 slot (see README).</text>
-<text x="40.00" y="180.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Contact face is the front 21 × 12 face. Do not fillet that face. Other edges R2.</text>
-<text x="40.00" y="184.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">M4×16 socket head, head on the hub outer face. No washer modeled.</text>
+<text x="40.00" y="172.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Plain block (knee extension only): Ø5 pin hole, 9.65 mm deep, and 2× M4</text>
+<text x="40.00" y="176.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">tap drill Ø4.2, 11 mm deep, 7.5 and 22.5 mm from the rear edge.</text>
+<text x="40.00" y="180.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Shimmed block (elbow both stops, knee flexion): no Ø5 bore and no</text>
+<text x="40.00" y="184.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">M4 thread. An 8 mm slot opens through the contact face, and the</text>
+<text x="40.00" y="188.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">bolt holes are Ø8.2 clearance. The shim carries the Ø5 pin hole</text>
+<text x="40.00" y="192.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">and the M4 threads. The block cannot be located or clamped without it.</text>
+<text x="40.00" y="196.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Contact face stays flat. Other edges R2. M4×16, head on the hub outer face.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>

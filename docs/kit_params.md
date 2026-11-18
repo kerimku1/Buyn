@@ -61,7 +61,7 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Regen bound if the limb back-drives at the torque limit: 1.0 / 1.6 rad/s | 8.0 W / 12.8 W | 16.0 W / 25.6 W |
 
 Stop angle options (mech_calcs §5.1):
-- **Elbow option (not adopted):** medical prefers **−3°** at extension. Hard stops −3° / 125°, soft limits unchanged 5° / 115° → extension margin 8° (≥ 5° ✓). Stop block pinned in the 0° hole + 2.10 mm shim (40·tan 3°).
+- **Elbow option (not adopted, not in the week-2 CAD):** medical prefers **−3°** at extension. Hard stops −3° / 125°, soft limits unchanged 5° / 115° → extension margin 8° (≥ 5° ✓). The 2.10 mm shim (40·tan 3°) is not modeled; the week-2 hubs have no separate 0° pin hole for it (see `cad/README.md` A18).
 - **Superseded by D-008:** knee −2° and −5° extension stops, the knee −5° / 95° and −3° / 93° proposals, and the elbow −3° / 123° fallback with 2° / 118° soft limits.
 - Strap keep-out zones for cuff placement: medial elbow, lateral mid upper arm, fibular head.
 
@@ -72,10 +72,11 @@ Before the swap: device off, E-stop latched, nobody wearing it, kit-ID connector
 1. **Clean and dry:** wipe both faces of each IF-02 joint (module/adapter and kit hub plate), the dowels, bolts and inserts with isopropyl and a lint-free cloth. **No oil, grease, anti-seize or thread-locker** on faces, dowels or bolts (preload assumes dry, K = 0.2).
 2. **Inspect:** dowels and dowel bores free of galling and burrs, steel M4 inserts undamaged, faces flat and unmarked, old paint line removed.
 3. **Fit:** seat both Ø4 dowels first, then the 4× M4 bolts per joint (8 bolts for the two joints of the kit); finger-tight, then tighten in a cross pattern.
-4. **Torque:** every bolt to **2.5 Nm with a calibrated torque driver** (3 mm hex), one pass at 1.5 Nm then 2.5 Nm. Record the driver ID and calibration date.
-5. **Paint witness line:** after the final torque, draw a paint-pen line across the seam of **each IF-02 joint at two places (opposite sides)** (2 joints × 2 lines per kit).
-6. **Log:** kit ID (10 kΩ elbow / 22 kΩ knee), date, who, torque driver ID, all 8 bolts at 2.5 Nm ✓, faces clean and dry ✓, witness lines drawn ✓.
-7. **Check zero:** plug in the kit-ID connector, confirm the kit ID, confirm the 0° zero repeats within ±0.5° at the hard stop.
+4. **Stop shims:** elbow kit, both stops, and knee flexion stop: the 3.50 mm shim must be in the block before the pin or the clamp bolts. The pin passes through the hole in the shim, and the two M4 clamp bolts thread into the shim. If the pin will not enter, or the bolts spin without taking thread, the shim is missing: stop and refit. Do not torque a stop whose shim is out. The knee extension stop has no shim (the pin goes straight into the block).
+5. **Torque:** every bolt to **2.5 Nm with a calibrated torque driver** (3 mm hex), one pass at 1.5 Nm then 2.5 Nm. Record the driver ID and calibration date.
+6. **Paint witness line:** after the final torque, draw a paint-pen line across the seam of **each IF-02 joint at two places (opposite sides)** (2 joints × 2 lines per kit).
+7. **Log:** kit ID (10 kΩ elbow / 22 kΩ knee), date, who, torque driver ID, all 8 bolts at 2.5 Nm ✓, faces clean and dry ✓, witness lines drawn ✓, stop shims seated and pins through them ✓.
+8. **Check zero:** plug in the kit-ID connector, confirm the kit ID, confirm the 0° zero repeats within ±0.5° at the hard stop.
 
 At every inspection (mech_calcs §5.10): check the swap log entry for each joint, the witness lines unbroken and aligned, and a 2.5 Nm check. A missing log entry, a broken or offset line, or any lubricant found means slip is possible: stop and report to QA.
 

@@ -512,10 +512,13 @@ def draw_block(folder: Path):
             "HARD STOP BLOCK. 30 tangential × 21 radial × 12 axial.",
             f"Ø5 pin hole, {9.65:.2f} deep from the base (2.35 mm remains). Pin is {PIN_FROM_FACE:.0f} mm",
             f"behind the contact face and {PIN_FROM_INNER:.0f} mm from the inner radial edge — not the centre.",
-            "2× M4 tap drill Ø4.2, 11 mm deep, 7.5 mm and 22.5 mm from the rear edge.",
-            "Their radial stations differ so both sit in the r=47.5 slot (see README).",
-            "Contact face is the front 21 × 12 face. Do not fillet that face. Other edges R2.",
-            "M4×16 socket head, head on the hub outer face. No washer modeled.",
+            "Plain block (knee extension only): Ø5 pin hole, 9.65 mm deep, and 2× M4",
+            "tap drill Ø4.2, 11 mm deep, 7.5 and 22.5 mm from the rear edge.",
+            "Shimmed block (elbow both stops, knee flexion): no Ø5 bore and no",
+            "M4 thread. An 8 mm slot opens through the contact face, and the",
+            "bolt holes are Ø8.2 clearance. The shim carries the Ø5 pin hole",
+            "and the M4 threads. The block cannot be located or clamped without it.",
+            "Contact face stays flat. Other edges R2. M4×16, head on the hub outer face.",
         ],
     )
     sh.titleblock(["Two blocks per kit, same part.", "Shim and bumper are separate."])
@@ -681,9 +684,10 @@ def draw_all(folder: Path):
         SHIM_W,
         SHIM_5DEG,
         [
-            "40 · tan 5° = 3.50 mm. Face 20 × 6.35, same family as the 2.10 mm option.",
+            "40 · tan 5° = 3.50 mm contact pad, plus a key and two threaded bosses.",
+            "The key is the only Ø5 bore. The bosses are the only M4 threads.",
+            "Without this part the shimmed block cannot be pinned or clamped.",
             "Elbow: both stops. Knee: flexion only. Knee extension has no shim.",
-            "Sits between the bumper and the block face. Not a hard-stop by itself.",
             "The −3° / 2.10 mm elbow option is not adopted and is not modeled.",
         ],
         ["HARD STOP stack.", "No IF-01 or IF-02."],
@@ -706,6 +710,24 @@ def draw_all(folder: Path):
     )
     draw_pin(folder)
     draw_guard(folder)
+    draw_simple_box(
+        folder,
+        "output_spacer.svg",
+        "Output spacer",
+        "6061-T651, 4 mm, part we machine",
+        80.0,
+        80.0,
+        4.0,
+        [
+            "Between the actuator output face (z = 0) and the output adapter.",
+            "Ø8 through pockets on the IF-02 bolt circle take the M4×16 tips.",
+            "Tip ends at z = 0.70: 6.35 mm of thread in the adapter, 0.70 mm",
+            "clear of the actuator. Do not machine the motor for this clearance.",
+            "Ø3.4 flange-bolt holes match the placeholder output pattern (A3).",
+            "Centre bore Ø12. Re-cut this part when the seller STEP arrives.",
+        ],
+        ["IF-02 tip clearance. Not a hard stop.", "No thread in this part."],
+    )
     # Catalogue fasteners get a one-line sheet so the export set is documented.
     draw_simple_box(
         folder,
