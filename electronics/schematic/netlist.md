@@ -21,7 +21,8 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Rcan | 120 Ω at the actuator end | Unpriced. Omit if the GDS68 terminator is built in |
 | Jgds | GDS68 power and CAN housing | TBD |
 | Ubank | Logic-side 5 V power bank | TBD |
-| Q1 drive | Optocoupler into Q1 | TBD. Proposal only. It can only open |
+| Q1 drive | Optocoupler from `HEARTBEAT` path into Q1 | TBD. LED on logic GND. Output is `WATCHDOG_DRIVE` on `PSU_NV`. It can only open |
+| Ri2c, Usense | I2C pull-ups and the distal-hub angle sensor | TBD. Nets `I2C_SDA` and `I2C_SCL` stay on logic GND |
 
 ## Power and e-stop
 
@@ -46,7 +47,9 @@ Jgds GDS68 TBD           V+=24V_ACT  GND=GND_MOT  CANH=CAN_H  CANL=CAN_L
 
 Splices, same names as the wire list: S1 joins `24V_PSU`, `24V_PSU_SW`, and `24V_PSU_AUX`. S2 joins `24V_AUX`, `24V_BUCK`, and `COIL_FEED`.
 
-One coil path: `24V_AUX` → F2 → S2 → `COIL_FEED` → NC #1 → `COIL_86` → winding → `COIL_85` → Q1 → `COIL_LO` → `PSU_NV`. D2 and D3 are across the winding only (anodes on `CLAMP_MID`).
+The 1 A slow-blow fuse is first. `24V_PSU` → S1 → `24V_PSU_AUX` → F2 → `24V_AUX` → S2. S2 then feeds both the coil and the buck: `COIL_FEED` and `24V_BUCK` (D24V10F5).
+
+One coil path from that fused node: `COIL_FEED` → NC #1 → `COIL_86` → winding → `COIL_85` → Q1 → `COIL_LO` → `PSU_NV`. D2 and D3 are across the winding only (anodes on `CLAMP_MID`). NC #1 is not in the 24 V motor bus. The bus opens at the F4 NO contact, pin 87 to pin 30.
 
 One bus path: `24V_PSU` → S1 → `24V_PSU_SW` → D1 → `24V_SW` → F1 → `24V_FUSED` → pin 87 → pin 30 → `24V_MOTOR` → `24V_ACT` → Jgds. `BLEED_87A` reaches `24V_MOTOR` only while the coil is off. `PE` stays on the mains earth pin. It is not `LGND`.
 
@@ -81,7 +84,7 @@ Bring-up at 24 V, motor disabled: IRL540N gate **< 0.5 V**, and dump-resistor cu
 
 ## Logic, IF-04 and IF-03
 
-Frozen IF-04 pins only. Pin 5, pin 6, pin 18, and pin 19 are not connected.
+IF-04 includes pins 5, 6, 18, and 19 as approved uses (D-012). They are connected. All four are logic-side nets referenced to `LGND`.
 
 ```
 U5  Adafruit #2107   host=USB_HOST  dev=USB_DEV
@@ -92,6 +95,7 @@ U3  Teensy 4.1       USB=USB_DEV (data only, VUSB–VIN cut)
                      A0=A0_PIN  A2=A2_PIN  A1=KIT_ID
                      2=ESTOP_SENSE (INPUT_PULLUP, no pull-down)
                      4=ARM_BTN (INPUT_PULLUP)  3=BUZZER  13=TP13 scope trigger (onboard LED)
+                     5=HEARTBEAT  6=CUT_READ  18=I2C_SDA  19=I2C_SCL
 Ubank TBD            +5V=VIN_5V  GND=LGND_BANK
 U4  MyoWare          V+=3V3_MYO  GND=LGND_MYO  ENV=EMG_ENV  RAW=EMG_RAW
 Renv 1 kΩ            EMG_ENV to A0_PIN
@@ -102,12 +106,30 @@ Rpu 10 kΩ 1% TBD     3V3 to KIT_ID
 Rkit IF-03 TBD       KIT_ID to LGND through Jkit (elbow 10 kΩ, knee 22 kΩ, one fitted)
 Cid 100 nF           KIT_ID to LGND
 Sbtn START/ARM       ARM_BTN to LGND
+Umono SN74LVC1G123 class   in=HEARTBEAT  out=MONO_Q  GND=LGND
+Ulatch TBD                set from MONO_Q  Q=CUT_READ  GND=LGND
+Uopto TBD                 LED and Ropto TBD are on LGND only
+                          LED on when CUT_READ is LOW (latch released)
+                          LED off when CUT_READ is HIGH (cut asserted, including power-up)
+                          phototransistor drives WATCHDOG_DRIVE from the motor side
+                          Q1 conducts only while that LED is on
+                          Q1 still cannot bypass NC #1
+Ri2c TBD                  3V3 to I2C_SDA and 3V3 to I2C_SCL
+Usense TBD                SDA=I2C_SDA  SCL=I2C_SCL  GND=LGND  V+=3V3
 U6  ISO1042 Click    VCC1=VCC1  GND1=LGND_CAN  TXD=CAN_TX  RXD=CAN_RX
                      VCC2=VCC2  GND2=GND2  CANH=CAN_H  CANL=CAN_L
                      on-Click split 60.4 Ω + 60.4 Ω and 4.7 nF (about 121 Ω)
 Rcan 120 Ω TBD       CAN_H to CAN_L at Jgds, only if the GDS68 has no terminator
 ```
 
-`3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042.
+`3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042. `HEARTBEAT` reaches Q1 only inside Uopto. The LED is on logic GND and is lit only while `CUT_READ` is LOW. The phototransistor is the motor-side driver on `WATCHDOG_DRIVE`. `CUT_READ` itself never touches `24V_MOTOR`.
 
 `USB_HOST` is the laptop side of #2107 (VBUS, D+, D−, GND, and the shield). It does not power the Teensy.
+
+Bring-up for the new pins, all measured against `LGND`:
+
+- Pin 5 running: `HEARTBEAT` toggles between about 0 V and 3.3 V. Stop the toggle and Q1 opens through the opto. `24V_MOTOR` falls below 1 V within 50 ms. NC #1 open still kills the coil even if Q1 is on.
+- Pin 6, relay open (power-up or e-stop pressed): `CUT_READ` is HIGH, about 3.3 V.
+- Pin 6, relay closed after RESET and START/ARM: `CUT_READ` is LOW, about 0 V.
+- A pin 6 reading near 24 V means it was tied to the motor bus. That is a wrong build.
+- Pins 18 and 19 idle at about 3.3 V. Neither is continuous to `PSU_NV` or `24V_MOTOR`.

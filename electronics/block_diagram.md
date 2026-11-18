@@ -6,7 +6,7 @@
 
 **Safety:** Never relax the hardware e-stop (REQ-12) or the human-test isolation requirements (REQ-16 / D-003). This is good practice for a student prototype, not IEC 60601-1 / medical-grade compliance.
 
-**E-stop sense — IF-04 pin 2 polarity / 2NC sense change, per D-007** (final; logged on PR #2, commit `5653764`, Mukhamed Kerimkul). Two independent NC contact blocks. **NC #1** stays in series with 24 V motor power (REQ-12, unchanged). **NC #2** is a separate block on the logic side only, so a pressed mushroom and a broken sense wire both look like a fault. Details in §3.
+**E-stop sense — IF-04 pin 2 polarity / 2NC sense change, per D-007** (final; logged on PR #2, commit `5653764`, Mukhamed Kerimkul). Two independent NC contact blocks. **NC #1** is in series with the relay coil only: 1 A fuse → NC #1 → pin 86 → coil → pin 85 → low-side transistor. The relay **NO** contact (30–87) breaks 24 V motor power. NC #1 is not in the motor bus. **NC #2** is a separate block on the logic side only, so a pressed mushroom and a broken sense wire both look like a fault. Details in §3. REQ-12 is unchanged.
 
 ---
 
@@ -344,7 +344,7 @@ From the same TI ISO1042 Rev F table, VCC2 must be **4.5–5.5 V**. ICC2 is typ 
 
 ## 8. IF-04 — Teensy pinout
 
-Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row, which is **per D-007**, and the MyoWare series resistors below. The role doc and CS §8 on `main` still say an NO contact and LOW = pressed. Teensy pins are **not 5 V tolerant** ([PJRC](https://www.pjrc.com/store/teensy41.html): do not drive a digital or analog pin above 3.3 V). MikroE VCC SEL must stay on **3.3 V**. Pin 5, pin 18, and pin 19 are **not** in this frozen table; proposed uses are in the next table.
+Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row, which is **per D-007**, the MyoWare series resistors, and pins **5, 6, 18, and 19**, which are approved IF-04 uses **per D-012** (not proposals). The role doc on `main` may still be catching up in PR #39. Teensy pins are **not 5 V tolerant** ([PJRC](https://www.pjrc.com/store/teensy41.html): do not drive a digital or analog pin above 3.3 V). MikroE VCC SEL must stay on **3.3 V**.
 
 | Teensy pin | Signal | Direction | Notes |
 |---|---|---|---|
@@ -355,21 +355,28 @@ Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row
 | A1 (15) | Kit ID | analog in | 10 kΩ pull-up to 3.3 V + kit resistor to GND |
 | 2 | E-stop sense | in, pull-up | NC #2 to logic GND; LOW = released (closed); HIGH = pressed or sense wire open. No NO contact. Per D-007 |
 | 3 | Buzzer | out | short beep on state change/fault |
-| 13 | Status LED | out | onboard |
+| 13 | Status LED / scope trigger | out | onboard LED. Test point TP13 |
 | 4 | User button "START/ARM" | in, pull-up | arms the device after calibration |
+| 5 | S1 heartbeat | out | Approved IF-04 use (D-012). Net `HEARTBEAT`. Toggles from the 1 kHz loop (QA S1 watchdog). Crosses to the motor side only through an optocoupler (part TBD, not ordered). Not splice S1. Logic side, return logic GND |
+| 6 | Cut-state readback | in | Approved IF-04 use (D-012). Net `CUT_READ`. Reads the logic-side latch (powers up off). **Never wire pin 6 to `24V_MOTOR`.** Logic side, return logic GND |
+| 18 (SDA) | Distal-hub angle | I2C | Approved IF-04 use (D-012). Net `I2C_SDA`. Teensy 4.1 SDA for the distal-hub angle sensor (REQ-20 clutch option). Sensor part TBD, not ordered. Logic side, return logic GND |
+| 19 (SCL) | Distal-hub angle | I2C | Approved IF-04 use (D-012). Net `I2C_SCL`. Teensy 4.1 SCL, same sensor. Sensor part TBD. Logic side, return logic GND |
 | 3.3 V | MyoWare V+, pull-up, transceiver | — | max ~250 mA total budget. MyoWare V+ is this pin, **never 5 V** |
 | GND | common logic ground | — | |
 
 **MyoWare pin protection (QA-F-28).** Power the MyoWare 2.0 only from the Teensy 3.3 V rail. SparkFun’s loaded page for DEV-27924 says the supply is typically +3.3 V to +5 V, maximum +5.47 V. It does not say 3.1 V. At 5 V the ENV/RAW pins could exceed 3.3 V, and the Teensy pins are not 5 V tolerant, so 5 V power is not allowed. Label the ENV and RAW leads **MAX 3.3 V**. On A0 and on A2, after a **1 kΩ** series resistor, add a **BAT54S or similar Schottky pair** to 3.3 V and to GND. The 1 kΩ limits clamp current. PJRC does not publish a continuous clamp-diode current for the Teensy pin itself, so the external pair is the clamp that is counted, and it is still not permission to run the sensor from 5 V.
 
-**Proposed IF-04 additions (not frozen).** Pin 5 is unused in the table above.
+Pins 5, 6, 18, and 19 are in the table above. They are approved IF-04 uses per D-012. They are not left unconnected.
 
-| Teensy pin | Signal | Direction | Status |
-|---|---|---|---|
-| 5 | Heartbeat | out | PROPOSAL, §13. Free in the frozen IF-04 table. Toggles from the 1 kHz loop. Not a committed pin until PM and CS agree |
-| 6 | Cut-state readback | in | PROPOSAL, IF-04 change pending. Reads the logic-side latch (powers up off). Do not wire pin 6 to 24V_MOTOR; a contact confirm would cross only through an optocoupler |
-| 18 (SDA) | Distal-hub angle | I2C | PROPOSAL for the REQ-20 clutch option. [PJRC Wire](https://www.pjrc.com/teensy/td_libs_Wire.html): Teensy 4.1 SDA is pin 18. Free in the frozen table |
-| 19 (SCL) | Distal-hub angle | I2C | PROPOSAL, same option. PJRC: Teensy 4.1 SCL is pin 19 |
+**How the new pins stay on the logic side.** `HEARTBEAT`, `CUT_READ`, `I2C_SDA`, and `I2C_SCL` are all referenced to logic GND. None of them is tied to `24V_MOTOR`, `24V_FUSED`, the coil pins, or `PSU_NV`. Pin 5 (`HEARTBEAT`) drives the logic-side monostable. The latch output is `CUT_READ`. The only crossing to the coil transistor is the optocoupler: its LED is on logic GND and is lit only while `CUT_READ` is low, and its phototransistor drives `WATCHDOG_DRIVE` on the motor side. Pin 6 reads `CUT_READ` and has no motor-side wire. If a later sensor had to report a 24 V-side node, that wire would need its own isolator or a divider plus a clamp to 3.3 V and logic GND. These four pins do not do that. The I2C pull-ups are to 3.3 V, value TBD, not ordered. The angle-sensor part is still TBD (the name AS5600 was requested; its datasheet is not cited here).
+
+**Bring-up, new pins.** Measure against logic GND, not against `PSU_NV`.
+
+- Pin 5, loop running: `HEARTBEAT` toggles between about 0 V and 3.3 V. Stop the toggle and the opto lets Q1 open. The coil drops. `24V_MOTOR` still has to fall below 1 V within 50 ms. Q1 cannot hold the coil on if NC #1 is open.
+- Pin 6, relay open (power-up, or e-stop pressed, 30–87 open): `CUT_READ` is **HIGH**, about 3.3 V. The latch is holding the cut.
+- Pin 6, relay closed (e-stop released, after RESET and START/ARM, 30–87 closed): `CUT_READ` is **LOW**, about 0 V.
+- A reading near 24 V on pin 6 means it was tied to the motor bus. That wiring is not allowed.
+- Pins 18 and 19 idle at about 3.3 V through the pull-ups. Neither net is continuous to `PSU_NV` or `24V_MOTOR`.
 
 ---
 
@@ -451,12 +458,12 @@ Isolated transceiver choice (formerly an open question) is **closed**: MikroE CA
 
 ### Behaviour
 
-- Teensy **pin 5** (free in the frozen IF-04 table; proposed addition, not agreed with CS yet) toggles a heartbeat from the **1 kHz** loop.
+- Teensy **pin 5** (approved IF-04 use, D-012, net `HEARTBEAT`) toggles a heartbeat from the **1 kHz** loop. The pin stays on logic GND.
 - Firmware **stops toggling** on CAN timeout (20 ms), on any fault, or when a loop is missed.
 - Watchdog: a **retriggerable monostable**, 74LVC1G123 class, RC timeout **about 10 ms**, retriggered by each pin 5 edge. Candidate with a loaded datasheet: [TI SN74LVC1G123](https://www.ti.com/lit/ds/symlink/sn74lvc1g123.pdf) (SCES586E). It is a single retriggerable monostable, 1.65 V to 5.5 V, so 3.3 V logic is in range. Pulse width is set by an external resistor and capacitor. The datasheet’s published point is Cext = 0.1 µF and Rext = 10 kΩ → output pulse **1 to 1.1 ms**. About 10 ms is about ten times that RC product. The exact R and C are **TBD in E2** from the datasheet curves, not frozen here.
 - **Fast path and coil drop:** the monostable output crosses an **optocoupler** (part **TBD**, REQ-16) and drives a **low-side transistor in series with NC #1** in the relay coil circuit. The transistor **can only open**. It cannot bypass NC #1. That drops the coil, and the NO contact (30–87) opens the bus. A MOSFET high-side in the bus (part **TBD**) may sit in series with 30–87; it is not a substitute for the relay, and Pololu #2815 is not that part (rig only, §2). Use a GDS68 hardware enable **only if the manual shows one**. It does not.
 - **Relay:** §3. Coil feed is the PSU side, before 30–87, not 24V_MOTOR. Suppression is a diode plus SMAJ33A. Unsuppressed TE release is 2 ms typical; release **with** suppression is measured in QA-T-S06 and is in the budget below.
-- **Latch:** a latch flip-flop (part **TBD**) **powers up off** (bus cut asserted) and holds the cut until **RESET + START/ARM**. A heartbeat returning on its own does not restore the bus. Teensy **pin 6** (proposed, not frozen) reads that logic-side latch. Pin 6 is not wired to 24V_MOTOR.
+- **Latch:** a latch flip-flop (part **TBD**) **powers up off** (IF-04: the cut is asserted) and holds the cut until **RESET + START/ARM**. A heartbeat returning on its own does not restore the bus. Teensy **pin 6** (approved IF-04 use, D-012, net `CUT_READ`) reads that logic-side latch against logic GND. In the off / cut-asserted state, `CUT_READ` is HIGH. **Pin 6 is never wired to `24V_MOTOR`.**
 - The heartbeat crosses to the motor-power side **only through the optocoupler**. Logic GND and motor GND stay separate (REQ-16). Do not power the coil from the Teensy.
 - **Layer 1 is not credited.** QA-F-01: the protocol spec documents no comm-loss watchdog. Duration-field behaviour after a lost link is not documented. This hardware watchdog is required.
 
@@ -466,7 +473,7 @@ flowchart TB
     LOOP["1 kHz loop"] --> PIN5["Teensy pin 5 heartbeat"]
     PIN5 --> MONO["SN74LVC1G123<br/>retriggerable monostable<br/>RC timeout about 10 ms"]
     MONO --> LATCH["Latch, part TBD<br/>powers up OFF"]
-    LATCH --> PIN6["Teensy pin 6 readback<br/>proposal"]
+    LATCH --> PIN6["Teensy pin 6 CUT_READ<br/>logic GND only"]
   end
 
   subgraph barrier["Isolation barrier, REQ-16"]
@@ -474,11 +481,12 @@ flowchart TB
   end
 
   subgraph motor["Motor side"]
-    FUSE["After 7.5 A fuse, PSU side"] --> RELAY["Relay NO 30-87"]
+    F1A["1 A fuse"] --> NC1["E-stop NC #1"]
+    NC1 --> COIL["Relay coil<br/>pin 86 to pin 85"]
+    COIL --> QLOW["Low-side transistor<br/>can only open"]
+    QLOW --> NV["PSU −V"]
+    F75["7.5 A fuse"] --> RELAY["Relay NO<br/>pin 87 to pin 30"]
     RELAY --> VMOT["24V_MOTOR"]
-    FUSE --> NC1["E-stop NC #1"]
-    NC1 --> QLOW["Low-side transistor<br/>can only open"]
-    QLOW --> COIL["Relay coil<br/>diode plus SMAJ33A"]
   end
 
   LATCH --> OPTO --> QLOW
@@ -511,4 +519,4 @@ A supply-side overcurrent trip **alone does not satisfy REQ-20**. At low speed o
 1. The driver’s stored phase-current limit, if the manual shows one.
 2. An elbow slip clutch set to about **5 Nm** (D-009), with slip detection.
 
-Clutch-option detection, proposed here, not ordered: a distal-hub angle sensor on I2C, fault if that angle and the actuator angle differ by more than **2°**. [PJRC Wire](https://www.pjrc.com/teensy/td_libs_Wire.html) puts Teensy 4.1 SDA on pin 18 and SCL on pin 19. Both are free in the frozen IF-04 table. The name AS5600 was requested for this sensor. Its datasheet did not load in this pass, so the part is **TBD** until that datasheet is cited. D-009 also allows a witness-mark ZERO before ARM instead of a second sensor. The clutch itself is Mechanical. Limit switches stay **out of v1** (QA OK). Omron D4N-1120 is listed in the BOM only as not ordered and not recommended. A firmware latched cut **2° before the hard stop** remains a logged condition. It does not relax REQ-10, which is still a software stop **≥ 5°** before each hard stop.
+Clutch-option detection, not ordered: a distal-hub angle sensor on I2C, fault if that angle and the actuator angle differ by more than **2°**. Pins 18 and 19 are approved IF-04 uses (D-012): `I2C_SDA` and `I2C_SCL`, both on logic GND. The name AS5600 was requested for this sensor. Its datasheet did not load in this pass, so the part is **TBD** until that datasheet is cited. D-009 also allows a witness-mark ZERO before ARM instead of a second sensor. The clutch itself is Mechanical. Limit switches stay **out of v1** (QA OK). Omron D4N-1120 is listed in the BOM only as not ordered and not recommended. A firmware latched cut **2° before the hard stop** remains a logged condition. It does not relax REQ-10, which is still a software stop **≥ 5°** before each hard stop.
