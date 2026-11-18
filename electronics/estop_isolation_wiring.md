@@ -14,8 +14,8 @@ Colours are the harness convention for this drawing. They are not a purchased sp
 
 | Colour | Use |
 |---|---|
-| Red | 24V_MOTOR, after relay pin 87, sized for 7.5 A |
-| Yellow | Motor feed after the Schottky, through the 7.5 A fuse, to pin 30 |
+| Red | 24V_MOTOR, from relay pin 30, sized for 7.5 A |
+| Yellow | Motor feed after the Schottky, through the 7.5 A fuse, to pin 87 |
 | Orange | PSU-side 24 V: coil and D24V10F5, after the 1 A fuse |
 | Black | PSU −V / motor GND, and logic GND (logic black is marked LGND at the lug) |
 | Brown | Relay coil circuit |
@@ -31,22 +31,28 @@ flowchart TB
     PSU["LRS-150-24 +V, pot at 24 V"]
     F1["1 A fuse"]
     NC1["E-stop NC #1"]
-    QW["Watchdog low-side, part TBD, can only open"]
-    COIL["F4 coil 86/85, diode + SMAJ33A"]
+    P86["F4 pin 86"]
+    COIL["F4 coil, pin 86 to pin 85"]
+    P85["F4 pin 85"]
+    QW["Low-side transistor, at least 60 V, part TBD"]
+    NEG["PSU return"]
     BUCK["D24V10F5"]
     PSU --> F1
-    F1 --> NC1 --> QW --> COIL
+    F1 --> NC1 --> P86 --> COIL --> P85 --> QW --> NEG
     F1 --> BUCK
   end
 
   subgraph bus["Motor bus, 18 AWG"]
     SCH["MBR1645G"]
     F75["7.5 A fuse"]
-    R30["F4 pin 30"]
-    R87["F4 pin 87 NO"]
+    R87["F4 pin 87 NO, supply"]
+    R30["F4 pin 30, 24V_MOTOR"]
     SH["TL431 shunt node"]
     GDS["GDS68 V+"]
-    PSU --> SCH --> F75 --> R30 --> R87 --> SH --> GDS
+    R87A["F4 pin 87a NC"]
+    BLEED["Bleed R to PSU return, only while the coil is off"]
+    PSU --> SCH --> F75 --> R87 --> R30 --> SH --> GDS
+    R30 --> R87A --> BLEED
   end
 
   subgraph barrier["REQ-16 barrier, no galvanic net"]
@@ -71,7 +77,13 @@ flowchart TB
   ISOC -->|"CAN_H / CAN_L"| GDS
 ```
 
-Pressing the e-stop opens NC #1. The coil drops. Pin 87 opens. **Only 24V_MOTOR to the GDS68 is cut.** The D24V10F5 and ISO1042 VCC2 stay up. REQ-12 is still a hardware cut: no software is in that path. The watchdog transistor is in series with NC #1 and can only open. It cannot hold the coil on if NC #1 is open.
+Pressing the e-stop opens NC #1. The coil drops. The NO contact opens. **Only 24V_MOTOR to the GDS68 is cut.** The D24V10F5 and ISO1042 VCC2 stay up. REQ-12 is still a hardware cut: no software is in that path.
+
+The coil has one series path, and the diagram is that path: 1 A fuse, NC #1, pin 86, the coil, pin 85, the low-side transistor, PSU return. The transistor can only open. It cannot bypass NC #1.
+
+Suppression is not in that series path. A diode and the SMAJ33A sit **in series with each other, across the coil**. The diode cathode is at pin 86 (the positive end). The diode anode ties to the SMAJ33A anode, and the SMAJ33A cathode is at pin 85. While the coil is on, the pair sees 24 V and does not conduct. At turn-off the clamp is about 33 V + 0.7 V, so the coil current falls quickly. A plain diode in parallel with the TVS is the wrong connection: the diode would clamp first, at about 0.7 V, and the release can stretch to tens of ms. Release with this series clamp fitted is measured in QA-T-S06.
+
+The transistor’s drain, or collector, then sits at the supply plus that clamp, about 24 V + 34 V = 58 V. No transistor is chosen. The part is **TBD** and must be rated at least **60 V**. It is not ordered.
 
 ## Wire list
 
@@ -89,67 +101,87 @@ Gauge for the motor bus is **18 AWG** (team minimum 20 AWG), sized for the **7.5
 | W06 | BUCK_0V | D24V10F5 GND | PSU −V | 20 AWG | Black | Ferrule at the PSU return |
 | W07 | VCC2 | D24V10F5 +5 V | ISO1042 VEXT | 24 AWG | Orange | Header, motor side of the Click |
 | W08 | GND2 | D24V10F5 GND | ISO1042 GND2 | 24 AWG | Black | Same header. Not logic GND |
-| W09 | COIL_FEED | S2 | E-stop NC #1, terminal A | 22 AWG | Brown | Ferrule |
-| W10 | COIL_SW | NC #1, terminal B | Watchdog transistor drain | 22 AWG | Brown | Part TBD. Series only. Cannot bypass NC #1 |
-| W11 | COIL_LO | Transistor source | PSU −V | 22 AWG | Black | Ferrule |
-| W12 | COIL_A | NC #1 / 24 V side of the coil node | F4 pin 86 | 22 AWG | Brown | Relay socket. Diode cathode and SMAJ33A at this pin |
-| W13 | COIL_B | F4 pin 85 | Transistor drain | 22 AWG | Brown | Diode anode and SMAJ33A at this pin |
+| W09 | COIL_FEED | S2, 1 A fuse load | E-stop NC #1, terminal A | 22 AWG | Brown | Ferrule. Only feed into NC #1 |
+| W10 | COIL_86 | NC #1, terminal B | F4 pin 86 | 22 AWG | Brown | Only wire leaving NC #1. Does not go to the transistor |
+| W11 | COIL | F4 pin 86 | F4 pin 85 | relay winding, 324 Ω | — | Inside the relay. Not a harness wire |
+| W12 | COIL_85 | F4 pin 85 | Watchdog transistor drain or collector | 22 AWG | Brown | Part TBD, at least 60 V. Not ordered |
+| W13 | COIL_LO | Transistor source or emitter | PSU −V | 22 AWG | Black | Ferrule |
 
-W12 and W10 meet at the transistor drain only if the high side of the coil is the NC #1 output. The series order is: 1 A fuse → NC #1 → coil → transistor → PSU −V. Both NC #1 and the transistor must conduct for the coil to pull in.
+Series check, and the only coil path: W04 to S2, W09, NC #1, W10, pin 86, W11, pin 85, W12, the transistor, W13, PSU −V. Nothing else ties NC #1 to the drain. The series diode and SMAJ33A sit across pin 86 and pin 85, in parallel with the winding, and they do not conduct while the coil is on. Both NC #1 and the transistor must conduct for the coil to pull in.
+
+The clamp is across W11 only. Diode cathode on pin 86, diode anode to the SMAJ33A anode, SMAJ33A cathode on pin 85. It is not a second path from NC #1 to the transistor, and it is not a plain diode in parallel with the TVS.
 
 ### Motor bus
 
 | Wire | Net | From | To | Gauge | Colour | End |
 |---|---|---|---|---|---|---|
 | W14 | 24V_SW | MBR1645G cathode | 7.5 A fuse line | 18 AWG | Yellow | Ferrule. Schottky does not bypass the relay |
-| W15 | 24V_FUSED | 7.5 A fuse load | F4 pin 30 | 18 AWG | Yellow | VCF4-1000 candidate. Socket current rating unstated |
-| W16 | 24V_MOTOR | F4 pin 87 | TL431 shunt node | 18 AWG | Red | Ferrule. NO contact. Opens if the coil loses power |
-| W17 | 24V_ACT | Shunt node | GDS68 V+ | 18 AWG | Red | Actuator power connector TBD |
-| W18 | GND_MOT | GDS68 GND | PSU −V | 18 AWG | Black | Actuator connector TBD, ferrule at the PSU |
-| W19 | 24V_LED | Shunt node | Power LED, then PSU −V | 24 AWG | Red / black | LED resistor local. LED is on 24V_MOTOR, after the relay |
+| W15 | 24V_FUSED | 7.5 A fuse load | F4 pin 87, NO | 18 AWG | Yellow | Supply side of the NO contact. Socket must land 87a; confirm on the VCF4-1000 drawing. Not ordered |
+| W16 | 24V_MOTOR | F4 pin 30, common | TL431 shunt node | 18 AWG | Red | Load side. The NO pair 87–30 opens if the coil loses power |
+| W17 | BLEED_87A | F4 pin 87a, NC | Bleed resistor | 20 AWG | Red | Closed to pin 30 only while the coil is off. Resistor not ordered |
+| W18 | BLEED_0V | Bleed resistor | PSU −V | 20 AWG | Black | No continuous bleeder across the live bus |
+| W19 | 24V_ACT | Shunt node | GDS68 V+ | 18 AWG | Red | Actuator power connector TBD. Was W17; same ends |
+| W20 | GND_MOT | GDS68 GND | PSU −V | 18 AWG | Black | Actuator connector TBD, ferrule at the PSU. Was W18; same ends |
+| W21 | 24V_LED | Shunt node | Power LED, then PSU −V | 24 AWG | Red / black | LED resistor local. LED is on 24V_MOTOR, after the relay. Was W19; same ends |
 
-The shunt (TL431, IRL540N, four HSA5022RJ as 2s2p) is wired at the W16/W17 node, on the driver side of pin 87, before the GDS68. Those parts are not ordered. Pololu #3777 is a pulse fallback only.
+TE F4 **V23134-A0053-C643** (TE 5-1393302-1) is **1 Form C**, a changeover relay, so pin 87a is present. A make-only F4 would not give this bleed, and a changeover variant would then be required. This candidate already is that variant. It is still not ordered.
+
+Pin 30 is the load, and pin 87 is the fused supply, so that 87a can discharge 24V_MOTOR. On a Form C Mini-ISO the NC contact closes between 87a and 30, not between 87a and 87. With the coil on, 87–30 is closed and 87a is open. With the coil off, 87–30 opens and 30–87a closes, so the load bleeds through W17 and W18 and the supply does not. Wiring pin 30 as the supply would bleed the supply instead of the GDS68. Do not do that.
+
+The shunt (TL431, IRL540N, four HSA5022RJ as 2s2p) is wired at the W16/W19 node, on the load side of the NO contact, before the GDS68. It does not conduct below its 32.4 V setpoint, so it does not pull 24V_MOTOR down to 1 V. Those parts are not ordered. Pololu #3777 is a pulse fallback only. The bleed resistor is not ordered either. Its value waits on the capacitance measurement in H01.
 
 ### CAN, still on the motor side of the barrier
 
 | Wire | Net | From | To | Gauge | Colour | End |
 |---|---|---|---|---|---|---|
-| W20 | CAN_H | ISO1042 CANH | GDS68 CAN_H | 24 AWG | White | Twisted with W21. Actuator plug TBD |
-| W21 | CAN_L | ISO1042 CANL | GDS68 CAN_L | 24 AWG | Green | 120 Ω at the actuator end unless the GDS68 terminator is built-in and switchable (TBD) |
+| W22 | CAN_H | ISO1042 CANH | GDS68 CAN_H | 24 AWG | White | Twisted with W23. Actuator plug TBD. Was W20; same ends |
+| W23 | CAN_L | ISO1042 CANL | GDS68 CAN_L | 24 AWG | Green | 120 Ω at the actuator end unless the GDS68 terminator is built-in and switchable (TBD). Was W21; same ends |
 
 ### Logic side, per D-007 and REQ-16
 
 | Wire | Net | From | To | Gauge | Colour | End |
 |---|---|---|---|---|---|---|
-| W22 | USB_HOST | Laptop USB | Adafruit #2107 host port | as supplied | — | Data and host power into the isolator only |
-| W23 | USB_DEV | #2107 device port | Teensy USB | as supplied | — | **Data only.** VUSB–VIN pads cut so this cable does not power the Teensy |
-| W24 | VIN_5V | Power bank +5 V, part TBD | Teensy VIN | 22 AWG | Red | Logic side. Bank never on a charger or mains while worn |
-| W25 | LGND_BANK | Power bank GND | Teensy GND | 22 AWG | Black, tagged LGND | Same |
-| W26 | ESTOP_SENSE | Teensy pin 2 | E-stop NC #2, terminal A | 24 AWG | Violet | INPUT_PULLUP. Per D-007 |
-| W27 | ESTOP_LGND | NC #2, terminal B | Logic GND | 24 AWG | Black, tagged LGND | Released = closed = pin 2 LOW. Pressed or wire open = HIGH |
-| W28 | 3V3_MYO | Teensy 3.3 V | MyoWare V+ | 24 AWG | Blue | Never 5 V. Lead marked MAX 3.3 V |
-| W29 | LGND_MYO | Teensy GND | MyoWare GND | 24 AWG | Black, tagged LGND | |
-| W30 | EMG_ENV | MyoWare ENV | 1 kΩ, then BAT54S clamp, then A0 | 24 AWG | Blue | Clamp to 3.3 V and logic GND |
-| W31 | EMG_RAW | MyoWare RAW | 1 kΩ, then BAT54S clamp, then A2 | 24 AWG | White | Optional. Same clamp |
-| W32 | CAN_TX | Teensy pin 22 | ISO1042 TXD, logic side | 24 AWG | Yellow | Confirm Click TX/RX in the schematic |
-| W33 | CAN_RX | ISO1042 RXD | Teensy pin 23 | 24 AWG | Green | |
-| W34 | VCC1 | Teensy 3.3 V | ISO1042 VCC1 | 24 AWG | Blue | VCC SEL = 3.3 V |
-| W35 | LGND_CAN | Teensy GND | ISO1042 GND1 | 24 AWG | Black, tagged LGND | Not GND2 |
+| W24 | USB_HOST | Laptop USB | Adafruit #2107 host port | as supplied | — | Data and host power into the isolator only. Was W22; same ends |
+| W25 | USB_DEV | #2107 device port | Teensy USB | as supplied | — | **Data only.** VUSB–VIN pads cut so this cable does not power the Teensy. Was W23; same ends |
+| W26 | VIN_5V | Power bank +5 V, part TBD | Teensy VIN | 22 AWG | Red | Logic side. Bank never on a charger or mains while worn. Was W24; same ends |
+| W27 | LGND_BANK | Power bank GND | Teensy GND | 22 AWG | Black, tagged LGND | Same. Was W25; same ends |
+| W28 | ESTOP_SENSE | Teensy pin 2 | E-stop NC #2, terminal A | 24 AWG | Violet | INPUT_PULLUP to 3.3 V. No pull-down. Per D-007. Was W26; same ends |
+| W29 | ESTOP_LGND | NC #2, terminal B | Logic GND | 24 AWG | Black, tagged LGND | Released and intact = pin 2 LOW. Pressed, or this wire open, = pin 2 HIGH. Was W27; same ends |
+| W30 | 3V3_MYO | Teensy 3.3 V | MyoWare V+ | 24 AWG | Blue | Never 5 V. Lead marked MAX 3.3 V. Was W28; same ends |
+| W31 | LGND_MYO | Teensy GND | MyoWare GND | 24 AWG | Black, tagged LGND | Was W29; same ends |
+| W32 | EMG_ENV | MyoWare ENV | 1 kΩ, then BAT54S clamp, then A0 | 24 AWG | Blue | Clamp to 3.3 V and logic GND. Was W30; same ends |
+| W33 | EMG_RAW | MyoWare RAW | 1 kΩ, then BAT54S clamp, then A2 | 24 AWG | White | Optional. Same clamp. Was W31; same ends |
+| W34 | CAN_TX | Teensy pin 22 | ISO1042 TXD, logic side | 24 AWG | Yellow | Confirm Click TX/RX in the schematic. Was W32; same ends |
+| W35 | CAN_RX | ISO1042 RXD | Teensy pin 23 | 24 AWG | Green | Was W33; same ends |
+| W36 | VCC1 | Teensy 3.3 V | ISO1042 VCC1 | 24 AWG | Blue | VCC SEL = 3.3 V. Was W34; same ends |
+| W37 | LGND_CAN | Teensy GND | ISO1042 GND1 | 24 AWG | Black, tagged LGND | Not GND2. Was W35; same ends |
 
 ## Isolation barrier
 
 The barrier is the Adafruit #2107 and the ISO1042. Logic GND and motor / PSU GND are not tied.
 
-**No net crosses the barrier galvanically.** W23 is USB data through the isolator. W20 and W21 are CAN through the ISO1042. W07 and W08 stay on the motor side of the Click. The S1 heartbeat, if the proposal is built, crosses only through an optocoupler (part TBD). Pin 6 reads the logic-side latch and is not wired to 24V_MOTOR.
+**No net crosses the barrier galvanically.** W25 is USB data through the isolator. W22 and W23 are CAN through the ISO1042. W07 and W08 stay on the motor side of the Click. The S1 heartbeat, if the proposal is built, crosses only through an optocoupler (part TBD). Pin 6 reads the logic-side latch and is not wired to 24V_MOTOR.
 
-Nets that must stay on the motor / PSU side: W01–W21, including both fuse branches, the coil, VCC2, GND2, CAN_H, and CAN_L at the driver.
+Nets that must stay on the motor / PSU side: W01–W23, including both fuse branches, the coil, the 87a bleed, VCC2, GND2, CAN_H, and CAN_L at the driver.
 
-Nets that must stay on the logic side: W24–W35, and NC #2.
+Nets that must stay on the logic side: W24–W37, and NC #2.
 
 ## Bring-up
 
 Do these with the actuator off a person. Nothing is ordered, so these are the checks for the built proposal, not a purchase list.
 
-**H01, REQ-12.** Press the e-stop. 24V_MOTOR, measured at the GDS68 connector, falls **below 1 V within 50 ms**. Repeat with the sense wire shorted to logic GND: pin 2 may read LOW, and the bus must still fall. The ISO1042 VCC2 rail is allowed to stay up. That is not a failed cut.
+**H01, REQ-12.** Press the e-stop. 24V_MOTOR, measured at the GDS68 connector, falls **below 1 V within 50 ms**. From 24 V that needs a time constant τ ≤ 50 ms / ln(24) ≈ **15.7 ms**. The TL431 shunt does not help: it does not conduct below 32.4 V. The power LED and the driver’s own draw are not counted. The GIM8108-8 manual rev 1.4 lists standby under 10 mA, which is not a 50 ms discharge. VCC2 may stay up. That is not a failed cut.
 
-**H03, REQ-16.** In the human-test setup, with the power bank installed and not on a charger: every logic-side point (electrode snap, MyoWare GND, Teensy GND, kit-ID A1 and its connector, NC #2) to every motor-side point (PSU −V, PSU earth, GDS68 GND, NC #1) is **> 10 MΩ at 500 V DC**. NC #1 to NC #2 to the mushroom body is the same test. The contact blocks need a stated isolation rating between poles.
+The GDS68 input capacitance is **TBD**. SteadyWin GIM8108-8 使用手册 rev 1.4, sections 2.2, 2.3, and 2.4.1, describes the XT30 power terminal (15–60 V on that page, 12/72 V in the spec table) and does not state a bus capacitance. The GIM6010-8 manual rev 2.2, which the seller points at for the same GDS68 board, also does not state one. Before R is frozen, measure the capacitance at the GDS68 power pins with the supply harness disconnected. Then set the bleed resistor to **R ≤ 15.7 ms / C**.
+
+Example only, not a part to order: at 1000 µF, R ≤ 15.7 Ω, so **15 Ω**. Energy in that example is ½CV² = ½ × 1000 µF × 24² ≈ **0.288 J**. The peak is 24² / 15 ≈ **38 W**, and it decays. The supply is open while 87a is closed, so this is a pulse, not a continuous bleeder, and the continuous wattage is not 38 W. The part has to absorb that pulse. Value, pulse rating, and gauge stay **TBD** until C is measured. Nothing is ordered.
+
+W17 and W18 are that bleed: 24V_MOTOR (pin 30) through 87a to −V, and only while the relay is open.
+
+H01 also includes the sense wire. Pin 2 is **INPUT_PULLUP** to 3.3 V. There is no pull-down.
+
+- Sense wire open (W28 broken, NC #2 no longer pulling pin 2 down): pin 2 reads **HIGH**. Firmware must treat HIGH as e-stop pressed or a fault and latch. An open wire fails safe.
+- Button pressed with that sense wire already open: NC #1 is a separate contact, so the coil still drops and the bus still falls below 1 V within 50 ms.
+- Sense wire shorted to logic GND while the button is pressed: pin 2 may read **LOW**. The bus must still fall. Pin 2 cannot see that short.
+
+**H03, REQ-16.** Power off first. Disconnect the laptop, the power bank, and any charger. Short every hazardous-side conductor together: PSU +V, PSU −V, PSU earth, both fuse branches, relay pins 30, 85, 86, 87, and 87a, the coil clamp, the shunt node, GDS68 V+ and GND, CAN_H, CAN_L, VCC2, GND2, and NC #1. Short every isolated / human-side conductor together: Teensy GND, VIN, 3.3 V, pin 2, MyoWare V+, GND, ENV, and RAW, the electrode snaps, kit-ID A1, NC #2, the power-bank leads, and the ISO1042 logic-side pins (VCC1, GND1, TXD, RXD). Then apply **500 V DC** between the two groups with an insulation tester (one that sources 500 V DC and reads past 10 MΩ, for example a Fluke 1587; not a purchase). Hold for **60 s**. Record the resistance. **Pass limit is > 10 MΩ.** NC #1 to NC #2 to the mushroom body is included by those two groups. The contact blocks need a stated isolation rating between poles. Do not apply 500 V across conductors that are still separate on the same side of the barrier.
