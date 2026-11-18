@@ -238,7 +238,7 @@
 <text class="s" x="36" y="1295">No second 120 Ω at the Teensy. Rcan is omitted if the GDS68 terminator is built in.</text>
 <text class="s" x="36" y="1314">NC #2 closed (released) pulls ESTOP_SENSE low. Open, pressed, or a broken W28 reads high. Firmware treats high as e-stop or a fault.</text>
 <rect x="36" y="1332" width="1014" height="150" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
-<text class="t" x="44" y="1350" font-weight="700">Pins 5, 6, 18, 19 — approved IF-04, D-012. All on LGND.</text>
+<text class="t" x="44" y="1350" font-weight="700">Pins 5, 6, 18, 19 and LATCH_RELEASE. All logic nets on LGND.</text>
 <text class="s" x="44" y="1368">pin 5 HEARTBEAT</text>
 <text class="n" x="360" y="1368" text-anchor="end">logic side, to the monostable</text>
 <text class="s" x="44" y="1384">Uopto TBD</text>
@@ -251,8 +251,8 @@
 <text class="n" x="900" y="1368" text-anchor="end">logic GND, pull-up TBD</text>
 <text class="s" x="520" y="1384">pin 19 I2C_SCL</text>
 <text class="n" x="900" y="1384" text-anchor="end">logic GND, pull-up TBD</text>
-<text class="s" x="520" y="1400">angle sensor</text>
-<text class="d" x="900" y="1400" text-anchor="end">TBD, not ordered</text>
+<text class="s" x="520" y="1400">LATCH_RELEASE</text>
+<text class="n" x="900" y="1400" text-anchor="end">74HC74 pin 4, gated by HEALTH</text>
 <text class="s" x="520" y="1416">pin 6 open / closed</text>
 <text class="n" x="900" y="1416" text-anchor="end">open HIGH, closed LOW, lead off HIGH</text>
 <text class="sec" x="36" y="1510">Barrier</text>
