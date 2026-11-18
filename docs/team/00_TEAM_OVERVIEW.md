@@ -54,7 +54,7 @@ Every requirement has an ID. Design docs, code comments, tests and the report re
 | REQ-15 | Backdrivable | Joint can be moved by hand when unpowered | ME | QA-T-M04 |
 | REQ-16 | Electrical isolation | No conductive path between mains and skin electrodes during human tests | EE | QA-T-H03 |
 | REQ-17 | Total mass on limb | Elbow kit + module ≤ 1.2 kg; knee kit + module ≤ 1.6 kg (targets) | ME | QA-T-M05 |
-| REQ-18 | Budget | ≤ $450 parts total (target ~$370) | PM | BOM |
+| REQ-18 | Budget | ≤ $700 parts total (D-010) | PM | BOM |
 | REQ-19 | Data logging | Angle, torque, EMG, state logged at ≥ 100 Hz | CS | QA-T-C03 |
 | REQ-20 | Hardware torque limit | For any human test, an output-torque limit independent of firmware, so a firmware fault cannot deliver the 22 Nm peak (provisional, D-009) | EE/ME | bench, before Human-Test Gate |
 
@@ -97,7 +97,7 @@ These are the places where one person's work plugs into another's. **Changing a 
 | IF-04 | Teensy pinout | EE ↔ CS | See table in `03_ELECTRONICS_ENGINEER.md` §4 (CAN1 pins 22/23, EMG A0, Kit ID A1, E-stop sense pin 2 per D-007: second NC contact to logic GND, LOW = released, HIGH = pressed or broken wire, LED pin 13, buzzer pin 3) |
 | IF-05 | Actuator protocol | EE ↔ CS | CAN 1 Mbps, IDs and frame format per seller manual; EE confirms bit rate + termination, CS writes driver |
 | IF-06 | Kit parameter set | ME ↔ CS | ME provides per kit: range (min/max °), hard-stop angles, lever length, kit mass + COM; CS stores them in `kit_params` |
-| IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz: `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault` (D-005) |
+| IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz (D-005): `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault` |
 | IF-08 | Test hooks | CS ↔ QA | Serial commands: `FAULT_INJECT <name>`, `SET_LIMIT`, `LOG ON/OFF`, `CAL START` (see CS file §9) |
 
 ---

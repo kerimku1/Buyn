@@ -57,7 +57,7 @@ The actuator ships from China and takes 1â€“3 weeks. **Order it first, on day 1â
 **Isolation (D-003):** Row 3 is now an isolated CAN transceiver, not the $10 Adafruit CAN Pal. Qty **1** on the Teensy / logic side is enough because the GIM8108-8 already has a driver-side transceiver; the overview's earlier qty 2 was for non-isolated CAN Pals. Official TI ISO1042DWEVM is $88.61 (Mouser) / $91.14 (DigiKey) if a formal EVM is preferred instead of the $23 MikroE board. Row 7 (USB isolator) moves to Week 1 because it is now a human-test requirement; it is still not on the critical path before the actuator. Live prices and the budget total are in `docs/budget.md`.
 
 4. Log every purchase in `docs/budget.md`: item, link, price, shipping, order date, arrival date, who received it.
-5. Budget cap: **$450** (REQ-18). Anything above needs a decision-log entry.
+5. Budget cap: **$700** (D-010). Anything above needs a decision-log entry.
 
 **Gate G2 (end of week 2):** everything ordered, tracking numbers logged.
 
@@ -77,7 +77,7 @@ Done last week:
 Planned this week (issue numbers):
 Blockers / help needed:
 Risks changed:
-Budget: spent $___ / $450
+Budget: spent $___ / $700 (D-010)
 ```
 
 ### Rules

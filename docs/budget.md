@@ -1,6 +1,16 @@
 # Budget (BOM)
 
-REQ-18 cap: **$450** parts total (target ~$370). Prices looked up on 2026-11-10 (America/New_York). Isolation items use live vendor prices (D-003); all other unit prices are from `docs/team/01_PRODUCT_MANAGER.md` §3. Shipping and tax are not included. Order / arrival / received-by columns stay blank until a purchase is placed (owner approval required before spending).
+REQ-18 cap: **$700** parts total (D-010). Counts part prices only: no shipping, no tax, and no lab stock. This replaces the ~$650 interim cap and the original $450 (target ~$370).
+
+## Current estimate (v6.1)
+
+**$684.11** with the clutch (D-009 stays). Electrical **$503.49**, mechanical **$167.63** (those two sum to **$671.12**, the same BOM without the clutch). Under the $700 cap. About $10 of small items are still unpriced, and no safe cuts reach $650.
+
+Unpriced floors (not in the $684.11): plate finish, G10 standoffs, M4 screws, remaining gate passives, thermal paste, clutch discs.
+
+**Spent to date:** $0.00.
+
+The line items below are the Week 1 snapshot (priced 2026-11-10, America/New_York), not the current estimate. Isolation items use live vendor prices (D-003); all other unit prices in that snapshot are from `docs/team/01_PRODUCT_MANAGER.md` §3. Shipping and tax are not included. Order / arrival / received-by columns stay blank until a purchase is placed (owner approval required before spending).
 
 **Qty assumption (isolated CAN):** order **1** isolated transceiver on the Teensy / logic side. The GIM8108-8 already has its own driver-side CAN transceiver, so a second isolated board is not required for v1. The overview originally listed qty 2 for non-isolated Adafruit CAN Pal boards; that qty is not carried over here.
 
@@ -19,10 +29,7 @@ REQ-18 cap: **$450** parts total (target ~$370). Prices looked up on 2026-11-10 
 | Aluminum flat bar 1"×1/4", M3/M4 hardware, dowel pins, straps, foam, connectors, fuse holder | 1 lot | $70.00 | $70.00 | PM guide §3 (midpoint of $60–80 range) | — | — | — |
 | **Total** |  |  | **$456.95** |  |  |  |  |
 
-**Spent to date:** $0.00. **Planned total:** $456.95.
-
-- vs REQ-18 cap $450: **over by $6.95** (tight with the spare Teensy).
-- vs ~$370 target: **over by $86.95**.
+**Week 1 snapshot total:** $456.95. Superseded by the v6.1 estimate above ($684.11 with the clutch, cap $700 per D-010).
 
 ## Isolation price notes (looked up 2026-11-10)
 
@@ -31,16 +38,6 @@ REQ-18 cap: **$450** parts total (target ~$370). Prices looked up on 2026-11-10 
 - **Official ISO1042 eval board (not used in the total above):** TI ISO1042DWEVM listed at **$88.61** (Mouser 595-ISO1042DWEVM) and **$91.14** (DigiKey 296-48235-ND) on distributor price tables aggregated at lookup; [ti.com/tool/ISO1042DWEVM](https://www.ti.com/tool/ISO1042DWEVM) showed the EVM out of stock on TI.com (no live sell price on that page). Substituting the Mouser price would raise the planned total to **$522.56**.
 - **ADM3053 alternative (not used in the total):** ADI EVAL-ADM3053EBZ list price **$106.59** on Analog Devices (sample/buy page). More expensive than the planned ISO1042 board; not selected here.
 
-## Options to get under the $450 cap (owner decides; PM is not choosing)
+## Cap (D-010)
 
-The planned total is $6.95 over the cap. Any of the following would close that gap; combinations would also move toward the ~$370 target.
-
-1. Drop the spare Teensy (−$36.00) → **$420.95**, under the cap, still $50.95 above the ~$370 target.
-2. Use the low end of the hardware allowance ($60.00 instead of $70.00) (−$10.00) → **$446.95**, under the cap.
-3. Use the low end of the e-stop range ($10.00 instead of $15.00) (−$5.00) → **$451.95**, still $1.95 over the cap.
-4. Combine low-end hardware + low-end e-stop (−$15.00) → **$441.95**.
-5. Check lab stock for the PSU, a Teensy, the isolator, or mechanical hardware (each of those lines could close the gap).
-6. Look for a cheaper ADuM4160 isolator in the original $15–30 guide band (the Adafruit 2107 is $34.95).
-7. Keep qty 1 for the isolated CAN board (already assumed). A second MikroE board would add $23.00. Switching to the official TI ISO1042DWEVM ($88.61–$91.14) or the ADM3053 eval board ($106.59) would move the total further over the cap.
-
-No money will be spent, and no option will be selected, until Mukhamed (owner) decides.
+The REQ-18 cap is **$700**, part prices only. The v6.1 estimate is **$684.11** with the clutch. No safe cuts reach the old ~$650 interim figure, so that interim cap is replaced. The clutch stays (D-009). Nothing is spent until the owner approves a purchase.
