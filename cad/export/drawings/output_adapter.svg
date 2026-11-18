@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420.0mm" height="297.0mm" viewBox="0 0 420.0 297.0">
+<rect width="100%" height="100%" fill="white"/>
+<circle cx="120.00" cy="130.00" r="51.20" stroke="#111" stroke-width="0.5" fill="none"/>
+<circle cx="120.00" cy="130.00" r="9.60" stroke="#c0392b" stroke-width="0.35" fill="none"/>
+<circle cx="152.00" cy="98.00" r="3.60" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="152.00" cy="162.00" r="3.60" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="88.00" cy="98.00" r="3.60" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="88.00" cy="162.00" r="3.60" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="152.00" cy="130.00" r="3.20" stroke="#333" stroke-width="0.35" fill="#333"/>
+<circle cx="120.00" cy="162.00" r="3.20" stroke="#333" stroke-width="0.35" fill="#333"/>
+<line x1="88.00" y1="172.00" x2="88.00" y2="166.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="152.00" y1="172.00" x2="152.00" y2="166.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="88.00" y1="166.00" x2="152.00" y2="166.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="88.00" y1="166.00" x2="89.60" y2="165.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="152.00" y1="166.00" x2="150.40" y2="165.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="120.00" y="164.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">40.0 bolt square</text>
+<circle cx="154.00" cy="120.89" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
+<circle cx="129.11" cy="96.00" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
+<circle cx="95.11" cy="105.11" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
+<circle cx="86.00" cy="139.11" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
+<circle cx="110.89" cy="164.00" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
+<circle cx="144.89" cy="154.89" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
+<text x="240.00" y="30.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">IF-02  (output side)</text>
+<text x="240.00" y="34.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Same 40 mm square and</text>
+<text x="240.00" y="38.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">the same asymmetric dowels</text>
+<text x="240.00" y="42.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">as the ring. +X is the</text>
+<text x="240.00" y="46.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">distal lever at 0°.</text>
+<text x="240.00" y="50.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Kit plate is the slip side;</text>
+<text x="240.00" y="54.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">this adapter is the</text>
+<text x="240.00" y="58.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">press / insert side.</text>
+<text x="240.00" y="62.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø4.2 STI, dowel Ø4.0.</text>
+<text x="240.00" y="66.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre Ø12.0.</text>
+<text x="240.00" y="71.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal"></text>
+<text x="240.00" y="75.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Dashed: output-flange</text>
+<text x="240.00" y="79.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">bolts 6× Ø3.4</text>
+<text x="240.00" y="83.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">on Ø44, phase 15°.</text>
+<text x="240.00" y="87.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">PLACEHOLDER. TBD-STEP.</text>
+<text x="240.00" y="91.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No hard-stop features.</text>
+<rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
+<rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
+<text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
+<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Output adapter</text>
+<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">6061-T651, 6.35 mm  +  steel M4 inserts</text>
+<text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
+<text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
+<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Rotates with the output flange.</text>
+<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Confirm the flange pattern on arrival.</text>
+</svg>

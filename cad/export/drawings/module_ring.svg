@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420.0mm" height="297.0mm" viewBox="0 0 420.0 297.0">
+<rect width="100%" height="100%" fill="white"/>
+<circle cx="120.00" cy="130.00" r="51.20" stroke="#111" stroke-width="0.5" fill="none"/>
+<circle cx="120.00" cy="130.00" r="9.60" stroke="#c0392b" stroke-width="0.35" fill="none"/>
+<circle cx="88.00" cy="162.00" r="3.60" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="88.00" cy="98.00" r="3.60" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="152.00" cy="162.00" r="3.60" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="152.00" cy="98.00" r="3.60" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="88.00" cy="130.00" r="3.20" stroke="#333" stroke-width="0.35" fill="#333"/>
+<circle cx="120.00" cy="98.00" r="3.20" stroke="#333" stroke-width="0.35" fill="#333"/>
+<line x1="88.00" y1="108.00" x2="88.00" y2="102.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="152.00" y1="108.00" x2="152.00" y2="102.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="88.00" y1="102.00" x2="152.00" y2="102.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="88.00" y1="102.00" x2="89.60" y2="101.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="152.00" y1="102.00" x2="150.40" y2="101.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="120.00" y="100.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">40.0 bolt square</text>
+<text x="230.00" y="30.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">IF-02  (module side)</text>
+<text x="230.00" y="34.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">4× M4 inserts on the</text>
+<text x="230.00" y="38.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">40 mm square, (±20, ±20)</text>
+<text x="230.00" y="42.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">in the lever frame.</text>
+<text x="230.00" y="46.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">This ring is rotated 180°</text>
+<text x="230.00" y="50.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">so +X follows the</text>
+<text x="230.00" y="54.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">proximal lever.</text>
+<text x="230.00" y="58.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Threads Ø4.2 (STI drill).</text>
+<text x="230.00" y="62.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Dowels Ø4.0 press,</text>
+<text x="230.00" y="66.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">at (+20, 0) and (0, −20)</text>
+<text x="230.00" y="71.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">in the lever frame.</text>
+<text x="230.00" y="75.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre bore Ø12.0.</text>
+<text x="230.00" y="79.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Torque 2.5 N·m.</text>
+<text x="230.00" y="83.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Disc Ø80. Ears to the columns.</text>
+<text x="230.00" y="87.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No hard-stop features.</text>
+<text x="230.00" y="91.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">IF-01 is on the module plate.</text>
+<rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
+<rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
+<text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
+<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Module IF-02 ring</text>
+<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">6061-T651, 6.35 mm  +  steel M4 inserts</text>
+<text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
+<text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
+<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Inserts installed before the kit is offered up.</text>
+<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Faces clean and dry. No lubricant.</text>
+</svg>

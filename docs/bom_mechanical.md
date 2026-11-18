@@ -22,8 +22,9 @@ v0.2 (10 November 2026) replaces the three oversized v0.1 sell units after a liv
 |---|---|---|---:|---:|---|---|
 | 1 | 6061-T6511 extruded flat bar, 1/4" × 1", 72" (6 ft). About 1.5 m is needed: finished levers are 0.18+0.23 m (elbow) and 0.23+0.35 m (knee) ≈ 0.99 m, plus kerf and a little scrap. One 72" bar (1.83 m) covers this and is cheaper than two 36" cuts ($12.68 each). | 1 length | $17.45 | **$17.45** | [Online Metals part 1143](https://www.onlinemetals.com/en/buy/aluminum/0-25-x-1-aluminum-rectangle-bar-6061-t6511-extruded/pid/1143) (72" / 6 ft listed at $17.45) | **No** |
 | 2 | 6061-T651 plate, 1/4" (≈6 mm), 12" × 12". Covers the module plate (110×110 mm), output adapter, four Ø64 mm hub plates, and two stop blocks. An 8"×8" sheet is too tight: two 110 mm squares will not sit side-by-side on 203 mm. | 1 sheet | $20.50 (on sale; regular $33.95) | **$20.50** | [RMP 12"×12"×1/4" 6061-T651](https://www.rmpstore.com/RMP-6061-T651-Aluminum-Sheet-12-Inch-x-12-Inch-x-14-Inch-Thick_p_4499.html) (in stock). Comparables: Shapiro $56.81, Speedy Metals $59.51, Online Metals $73.46 for the same 12"×12" size. | **Yes** (lab plate offcuts) |
-| 3 | M4×0.7 socket head cap screws, class 12.9, DIN 912 / ISO 4762. About 30 total: IF-02 uses 4 bolts × 2 joints × 2 kits = 16; each kit stop block uses 2× M4 = 4 more; remainder is spares and clamp-up practice. Split 15× 12 mm (single 6 mm plate) and 15× 16 mm (two 6 mm plates or a washer stack). | 15 pcs M4×12 + 15 pcs M4×16 | $0.13 each | **$3.90** | [Bolt Depot 6507, M4×12](https://boltdepot.com/Product-Details?product=6507) ($0.13 ea / $8.39 per 100); [Bolt Depot 6509, M4×16](https://boltdepot.com/Product-Details?product=6509) ($0.13 ea / $8.74 per 100) | **Yes** (generic M4 screws) |
-| 4 | M4 hex nuts (DIN 934, class 8.8, zinc) and M4 flat washers (DIN 125, zinc). Small working pack: 25 of each. Most IF-02 joints use steel inserts rather than nuts; the pack covers the few through-bolted joints, fixtures, and spares. | 25 nuts + 25 washers | $0.05 each | **$2.50** | [Bolt Depot 4784 nuts](https://boltdepot.com/Product-Details?product=4784) ($0.05 ea / $2.54 per 100); [Bolt Depot 4525 washers](https://boltdepot.com/Product-Details?product=4525) ($0.05 ea / $1.28 per 100) | **Yes** (generic M4) |
+| 3 | M4×0.7 socket head cap screws, class 12.9, DIN 912 / ISO 4762. IF-02 uses 4 bolts × 2 joints × 2 kits = 16 of the M4×16. Knee extension uses 2× M4×16 into the block. The three offset stops use M4×20 (row 3b), not M4×16. | 15 pcs M4×12 + 15 pcs M4×16 | $0.13 each | **$3.90** | [Bolt Depot 6507, M4×12](https://boltdepot.com/Product-Details?product=6507) ($0.13 ea / $8.39 per 100); [Bolt Depot 6509, M4×16](https://boltdepot.com/Product-Details?product=6509) ($0.13 ea / $8.74 per 100) | **Yes** (generic M4 screws) |
+| 3b | M4×0.7 × 20 mm socket head, class 12.9, ISO 4762. Stop bolts for SB-ELB-EXT, SB-ELB-FLX and SB-KNE-FLX: 2 per stop × 3 stops = 6. Head on the block, nut on the far side of the arc slot. Not in the $3.90 above. | 6 pcs | $0.14 each | **$0.84** | [Bolt Depot 6510, M4×20](https://boltdepot.com/Product-Details?product=6510) ($0.14 ea / $9.33 per 100), loaded 18 Nov 2026 | **Yes** (generic M4 screws) |
+| 4 | M4 hex nuts (DIN 934 / ISO 4032, class 8.8, zinc) and M4 flat washers (DIN 125 / ISO 7089, zinc). The pack is 25 of each. Six nuts and six washers are installed on the three offset stops (2 per stop). The rest stay spares. No extra pack is required. | 25 nuts + 25 washers | $0.05 each | **$2.50** | [Bolt Depot 4784 nuts](https://boltdepot.com/Product-Details?product=4784) ($0.05 ea / $2.54 per 100); [Bolt Depot 4525 washers](https://boltdepot.com/Product-Details?product=4525) ($0.05 ea / $1.28 per 100) | **Yes** (generic M4) |
 | 5 | M4×0.7 helical thread-repair kit for aluminium: HSS drill, STI tap, installation tool, tang-break tool, and **25 stainless-steel inserts**. IF-02 module-side threads (4 on the module plate + 4 on the output adapter = 8), plus spares for repeated kit swaps. Do not tap M4 into bare 6061 on the module faces. The live product page does not state insert length; IF-02 plates are 6 mm, so 1.5D (6.0 mm) inserts are required. If the kit inserts are shorter, add the confirmed 6.0 mm 12-pack below (not in the totals). | 1 kit (25 inserts) | $11.99 | **$11.99** | [Amazon, BILITOOLS M4×0.7 kit](https://www.amazon.com/BILITOOLS-Thread-Repair-Drill-Helicoil/dp/B09WN575ZR) (in stock, $11.99). Confirmed-length name-brand alternative, not used in the totals: [E-Z Lok EK40415](https://www.amazon.com/E-Z-Lok-Threaded-Insert-Products/dp/B0092QXE7Y) (10× 6 mm inserts, tap and tool) $37.97. The v0.1 Heli-Coil 5546-4 kit is still [Autoplicity $45.88](https://autoplicity.com/3620513-heli-coil-5546-4) (2 left at that price). Solid E-Z Lok M4 inserts with M8-1.25 exteriors were not used: they are 7.49 mm long, so they would stand proud of the 6 mm plate. | **Possible** (university shops often have helical-insert tools, more often in M6/M8 than M4; if the lab already has the M4 STI tap and tool, only the $4.51 insert pack is needed). Treated as **No** in the lab-stock remainder. |
 | 5b | Optional only, if the BILITOOLS inserts are shorter than 6 mm, or if the lab already has the M4 STI tap and tool: M4×0.7 × 6.0 mm (1.5D) free-running helical inserts, 12-pack. | 1 pack (12) | $4.51 | — (not in the totals; buy only if needed) | [Thread Tool Supply, part 83155](https://www.threadtoolsupply.com/m4x07-helical-thread-inserts.html) $4.51, in stock. | Same as row 5 |
 | 6 | M5×0.8 × 20 mm SHCS, class 12.9. Lever-to-hub joints: 2 bolts per lever × 4 levers (elbow proximal/distal + knee proximal/distal) = 8. | 8 pcs | $0.15 each | **$1.20** | [Bolt Depot 6523](https://boltdepot.com/Product-Details?product=6523) ($0.15 ea / $9.69 per 100) | **No** |
@@ -41,21 +42,37 @@ v0.2 (10 November 2026) replaces the three oversized v0.1 sell units after a liv
 
 ---
 
+**Not in the totals.** The placeholder output-flange screws (cad/README A3) now pass through the 4 mm spacer as well as the 6.35 mm adapter, so they are not shorter than **M3×16** (4 + 6.35 mm of grip, plus thread into the motor). Confirm the length against the seller STEP before buying. No price is added here.
+
 ## Totals (shipping and tax excluded)
 
 Verified lines only. 5b (optional 6 mm insert pack), 13b (springs) and 14c (weights) are **not** in either total. 14b (2020 extrusion) is an optional alternative and is **not** added on top of the plywood line.
 
 | | Amount |
 |---|---:|
-| **A. Total if everything above is bought new** | **$190.53** |
-| Lab-stock candidates (Yes rows, and the $2.75 of M3 screws in row 8) | $126.53 |
+| **A. Total if everything above is bought new** | **$191.37** |
+| Lab-stock candidates (Yes rows, and the $2.75 of M3 screws in row 8) | $127.37 |
 | **B. Total if lab-stock candidates come from the lab** | **$64.00** |
 
 What remains in total B (must still be bought unless Mukhamed or the lab later covers them): the 1"×1/4" bar ($17.45), the BILITOOLS M4 insert kit ($11.99), M5×20 screws ($1.20), hardened dowels ($11.15), M3 heat-set inserts ($11.99), and the VELCRO strap roll ($10.22).
 
-If the lab also has hook-and-loop, total B falls to **$53.78**. If it already has an M4 STI tap and installation tool, the kit can be replaced by the $4.51 insert pack and total B falls to **$56.52** (or to **$46.30** if hook-and-loop is covered as well). If the BILITOOLS inserts are shorter than 6 mm and the $4.51 pack has to be added, totals A and B each rise by **$4.51**, to **$195.04** and **$68.51**.
+If the lab also has hook-and-loop, total B falls to **$53.78**. If it already has an M4 STI tap and installation tool, the kit can be replaced by the $4.51 insert pack and total B falls to **$56.52** (or to **$46.30** if hook-and-loop is covered as well). If the BILITOOLS inserts are shorter than 6 mm and the $4.51 pack has to be added, totals A and B each rise by **$4.51**, to **$195.88** and **$68.51**.
 
-If the Prusa PETG, RMP plate, and VELCRO sales have ended at order time, use the regular prices ($29.99, $33.95, and $11.35). That would raise total A by **$20.58** to **$211.11**; total B would rise by **$1.13** to **$65.13**.
+If the Prusa PETG, RMP plate, and VELCRO sales have ended at order time, use the regular prices ($29.99, $33.95, and $11.35). That would raise total A by **$20.58** to **$211.95**; total B would rise by **$1.13** to **$65.13**.
+
+### Stop-hardware delta against PM v6.1 ($684.11)
+
+Nothing in this delta is ordered. v6.1 is taken as already containing row 2 (the 6061 plate) and row 4 (25 nuts and 25 washers). The four blocks replace the shim offcuts and are cut from that plate.
+
+| Item | Qty, both kits | Material | Make or buy | Cost |
+|---|---|---|---|---|
+| SB-ELB-EXT, SB-ELB-FLX, SB-KNE-EXT, SB-KNE-FLX | 4 blocks | 6061-T651 | Make, from the row 2 plate | make, $0 material from stock |
+| ISO 4762 M4×20, Bolt Depot 6510 | 6 (2 × elbow ext, 2 × elbow flex, 2 × knee flex) | class 12.9 steel | Buy | 6 × $0.14 = **$0.84** |
+| ISO 4032 M4 nuts, Bolt Depot 4784 | 6 installed | class 8 steel | Already in row 4's pack of 25 | $0 added |
+| ISO 7089 M4 washers, Bolt Depot 4525 | 6 installed | steel | Already in row 4's pack of 25 | $0 added |
+| Separate stop shims | removed | — | were offcuts | $0 |
+
+**Net change vs $684.11: +$0.84 → $684.95.** That is **$15.05** under the $700 cap. Knee extension stays on the M4×16 already in row 3. Custom nut plates were not used; the standard nuts and washers pass §5.6 G.
 
 ---
 
@@ -95,7 +112,7 @@ The PTFE / UHMW tape stays a Yes lab-stock item, so that $47.10 saving appears o
 
 ## Implications vs the PM $70 lot and REQ-18
 
-- Buy-new mechanical total **$190.53** still exceeds the entire un-itemized **$70** lot, even before EE’s connectors, fuse holder, and wire that the same lot is also supposed to cover. It is **$110.77** lower than the v0.1 figure of **$301.30**.
+- Buy-new mechanical total **$191.37** (the v0.2 pack total of $190.53 plus the $0.84 M4×20 line) still exceeds the entire un-itemized **$70** lot, even before EE’s connectors, fuse holder, and wire that the same lot is also supposed to cover. The v0.2 pack check itself was **$110.77** lower than the v0.1 figure of **$301.30**.
 - If the lab provides every Yes-flagged line, mechanical still needs about **$64.00** (or **$53.78** if the lab also has hook-and-loop). That is the figure PM should use for a W2 budget recut, together with Electrical’s missing electronics lines. v0.1 total B was **$127.67**.
 - The four items called out at the top (plate, filament, stop-pad rubber, steel inserts) are **$71.48** new (was **$101.37** in v0.1) and are still the first things to check in lab stock.
 - No money should be spent until Mukhamed approves a purchase list. Isolation and e-stop requirements are unchanged by this BOM. Quality Check has not signed the Human-Test Gate; this list is for parts, not for wearing the powered device.

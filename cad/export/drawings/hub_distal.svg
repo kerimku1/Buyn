@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420.0mm" height="297.0mm" viewBox="0 0 420.0 297.0">
+<rect width="100%" height="100%" fill="white"/>
+<circle cx="150.00" cy="140.00" r="36.80" stroke="#111" stroke-width="0.5" fill="none"/>
+<circle cx="150.00" cy="140.00" r="59.80" stroke="#bbb" stroke-width="0.35" fill="none" stroke-dasharray="1.2 0.8"/>
+<line x1="150.00" y1="140.00" x2="179.90" y2="191.79" stroke="#c0392b" stroke-width="0.35" fill="none"/>
+<circle cx="173.00" cy="117.00" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="173.00" cy="163.00" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="127.00" cy="117.00" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="127.00" cy="163.00" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="173.00" cy="140.00" r="2.31" stroke="#333" stroke-width="0.35" fill="#333"/>
+<circle cx="150.00" cy="163.00" r="2.31" stroke="#333" stroke-width="0.35" fill="#333"/>
+<circle cx="150.00" cy="140.00" r="6.90" stroke="#c0392b" stroke-width="0.35" fill="none"/>
+<text x="270.00" y="28.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">IF-02  kit side (slip)</text>
+<text x="270.00" y="32.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">40 mm square, dowels</text>
+<text x="270.00" y="36.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">at (+20, 0), (0, −20).</text>
+<text x="270.00" y="40.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø4.5 clearance,</text>
+<text x="270.00" y="44.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">dowel Ø4.02.</text>
+<text x="270.00" y="48.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre Ø12.0.</text>
+<text x="270.00" y="52.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal"></text>
+<text x="270.00" y="56.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">HARD STOP TAB</text>
+<text x="270.00" y="60.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Width 16 mm,</text>
+<text x="270.00" y="64.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">root fillet R4.</text>
+<text x="270.00" y="69.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Tip on r=52</text>
+<text x="270.00" y="73.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">(root at the Ø64 disc).</text>
+<text x="270.00" y="77.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centreline at -60°</text>
+<text x="270.00" y="81.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">from the lever (+X).</text>
+<text x="270.00" y="85.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Lug for the M5s is on</text>
+<text x="270.00" y="89.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">the inner face, not in</text>
+<text x="270.00" y="93.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">the tab plane.</text>
+<text x="270.00" y="97.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">M5 taps at r=60</text>
+<text x="270.00" y="101.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">and r=100.</text>
+<rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
+<rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
+<text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
+<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Distal hub  (both kits)</text>
+<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">6061-T651, 6.35 mm</text>
+<text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
+<text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
+<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">One distal hub serves both kits.</text>
+<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Engrave 0° and the flexion arrow on +X.</text>
+</svg>
