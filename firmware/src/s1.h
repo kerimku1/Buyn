@@ -8,9 +8,9 @@
 // The hardware monostable (about 10 ms, RC TBD in E2) is retriggered by
 // each edge. This file does not pick that RC.
 //
-// Pin 6 is the logic-side latch. Polarity is kCutStateHighIsCut
-// (PROVISIONAL, D-012 TBD). A cut in ARMED/ASSIST/HOLD/RETURN latches
-// POWER_CUT. A cut in any state refuses ARM.
+// Pin 6 is the logic-side latch (powers up off). Polarity is
+// kCutStateHighIsCut. PROVISIONAL: D-012 does not name the level.
+// A cut in ARMED/ASSIST/HOLD/RETURN latches POWER_CUT. A cut refuses ARM.
 
 #include "types.h"
 
