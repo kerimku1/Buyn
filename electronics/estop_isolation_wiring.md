@@ -34,7 +34,7 @@ flowchart TB
     P86["F4 pin 86"]
     COIL["F4 coil, pin 86 to pin 85"]
     P85["F4 pin 85"]
-    QW["Low-side transistor, at least 60 V, part TBD"]
+    QW["Low-side transistor, at least 100 V, part TBD"]
     NEG["PSU return"]
     BUCK["D24V10F5"]
     PSU --> F1
@@ -81,9 +81,16 @@ Pressing the e-stop opens NC #1. The coil drops. The NO contact opens. **Only 24
 
 The coil has one series path, and the diagram is that path: 1 A fuse, NC #1, pin 86, the coil, pin 85, the low-side transistor, PSU return. The transistor can only open. It cannot bypass NC #1.
 
-Suppression is not in that series path. A diode and the SMAJ33A sit **in series with each other, across the coil**. The diode cathode is at pin 86 (the positive end). The diode anode ties to the SMAJ33A anode, and the SMAJ33A cathode is at pin 85. While the coil is on, the pair sees 24 V and does not conduct. At turn-off the clamp is about 33 V + 0.7 V, so the coil current falls quickly. A plain diode in parallel with the TVS is the wrong connection: the diode would clamp first, at about 0.7 V, and the release can stretch to tens of ms. Release with this series clamp fitted is measured in QA-T-S06.
+Suppression is not in that series path. A diode and the SMAJ33A sit **in series with each other, across the coil**. The diode cathode is at pin 86 (the positive end). The diode anode ties to the SMAJ33A anode, and the SMAJ33A cathode is at pin 85. While the coil is on, the pair sees 24 V and does not conduct. A plain diode in parallel with the TVS is the wrong connection: the diode would clamp first, at about 0.7 V, and the release can stretch to tens of ms. Release with this series clamp fitted is measured in QA-T-S06.
 
-The transistor’s drain, or collector, then sits at the supply plus that clamp, about 24 V + 34 V = 58 V. No transistor is chosen. The part is **TBD** and must be rated at least **60 V**. It is not ordered.
+The transistor’s drain, or collector, sits at the supply plus the TVS plus the diode drop. Littelfuse SMAJ33A: V_BR is **36.7 V min to 40.6 V max** at 1 mA, and V_C is **53.3 V** at 7.5 A. With V_F about 0.7 V:
+
+- 24 V + 40.6 V + 0.7 V = **65.3 V**
+- 28.8 V + 40.6 V + 0.7 V = **70.1 V** (28.8 V is the PSU maximum used here)
+- 24 V + 53.3 V + 0.7 V = **78.0 V**
+- 28.8 V + 53.3 V + 0.7 V = **82.8 V**
+
+The coil is 24 V / 324 Ω, about 74 mA, so the TVS is nearer V_BR than V_C. The rating still covers V_C. No transistor is chosen. The part is **TBD**, must be rated at least **100 V** (V_DS or V_CE), and is not ordered.
 
 ## Wire list
 
@@ -104,7 +111,7 @@ Gauge for the motor bus is **18 AWG** (team minimum 20 AWG), sized for the **7.5
 | W09 | COIL_FEED | S2, 1 A fuse load | E-stop NC #1, terminal A | 22 AWG | Brown | Ferrule. Only feed into NC #1 |
 | W10 | COIL_86 | NC #1, terminal B | F4 pin 86 | 22 AWG | Brown | Only wire leaving NC #1. Does not go to the transistor |
 | W11 | COIL | F4 pin 86 | F4 pin 85 | relay winding, 324 Ω | — | Inside the relay. Not a harness wire |
-| W12 | COIL_85 | F4 pin 85 | Watchdog transistor drain or collector | 22 AWG | Brown | Part TBD, at least 60 V. Not ordered |
+| W12 | COIL_85 | F4 pin 85 | Watchdog transistor drain or collector | 22 AWG | Brown | Part TBD, at least 100 V. Not ordered |
 | W13 | COIL_LO | Transistor source or emitter | PSU −V | 22 AWG | Black | Ferrule |
 
 Series check, and the only coil path: W04 to S2, W09, NC #1, W10, pin 86, W11, pin 85, W12, the transistor, W13, PSU −V. Nothing else ties NC #1 to the drain. The series diode and SMAJ33A sit across pin 86 and pin 85, in parallel with the winding, and they do not conduct while the coil is on. Both NC #1 and the transistor must conduct for the coil to pull in.
@@ -170,11 +177,15 @@ Nets that must stay on the logic side: W24–W37, and NC #2.
 
 Do these with the actuator off a person. Nothing is ordered, so these are the checks for the built proposal, not a purchase list.
 
-**H01, REQ-12.** Press the e-stop. 24V_MOTOR, measured at the GDS68 connector, falls **below 1 V within 50 ms**. From 24 V that needs a time constant τ ≤ 50 ms / ln(24) ≈ **15.7 ms**. The TL431 shunt does not help: it does not conduct below 32.4 V. The power LED and the driver’s own draw are not counted. The GIM8108-8 manual rev 1.4 lists standby under 10 mA, which is not a 50 ms discharge. VCC2 may stay up. That is not a failed cut.
+**H01, REQ-12.** Press the e-stop. 24V_MOTOR, measured at the GDS68 connector, falls **below 1 V within 50 ms**. Size the bleed from **34 V**, not from 24 V, because the bus is allowed up to 34 V. The TL431 shunt does not help: it does not conduct below 32.4 V. The power LED and the driver’s own draw are not counted. The GIM8108-8 manual rev 1.4 lists standby under 10 mA, which is not a 50 ms discharge. VCC2 may stay up. That is not a failed cut.
 
-The GDS68 input capacitance is **TBD**. SteadyWin GIM8108-8 使用手册 rev 1.4, sections 2.2, 2.3, and 2.4.1, describes the XT30 power terminal (15–60 V on that page, 12/72 V in the spec table) and does not state a bus capacitance. The GIM6010-8 manual rev 2.2, which the seller points at for the same GDS68 board, also does not state one. Before R is frozen, measure the capacitance at the GDS68 power pins with the supply harness disconnected. Then set the bleed resistor to **R ≤ 15.7 ms / C**.
+The TE F4 1 Form C sheet gives operate time **7 ms typical** and release time **2 ms typical**, for an unsuppressed coil, and it says a parallel suppressor increases the release time. It does not give that longer release, and it does not give a changeover transit time in milliseconds (the load curve only names transit time). So **t_release and t_transfer are TBD** until QA-T-S06. Conservative assumption until then: t_release = **7 ms** (the only longer mechanical time on the sheet) and t_transfer = **2 ms** (the published release figure, used because no transit duration is stated).
 
-Example only, not a part to order: at 1000 µF, R ≤ 15.7 Ω, so **15 Ω**. Energy in that example is ½CV² = ½ × 1000 µF × 24² ≈ **0.288 J**. The peak is 24² / 15 ≈ **38 W**, and it decays. The supply is open while 87a is closed, so this is a pulse, not a continuous bleeder, and the continuous wattage is not 38 W. The part has to absorb that pulse. Value, pulse rating, and gauge stay **TBD** until C is measured. Nothing is ordered.
+τ ≤ (50 ms − t_release − t_transfer) / ln(34) = (50 − 7 − 2) / ln(34) = 41 / 3.526 ≈ **11.6 ms**. Then **R ≤ τ / C**.
+
+The GDS68 input capacitance is still **TBD**. SteadyWin GIM8108-8 使用手册 rev 1.4, sections 2.2, 2.3, and 2.4.1, and the GIM6010-8 manual rev 2.2 do not state a bus capacitance. Measure C at the GDS68 power pins with the supply harness disconnected before R is frozen.
+
+Example only, not a part to order: at 1000 µF, R ≤ 11.6 Ω, so **11 Ω**. Energy is ½CV² = ½ × 1000 µF × 34² ≈ **0.58 J**. The peak is V²/R = 34² / 11 ≈ **105 W**, and it decays. The supply is open while 87a is closed, so this is not a continuous load. The resistor’s pulse-energy rating must be at least that **0.58 J** (in general at least ½C × 34² once C is measured), and it must tolerate the V²/R peak. Value, pulse rating, and gauge stay **TBD**. Nothing is ordered.
 
 W17 and W18 are that bleed: 24V_MOTOR (pin 30) through 87a to −V, and only while the relay is open.
 
@@ -185,3 +196,5 @@ H01 also includes the sense wire. Pin 2 is **INPUT_PULLUP** to 3.3 V. There is n
 - Sense wire shorted to logic GND while the button is pressed: pin 2 may read **LOW**. The bus must still fall. Pin 2 cannot see that short.
 
 **H03, REQ-16.** Power off first. Disconnect the laptop, the power bank, and any charger. Short every hazardous-side conductor together: PSU +V, PSU −V, PSU earth, both fuse branches, relay pins 30, 85, 86, 87, and 87a, the coil clamp, the shunt node, GDS68 V+ and GND, CAN_H, CAN_L, VCC2, GND2, and NC #1. Short every isolated / human-side conductor together: Teensy GND, VIN, 3.3 V, pin 2, MyoWare V+, GND, ENV, and RAW, the electrode snaps, kit-ID A1, NC #2, the power-bank leads, and the ISO1042 logic-side pins (VCC1, GND1, TXD, RXD). Then apply **500 V DC** between the two groups with an insulation tester (one that sources 500 V DC and reads past 10 MΩ, for example a Fluke 1587; not a purchase). Hold for **60 s**. Record the resistance. **Pass limit is > 10 MΩ.** NC #1 to NC #2 to the mushroom body is included by those two groups. The contact blocks need a stated isolation rating between poles. Do not apply 500 V across conductors that are still separate on the same side of the barrier.
+
+Second test, same limits, on the USB isolator the drawing names: **Adafruit #2107** (ADuM4160). This page does not use an Olimex USB-ISO. With the laptop still disconnected, short the #2107 laptop-side USB pins (VBUS, D+, D−, and GND) and the shield together. The logic side is the group already shorted above, which includes the #2107 device port. Apply **500 V DC** between those two groups, hold **60 s**, and record the resistance. **Pass limit is > 10 MΩ.**
