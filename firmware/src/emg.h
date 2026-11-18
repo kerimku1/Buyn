@@ -27,15 +27,19 @@ constexpr float kEmgSatV = 3.25f;
 constexpr uint32_t kEmgOnUs = 30000u;       // effort sets at >= this above thr_on
 constexpr uint32_t kEmgOffUs = 100000u;     // effort clears at >= this below thr_off
 constexpr uint32_t kEmgSatUs = 500000u;     // quality / reject when strictly greater
-constexpr uint32_t kEmgFlatUs = 2000000u;   // exactly-constant ENV, strictly greater
+constexpr uint32_t kEmgFlatUs = 2000000u;   // flat run, fault when strictly greater
 constexpr uint32_t kEmgRestUs = 5000000u;
 constexpr uint32_t kEmgMvcUs = 3000000u;
 constexpr uint32_t kEmgGapUs = 3000000u;
 constexpr int kEmgMvcRepeats = 3;
-// PROVISIONAL schedule reading. §6 says "~20 s" and "3 × 3 s MVC with
-// 3 s rests". This build is 5 s rest, then MVC / rest / MVC / rest / MVC
-// with no rest after the last contraction (20.0 s). A rest after every
-// MVC, including the last, would be 23 s.
+// PM confirmed 20.0 s: 5 s rest, then MVC / rest / MVC / rest / MVC.
+// PROVISIONAL: a run whose ENV counts stay within this many counts
+// (max - min) is flat. PM, so a 1-count rest is not "exactly constant".
+constexpr uint16_t kEmgFlatCounts = 1;
+// PROVISIONAL: QA/PM. Reject when thr_on is at or above this fraction
+// of the MVC value (mean of the top 10% envelope). Otherwise a noisy
+// rest can accept a threshold the contraction never crosses.
+constexpr float kEmgThrOnMaxFrac = 0.8f;
 
 // PROVISIONAL: §6 allows a 1st-order low-pass with fc ≈ 5–10 Hz and does
 // not name one cutoff. 8 Hz is inside that band and close to a 50 ms
@@ -47,7 +51,8 @@ enum EmgReject : uint8_t {
   EMG_REJECT_NONE = 0,
   EMG_REJECT_SATURATED,
   EMG_REJECT_FLAT,
-  EMG_REJECT_SPAN
+  EMG_REJECT_SPAN,
+  EMG_REJECT_THR
 };
 
 // One-tick prompts. main prints them. The opening CAL REST is printed
@@ -61,7 +66,8 @@ enum EmgNote : uint8_t {
   EMG_NOTE_OK,
   EMG_NOTE_BAD_SAT,
   EMG_NOTE_BAD_FLAT,
-  EMG_NOTE_BAD_SPAN
+  EMG_NOTE_BAD_SPAN,
+  EMG_NOTE_FAIL_THR
 };
 
 enum EmgCalState : uint8_t {
@@ -95,5 +101,8 @@ void emg_init(void);
 bool emg_cal_allowed(DeviceState state);
 void emg_cal_begin(void);
 void emg_cal_abort(void);
+// Drop a previously accepted calibration. main calls this when EMG_BAD
+// latches, so RESET returns to IDLE with ARM still refused.
+void emg_clear_cal(void);
 bool emg_fault_is_active(DeviceState state, FaultCode latched, bool quality_bad);
 EmgOutput emg_update(uint16_t env_counts, uint16_t raw_counts, float dt_s, bool in_calibrate);

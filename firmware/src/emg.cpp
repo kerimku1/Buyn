@@ -19,9 +19,16 @@ enum Phase : uint8_t { PH_IDLE = 0, PH_REST, PH_MVC, PH_GAP };
 float g_env_f = 0.0f;
 bool g_seeded = false;
 uint32_t g_flat_us = 0;
-uint16_t g_flat_ref = 0;
+uint16_t g_flat_min = 0;
+uint16_t g_flat_max = 0;
 bool g_have_flat = false;
 uint32_t g_sat_us = 0;
+// Lead-off watch: the first ~500 ms after CAL START.
+bool g_lead_open = false;
+bool g_lead_have = false;
+uint16_t g_lead_min = 0;
+uint16_t g_lead_max = 0;
+uint32_t g_lead_us = 0;
 
 bool g_running = false;
 Phase g_phase = PH_IDLE;
@@ -75,22 +82,64 @@ void update_filter(float env_v, float dt_s) {
   g_env_f += alpha * (env_v - g_env_f);
 }
 
-void update_quality(uint16_t env_counts, float env_v, uint32_t dt_us) {
+void note_flat_sample(uint16_t counts, uint32_t dt_us) {
+  // PROVISIONAL (kEmgFlatCounts): max - min <= 1 count over the run.
   if (!g_have_flat) {
-    g_flat_ref = env_counts;
+    g_flat_min = counts;
+    g_flat_max = counts;
     g_have_flat = true;
     g_flat_us = 0;
-  } else if (env_counts == g_flat_ref) {
+    return;
+  }
+  const uint16_t mn = (counts < g_flat_min) ? counts : g_flat_min;
+  const uint16_t mx = (counts > g_flat_max) ? counts : g_flat_max;
+  if (static_cast<uint16_t>(mx - mn) <= kEmgFlatCounts) {
+    g_flat_min = mn;
+    g_flat_max = mx;
     if (g_flat_us <= kEmgFlatUs) g_flat_us += dt_us;
   } else {
-    g_flat_ref = env_counts;
+    g_flat_min = counts;
+    g_flat_max = counts;
     g_flat_us = 0;
   }
+}
+
+void update_quality(uint16_t env_counts, float env_v, uint32_t dt_us) {
+  note_flat_sample(env_counts, dt_us);
   if (env_v >= kEmgSatV) {
     if (g_sat_us <= kEmgSatUs) g_sat_us += dt_us;
   } else {
     g_sat_us = 0;
   }
+}
+
+// True once the opening ~500 ms after CAL START has stayed within the
+// flat band. A jump of 2 or more counts closes the watch: that lead is
+// not dead, and the 2 s flatline check still applies later.
+bool lead_off_flat(uint16_t counts, uint32_t dt_us) {
+  if (!g_lead_open) return false;
+  if (!g_lead_have) {
+    g_lead_min = counts;
+    g_lead_max = counts;
+    g_lead_have = true;
+    g_lead_us = dt_us;
+  } else {
+    const uint16_t mn = (counts < g_lead_min) ? counts : g_lead_min;
+    const uint16_t mx = (counts > g_lead_max) ? counts : g_lead_max;
+    if (static_cast<uint16_t>(mx - mn) <= kEmgFlatCounts) {
+      g_lead_min = mn;
+      g_lead_max = mx;
+      g_lead_us += dt_us;
+    } else {
+      g_lead_open = false;
+      return false;
+    }
+  }
+  if (g_lead_us > kEmgSatUs) {
+    g_lead_open = false;
+    return true;
+  }
+  return false;
 }
 
 bool sat_tripped(void) { return g_sat_us > kEmgSatUs; }
@@ -166,6 +215,7 @@ void fail_cal(EmgReject why) {
   g_off_us = 0;
   if (why == EMG_REJECT_SATURATED) g_note = EMG_NOTE_BAD_SAT;
   else if (why == EMG_REJECT_FLAT) g_note = EMG_NOTE_BAD_FLAT;
+  else if (why == EMG_REJECT_THR) g_note = EMG_NOTE_FAIL_THR;
   else g_note = EMG_NOTE_BAD_SPAN;
 }
 
@@ -202,6 +252,18 @@ void finish_cal(void) {
   const float rise = (std_term > frac_term) ? std_term : frac_term;
   g_thr_on = rest + rise;
   g_thr_off = rest + kEmgOffFraction * (g_thr_on - rest);
+  // PROVISIONAL fraction kEmgThrOnMaxFrac. Compared to the MVC value
+  // already used for the threshold (mean of the top 10%).
+  if (g_thr_on >= kEmgThrOnMaxFrac * mvc) {
+    g_cal_ok = false;
+    g_cal_state = EMG_CAL_BAD;
+    g_reject = EMG_REJECT_THR;
+    g_note = EMG_NOTE_FAIL_THR;
+    g_thr_on = 0.0f;
+    g_thr_off = 0.0f;
+    g_effort = false;
+    return;
+  }
   g_cal_ok = true;
   g_cal_state = EMG_CAL_OK;
   g_reject = EMG_REJECT_NONE;
@@ -293,9 +355,15 @@ void emg_init(void) {
   g_env_f = 0.0f;
   g_seeded = false;
   g_flat_us = 0;
-  g_flat_ref = 0;
+  g_flat_min = 0;
+  g_flat_max = 0;
   g_have_flat = false;
   g_sat_us = 0;
+  g_lead_open = false;
+  g_lead_have = false;
+  g_lead_min = 0;
+  g_lead_max = 0;
+  g_lead_us = 0;
   g_running = false;
   g_phase = PH_IDLE;
   g_phase_us = 0;
@@ -333,7 +401,19 @@ void emg_cal_begin(void) {
   g_reject = EMG_REJECT_NONE;
   g_finished_pulse = false;
   g_note = EMG_NOTE_NONE;
+  // The first ~500 ms is measured from this call, not from earlier samples.
+  g_sat_us = 0;
+  g_flat_us = 0;
+  g_have_flat = false;
+  g_lead_open = true;
+  g_lead_have = false;
+  g_lead_us = 0;
   clear_acceptance();
+}
+
+void emg_clear_cal(void) {
+  clear_acceptance();
+  if (!g_running) g_cal_state = EMG_CAL_NONE;
 }
 
 void emg_cal_abort(void) {
@@ -365,7 +445,9 @@ EmgOutput emg_update(uint16_t env_counts, uint16_t raw_counts, float dt_s, bool 
   // or a flatline (> 2 s exactly constant) is already true, instead of
   // waiting out the ~20 s. The span check still waits for both windows.
   if (g_running && in_calibrate) {
+    const bool lead_flat = lead_off_flat(env_counts, dt_us);
     if (sat_tripped()) fail_cal(EMG_REJECT_SATURATED);
+    else if (lead_flat) fail_cal(EMG_REJECT_FLAT);
     else if (flat_tripped()) fail_cal(EMG_REJECT_FLAT);
     else take_cal_sample(g_env_f, dt_us);
   }
