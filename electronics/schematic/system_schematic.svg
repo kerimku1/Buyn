@@ -141,16 +141,18 @@
 <text class="n" x="682" y="808" text-anchor="end">24V_MOTOR</text>
 <text class="s" x="378" y="823">Q3 B via Rbase 10 kΩ</text>
 <text class="d" x="682" y="823" text-anchor="end">SH_K → SH_BASE</text>
-<text class="s" x="378" y="838">Q3 C via Rcol 1 kΩ</text>
-<text class="n" x="682" y="838" text-anchor="end">SH_COL → SH_Z</text>
-<text class="s" x="378" y="853">Rgate 100 Ω</text>
-<text class="n" x="682" y="853" text-anchor="end">SH_Z → SH_GATE</text>
-<text class="s" x="378" y="868">D 1N5245B K</text>
-<text class="n" x="682" y="868" text-anchor="end">SH_GATE</text>
-<text class="s" x="378" y="883">Rpd 100 kΩ</text>
-<text class="d" x="682" y="883" text-anchor="end">SH_GATE → PSU −V</text>
-<text class="s" x="378" y="898">Rcomp + 10 nF</text>
-<text class="d" x="682" y="898" text-anchor="end">SH_K → SH_REF</text>
+<text class="s" x="378" y="838">Rbe 560 Ω</text>
+<text class="d" x="682" y="838" text-anchor="end">SH_BASE → 24V_MOTOR</text>
+<text class="s" x="378" y="853">Q3 C via Rcol 1 kΩ</text>
+<text class="n" x="682" y="853" text-anchor="end">SH_COL → SH_Z</text>
+<text class="s" x="378" y="868">Rgate 100 Ω</text>
+<text class="n" x="682" y="868" text-anchor="end">SH_Z → SH_GATE</text>
+<text class="s" x="378" y="883">D 1N5245B K</text>
+<text class="n" x="682" y="883" text-anchor="end">SH_GATE</text>
+<text class="s" x="378" y="898">Rpd 100 kΩ</text>
+<text class="d" x="682" y="898" text-anchor="end">SH_GATE → PSU −V</text>
+<text class="s" x="378" y="913">Rcomp + 10 nF</text>
+<text class="d" x="682" y="913" text-anchor="end">SH_K → SH_REF</text>
 <rect x="720" y="760" width="300" height="145" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
 <text class="t" x="728" y="776" font-weight="700">Buck on 24V_AUX; LED on 24V_MOTOR</text>
 <text class="d" x="728" y="792">buck is upstream of D1</text>
@@ -191,8 +193,10 @@
 <text class="n" x="328" y="1188" text-anchor="end">ARM_BTN</text>
 <text class="s" x="44" y="1203">pin 3</text>
 <text class="n" x="328" y="1203" text-anchor="end">BUZZER  (no W-number)</text>
-<text class="s" x="44" y="1218">3.3 V / GND</text>
-<text class="n" x="328" y="1218" text-anchor="end">3V3 / LGND</text>
+<text class="s" x="44" y="1218">pin 13  TP13</text>
+<text class="n" x="328" y="1218" text-anchor="end">scope trigger</text>
+<text class="s" x="44" y="1233">3.3 V / GND</text>
+<text class="n" x="328" y="1233" text-anchor="end">3V3 / LGND</text>
 <rect x="360" y="1020" width="320" height="250" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
 <text class="t" x="368" y="1036" font-weight="700">MyoWare, kit ID, NC #2</text>
 <text class="d" x="368" y="1052">MyoWare never on 5 V</text>

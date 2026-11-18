@@ -14,7 +14,7 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Cbuck | ≥ 33 µF, ≥ 50 V, at the buck input | Unpriced |
 | F1, holder | 7.5 A blade and holder | Unpriced |
 | F2 holder | 1 A fuse holder | Fuse candidate is MST 1 A; holder unpriced |
-| Rbase, Rpd, Rcomp, Ccomp | 10 kΩ, 100 kΩ, 1 kΩ, 10 nF in the shunt | Unpriced |
+| Rbase, Rbe, Rpd, Rcomp, Ccomp | 10 kΩ, 560 Ω, 100 kΩ, 1 kΩ, 10 nF in the shunt | Unpriced |
 | Rled | LED series resistor, about 2.2 kΩ, ≥ 0.5 W | Unpriced |
 | Denv, Draw | BAT54S clamps | Unpriced |
 | Rpu, Rkit | IF-03 1% resistors | Unpriced. Values are still the IF-03 values |
@@ -64,6 +64,7 @@ Rdump 22 Ω      24V_MOTOR to SH_DRAIN
 R1  12.0 kΩ      24V_MOTOR to SH_REF
 R2  1.00 kΩ      SH_REF to PSU_NV
 Rbase 10 kΩ TBD SH_K to SH_BASE
+Rbe 560 Ω TBD   SH_BASE to 24V_MOTOR
 Rcol 1 kΩ 0.5W  SH_COL to SH_Z
 Rgate 100 Ω     SH_Z to SH_GATE
 Dz  1N5245B     K=SH_GATE  A=PSU_NV
@@ -73,6 +74,10 @@ Ccomp 10 nF TBD SH_COMP to SH_REF
 ```
 
 Setpoint is 2.495 × (1 + 12/1) = 32.44 V. The shunt does not conduct at 24 V and does not discharge the bus for H01.
+
+Rbe sits from Q3 base to emitter. At 0.6 V it already carries 0.6 / 560 ≈ **1.07 mA**, so the TL431 is past its 1 mA cathode minimum before Q3 turns on. With the clamp regulating, cathode current is about (32.4 − 0.7 − 2.5) / 10 kΩ ≈ **2.9 mA**. About 0.7 / 560 ≈ **1.2 mA** of that stays in Rbe, which leaves about **1.7 mA** of base current. The 16 mA collector needs only about 16 / 50 ≈ **0.3 mA**, so the base drive still has margin. Without Rbe, TL431 off-state leakage can turn Q3 on and pull the IRL540N gate up.
+
+Bring-up at 24 V, motor disabled: IRL540N gate **< 0.5 V**, and dump-resistor current about **0**. The daily idle-current check (supply under 0.3 A) catches the same fault.
 
 ## Logic, IF-04 and IF-03
 
@@ -86,7 +91,7 @@ U3  Teensy 4.1       USB=USB_DEV (data only, VUSB–VIN cut)
                      22=CAN_TX  23=CAN_RX
                      A0=A0_PIN  A2=A2_PIN  A1=KIT_ID
                      2=ESTOP_SENSE (INPUT_PULLUP, no pull-down)
-                     4=ARM_BTN (INPUT_PULLUP)  3=BUZZER  13=onboard LED
+                     4=ARM_BTN (INPUT_PULLUP)  3=BUZZER  13=TP13 scope trigger (onboard LED)
 Ubank TBD            +5V=VIN_5V  GND=LGND_BANK
 U4  MyoWare          V+=3V3_MYO  GND=LGND_MYO  ENV=EMG_ENV  RAW=EMG_RAW
 Renv 1 kΩ            EMG_ENV to A0_PIN
