@@ -176,7 +176,7 @@ Do this in order, with CS, actuator **not mounted on a person**, test rig or ben
 
 1. **Visual check:** polarity, no loose strands, fuse fitted, e-stop pressed in.
 2. **PSU alone:** measure 24 V at the PSU output.
-3. **E-stop test:** release e-stop → F4 NO (87–30) closes → 24 V at the actuator connector; press → NC #1 opens the coil and `24V_MOTOR` falls to **0 V** within a second. Repeat 10×. Log.
+3. **E-stop test:** release e-stop → F4 NO (87–30) closes → 24 V at the actuator connector; press → NC #1 opens the coil and `24V_MOTOR`, measured at the GDS68 connector, falls **below 1 V within 50 ms** (wiring H01). Repeat 10×. Log.
 4. **E-stop sense:** Teensy pin 2 (`ESTOP_SENSE`, INPUT_PULLUP) reads LOW when released (NC #2 closed) and HIGH when pressed or the sense wire is open (D-007).
 5. **Termination:** CAN_H–CAN_L ≈ 60 Ω (power off).
 6. **Power the actuator** (e-stop released, hand on it): current draw at idle (note value).

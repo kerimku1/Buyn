@@ -165,7 +165,7 @@ Runs every tick, **after** the controller, and is the only path to the actuator.
 
 | # | Check | Condition | Action | Fault code | REQ |
 |---|---|---|---|---|---|
-| 1 | E-stop | pin 2 LOW | torque 0, disable | `ESTOP` | 12 |
+| 1 | E-stop | pin 2 HIGH = pressed or open wire; LOW = released (fail-safe, D-007, D-012) | latch fault, torque 0, refuse ARM | `ESTOP` | 12 |
 | 2 | Kit | NO_KIT / SHORT / UNKNOWN / changed | no motion | `KIT_*` | 13 |
 | 3 | Comms | no feedback 20 ms | torque 0, disable | `CAN_TIMEOUT` | 14 |
 | 4 | Soft angle wall | q beyond q_soft_max/min | add virtual wall τ_w = −K_w(q−q_soft) − D_w·q̇ (K_w ≈ 2–5 N·m/°) | — | 10 |
@@ -179,6 +179,8 @@ Runs every tick, **after** the controller, and is the only path to the actuator.
 | 12 | Loop overrun | tick > period ×2 | torque 0 | `LOOP_OVERRUN` | — |
 | 13 | Soft start | first 1 s after arm | tau_max ramps 0→100% | — | — |
 | 14 | Not armed | state ≠ ASSIST/HOLD/RETURN | torque 0 | — | — |
+
+E-stop sense is fail-safe (D-007, D-012): pin 2 LOW = released, HIGH = pressed or an open wire. HIGH latches the fault, zeros torque, and refuses ARM.
 
 Fault reaction: torque = 0 and motor disabled (free, backdrivable), buzzer 3 beeps, LED fast blink, fault code logged and printed.
 
