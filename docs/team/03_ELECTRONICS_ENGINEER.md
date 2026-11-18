@@ -69,7 +69,7 @@ Rules:
 
 ## 4. Teensy pinout (IF-04 — agree with CS, then freeze)
 
-D-012 aligns this table to the merged electronics docs. Net names are from `electronics/schematic/netlist.md` and `electronics/estop_isolation_wiring.md`. Pins 5, 6, 18, and 19 are the EE proposed uses. The netlist does not connect them.
+D-012 aligns this table to the merged electronics docs. Net names are from `electronics/schematic/netlist.md` and `electronics/estop_isolation_wiring.md`. Pins 5, 6, 18, and 19 are approved IF-04 uses (D-012). Net names for those four pins are assigned by Electrical in `electronics/`.
 
 | Teensy pin | Signal | Direction | Notes |
 |---|---|---|---|
@@ -82,10 +82,10 @@ D-012 aligns this table to the merged electronics docs. Net names are from `elec
 | 3 | Buzzer | out | short beep on state change/fault |
 | 13 | Status LED | out | onboard |
 | 4 | User button "START/ARM" | in, pull-up | arms the device after calibration |
-| 5 | S1 heartbeat | out | PROPOSAL. Toggles from the 1 kHz loop (QA S1 watchdog). Not connected in the netlist. If built, it crosses to the motor side only through an optocoupler (part TBD). Not splice S1 |
-| 6 | Cut-state readback | in | PROPOSAL. Reads the logic-side latch (powers up off). Do not wire pin 6 to `24V_MOTOR`. Not connected in the netlist |
-| 18 (SDA) | Distal-hub angle | I2C | PROPOSAL for the REQ-20 clutch option. Teensy 4.1 SDA. Sensor part TBD. Not connected in the netlist |
-| 19 (SCL) | Distal-hub angle | I2C | PROPOSAL, same option. Teensy 4.1 SCL. Not connected in the netlist |
+| 5 | S1 heartbeat | out | Approved IF-04 use (D-012). Toggles from the 1 kHz loop (QA S1 watchdog). Crosses to the motor side only through an optocoupler (part TBD). Net name assigned by Electrical in `electronics/`. Not splice S1 |
+| 6 | Cut-state readback | in | Approved IF-04 use (D-012). Reads the logic-side latch (powers up off). Never wire pin 6 to `24V_MOTOR`. Net name assigned by Electrical in `electronics/` |
+| 18 (SDA) | Distal-hub angle | I2C | Approved IF-04 use (D-012). Teensy 4.1 SDA for the distal-hub angle sensor (REQ-20 clutch option). Sensor part TBD. Net name assigned by Electrical in `electronics/` |
+| 19 (SCL) | Distal-hub angle | I2C | Approved IF-04 use (D-012). Teensy 4.1 SCL, same sensor. Sensor part TBD. Net name assigned by Electrical in `electronics/` |
 | 3.3 V | MyoWare V+, pull-up, transceiver | — | max ~250 mA total budget. MyoWare V+ is this pin, never 5 V |
 | GND | common logic ground | — | `LGND` |
 
