@@ -64,10 +64,10 @@ REQ or IF tables was changed to make the model close.
 | A12 | Dowel length | Ø4 × 12, as the mechanical BOM | Two 6.35 mm plates are 12.7 mm, so each end is 0.35 mm below the face. Press Ø4.00 in the module side, slip Ø4.02 in the kit plate. |
 | A13 | Insert drill | Ø4.2 for the steel M4 insert | The docs call for a steel insert and do not give the tap drill. |
 | A14 | Tab clocking | Centreline 60° clockwise from the distal lever | Keeps both stop sectors off the proximal lever (world 180°) and off the column bay. One distal hub then fits both kits. |
-| A15 | Pin and clamp | Pin 6 mm behind the contact face, 8 mm from the inner edge. Shimmed stops: the shim flange is the only Ø5 bore; the block has an 8 mm slot and Ø4.5 holes. Heads sit in a 4 mm counterbore and thread into the hub | The pin has to stay on the r = 40 index circle. Two interlocks keep the shim from being left out: the pin has nowhere to fit, and the M4×16 bottoms in the 10 mm hub hole 1.5 mm before the head can seat (it needs the 3.50 mm shim to finish). The counterbore is what lets an M4×16 reach 8 mm of thread without the head hitting the distal lever. Knee extension has no shim and is unchanged: closed Ø5, M4×16 into the 12 mm block, head on the hub outer face. |
-| A16 | Block bolts | Depth stations 7.5 mm and 22.5 mm from the rear edge (§5.6). Plain stop: local x = +7.5 and −4.2, through the arc slot. Shimmed stops: local x = +8.4 and −4.2, into bosses on the hub | The plain bolts have to sit in the slot, r = 45.25–49.75. Shimmed stops have no slot, because the threads are in the hub. The outer shimmed bolt is 0.9 mm further out so the Ø7.2 counterbore stays clear of the pin slot. |
+| A15 | Integrated stops | Four solids, SB-ELB-EXT / SB-ELB-FLX / SB-KNE-EXT / SB-KNE-FLX. The 3.50 mm offset is the face of the three off-grid parts. A Ø2.6 key boss is unique to each stop | There is no shim to forget, and the face and the Ø5 bore are the same solid, so the load path does not cross a friction joint. The key is a small boss because the land inside the arc slot only has room for a dowel-sized feature. A wrong block's boss hits the hub and will not sit flat. |
+| A16 | Block bolts | Depth stations 7.5 mm and 22.5 mm from the rear edge (§5.6), local x = +7.5 and −4.2, all inside the r = 45.25–49.75 slot. Offset stops: M4×20, head in a 4 mm counterbore, ISO 4032 nut and ISO 7089 washer on the outer face. Knee extension: M4×16 into the block | The slot removes the hub web, so those three stops cannot be tapped into the hub. A nut on the far side is steel, and a washer bridges the 4.5 mm slot, so no nut pocket is needed. M4×20 is the standard length that fills the 3.2 mm nut and leaves 1.65 mm (more than one thread) past it. Knee extension's thread is in the block, behind the slot, so that one stays M4×16. |
 | A17 | Adopted pin angles | Elbow −97.51° and +97.51°. Knee −86.74° and +67.51°. Plus the 10° grid beside them | Contact angle is the hard-stop angle. The 10° holes are the adjustment grid. A grid hole that would leave less than the 1.98 mm ligament next to the adopted pin is omitted. |
-| A18 | Shims | 3.50 mm (40·tan 5°) on both elbow stops and on the knee flexion stop. No shim on knee extension | Elbow −5°/125° and knee 95° are the 5° offsets. Knee 0° is on a 10° station. The 2.10 mm elbow −3° option is not adopted and is not modeled. |
+| A18 | Face offset | 3.50 mm (40·tan 5°) machined into SB-ELB-EXT, SB-ELB-FLX and SB-KNE-FLX. SB-KNE-EXT is on the grid. No shim part | Elbow −5°/125° and knee 95° are the 5° offsets. Knee 0° is on a 10° station. The 2.10 mm elbow −3° option is not adopted and is not modeled. |
 | A19 | Bumper placement | 20 × 6.35 × 4 mm, shifted 2 mm out along the tab so it clears the R4 fillet, and lifted 0.25 mm off the lug face | The block's 21 mm radial face backs about 14–18 mm of that 20 mm pad (see `layout.py`). The rest is the fillet clearance. |
 | A20 | Backed length | Elbow both stops 15.7 mm. Knee extension 17.7 mm, flexion 15.7 mm before the 2 mm shift | Consequence of A15. Contact with the tab is checked by the build (gap ≤ 0.05 mm). |
 | A21 | Cuff shape | Flat pad of the kit contact area, wall 3 mm, foam 6 mm, lug with 2× M5 | The pressure calc uses the rectangle, not a wrap radius. Limb offset = half the bar + 6 mm clearance + the limb radius. |
@@ -94,16 +94,29 @@ Nothing below is cut into the actuator. When the GIM8108-8 / GDS68 STEP replaces
 
 Do not machine the actuator to hide a bolt tip or a cable. Clearance stays on the spacer, the adapter, the module plate and the columns.
 
+## BOM delta (stops)
+
+Against the PM v6.1 estimate of **$684.11**. Nothing is ordered. Detail and links are in `docs/bom_mechanical.md`.
+
+| Item | Qty, both kits | Material | Make or buy | Cost |
+|---|---|---|---|---|
+| SB-ELB-EXT, SB-ELB-FLX, SB-KNE-EXT, SB-KNE-FLX | 4 | 6061-T651 | Make from the plate already in the BOM | make, $0 material from stock |
+| ISO 4762 M4×20 (Bolt Depot 6510) | 6 | class 12.9 steel | Buy | $0.84 |
+| ISO 4032 M4 nut (Bolt Depot 4784) | 6 | class 8 steel | From the 25-pack already in the BOM | $0 added |
+| ISO 7089 M4 washer (Bolt Depot 4525) | 6 | steel | From the 25-pack already in the BOM | $0 added |
+
+**Net +$0.84 → $684.95**, which is $15.05 under the $700 cap. Knee extension keeps the M4×16 already on the BOM. The separate shims are gone.
+
 ## Hard-stop check
 
 `build_cad.py` places each kit on its extension stop and on its flexion stop
 and measures the gap from that bumper to the distal hub. The matching bumper
 is coplanar with the 16 mm tab face. The other bumper stays clear. Index
-holes are Ø5 at r = 40. The lobe outer radius is 53 mm. The plain block is
-30 × 21 × 12 mm. A shimmed block is 30 × 21 × 8.5 mm and sits on the 3.50 mm
-shim, so the stack is still 12 mm. The pin is Ø5 × 16. The build also checks
-that each block is clamped: it lies under the bolt head and between the head
-and the threaded part, with at least 6 mm of thread and no bottoming.
+holes are Ø5 at r = 40. The lobe outer radius is 53 mm. Each stop block is
+one 30 × 21 × 12 mm solid. The pin is Ø5 × 16. The build checks that each
+block is a single solid, that only the matching block seats at each stop,
+and that every clamp either threads into a steel nut or, for knee extension,
+into the block behind the slot.
 
 ## IF-02
 

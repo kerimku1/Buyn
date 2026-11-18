@@ -6,7 +6,7 @@
 - Regen rows: the 1.6 rad/s column is the rig planned peak.
 
 **Changelog v0.3 (10 Nov 2026)**
-- Stop load path sized to the dynamic peak (mech_calcs §5.6): **stop pin Ø5 × 16** (was Ø4), hub-plate lobe R = 53 mm, tab width 16 mm, block 30 × 21 × 12 mm on 2× M4 × 16. Shimmed stops (elbow both, knee flexion) use an 8.5 mm block plus the 3.50 mm shim, clamped by M4×16 into the hub (§5.6 G). Stop angles and soft limits unchanged.
+- Stop load path sized to the dynamic peak (mech_calcs §5.6): **stop pin Ø5 × 16** (was Ø4), hub-plate lobe R = 53 mm, tab width 16 mm. Each stop is one solid block (SB-ELB-EXT, SB-ELB-FLX, SB-KNE-EXT, SB-KNE-FLX). The 3.50 mm offset is machined into the three off-grid blocks. No separate shim. Elbow both stops and knee flexion are clamped by M4×20 into a steel nut (§5.6 G). Knee extension is M4×16 into the block. Stop angles and soft limits unchanged.
 - Human-stage values added (mech_calcs §5.7), governing case (knee, 90 kg, 0.9 rad/s trip): overtravel 0.57° / 1.04°, peak stop torque 18.1 / 33.2 Nm, peak cuff pressure ≤ 19.2 kPa. Rig knee at 1.3 rad/s: 1.94°, 61.8 Nm (mech_calcs §5.8).
 - Gravity torque and regen power rows added for Buyn Electrical (mech_calcs §6A).
 - Flexion stop options 133°/135° (elbow) and 110° (knee) and QA's stop pairs are in mech_calcs §5.9 (not adopted, PM decision F2).
@@ -45,7 +45,7 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Human stage at the trip, 3 Nm held (Winter, 90 kg / 1.90 m, worst case): overtravel / peak stop torque / worst cuff | trip 1.0: 0.57° / 18.1 Nm / 15.5 kPa (80 kg: 0.53° / 16.7 Nm / 14.3 kPa) | trip 0.9: 1.04° / 33.2 Nm / 19.2 kPa (80 kg at 1.0: 1.04° / 33.1 Nm / 19.1 kPa) |
 | Max trip speed with every cuff ≤ 20 kPa (80 kg / 90 kg) | 1.51 / 1.36 rad/s | 1.05 / **0.94** rad/s (knee at trip 1.0 fails for 90 kg: 21.1 kPa) |
 | Stop pin (adjustable block, 10° index holes at r = 40 mm) | Ø5 × 16, hardened (HRC 58–62), 1 pin | same |
-| Stop block / tab / lobe | 30 × 21 mm block. Shimmed stops: 8.5 mm block + 3.50 mm shim, 2× M4 × 16 into the hub. Knee extension: 12 mm block, 2× M4 × 16 into the block. Tab w = 16 mm; lobe R = 53 mm | knee extension has no shim; knee flexion matches the elbow stack |
+| Stop block / tab / lobe | Four unique blocks, 30 × 21 × 12 mm, one solid each. SB-ELB-EXT, SB-ELB-FLX, SB-KNE-FLX have the 3.50 mm face offset machined in and are clamped by 2× M4×20 + ISO 4032 nut + washer. SB-KNE-EXT is on the grid, 2× M4×16 into the block. Tab w = 16 mm; lobe R = 53 mm | each block fits only its own stop (key boss) |
 | Proximal lever length (axis → end) | 180 mm | 230 mm |
 | Distal lever length (axis → end) | 230 mm | 350 mm |
 | Proximal cuff centre from axis (lever arm) | 120 mm (upper arm, 130 × 75 mm) | 180 mm (thigh, 120 × 80 mm) |
@@ -72,10 +72,10 @@ Before the swap: device off, E-stop latched, nobody wearing it, kit-ID connector
 1. **Clean and dry:** wipe both faces of each IF-02 joint (module/adapter and kit hub plate), the dowels, bolts and inserts with isopropyl and a lint-free cloth. **No oil, grease, anti-seize or thread-locker** on faces, dowels or bolts (preload assumes dry, K = 0.2).
 2. **Inspect:** dowels and dowel bores free of galling and burrs, steel M4 inserts undamaged, faces flat and unmarked, old paint line removed.
 3. **Fit:** seat both Ø4 dowels first, then the 4× M4 bolts per joint (8 bolts for the two joints of the kit); finger-tight, then tighten in a cross pattern.
-4. **Stop shims:** elbow kit, both stops, and knee flexion stop: fit the 3.50 mm shim between the block and the hub before the pin or the clamp bolts. The pin has to pass through the Ø5 hole in the shim (the block only has a slot). The two M4×16 bolts go through the block and the shim and thread into the hub. If the pin will not enter, or the bolt heads will not seat (the screw bottoms in the hub), the shim is missing: stop and refit. Do not torque a stop whose shim is out. The knee extension stop has no shim: M4×16 threads into the block and the pin goes straight into the block.
+4. **Stop blocks:** there is no shim. Read the engraved mark and fit only that block: **ELB-EXT** and **ELB-FLX** on the elbow, **KNE-EXT** and **KNE-FLX** on the knee. The Ø2.6 key boss enters the pocket for that stop only; if the block will not sit flat, it is the wrong block. Elbow both stops and knee flexion: M4×20 through the block and the arc slot, washer and ISO 4032 nut on the outer face, full nut plus at least one thread showing. Knee extension: M4×16 from the hub outer face into the block. Do not torque a block whose mark does not match the stop.
 5. **Torque:** every bolt to **2.5 Nm with a calibrated torque driver** (3 mm hex), one pass at 1.5 Nm then 2.5 Nm. Record the driver ID and calibration date.
 6. **Paint witness line:** after the final torque, draw a paint-pen line across the seam of **each IF-02 joint at two places (opposite sides)** (2 joints × 2 lines per kit).
-7. **Log:** kit ID (10 kΩ elbow / 22 kΩ knee), date, who, torque driver ID, all 8 bolts at 2.5 Nm ✓, faces clean and dry ✓, witness lines drawn ✓, stop shims seated and pins through them ✓.
+7. **Log:** kit ID (10 kΩ elbow / 22 kΩ knee), date, who, torque driver ID, all 8 IF-02 bolts at 2.5 Nm ✓, faces clean and dry ✓, witness lines drawn ✓, each stop block's engraved mark matches that stop ✓, pins through the block bores ✓.
 8. **Check zero:** plug in the kit-ID connector, confirm the kit ID, confirm the 0° zero repeats within ±0.5° at the hard stop.
 
 At every inspection (mech_calcs §5.10): check the swap log entry for each joint, the witness lines unbroken and aligned, and a 2.5 Nm check. A missing log entry, a broken or offset line, or any lubricant found means slip is possible: stop and report to QA.

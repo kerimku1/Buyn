@@ -18,7 +18,7 @@
 <line x1="134.00" y1="160.00" x2="134.00" y2="176.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
 <text x="135.50" y="168.00" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">4.00 thick</text>
 <text x="40.00" y="210.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">20 × 6.35 × 4 mm. Not structural. Metal-to-metal is the backup.</text>
-<text x="40.00" y="214.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Bonded on the shim (or on the block, knee extension).</text>
+<text x="40.00" y="214.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Bonded on the block contact face. There is no separate shim.</text>
 <text x="40.00" y="218.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Placed 2 mm outboard of the tab root so it clears the R4 fillet,</text>
 <text x="40.00" y="222.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">and 0.25 mm off the lug face so the lug can pass under it.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>

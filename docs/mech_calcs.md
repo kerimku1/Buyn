@@ -1,7 +1,7 @@
 # Buyn — Mechanical Hand Calculations (M3, draft v0.4)
 
-**Changelog (week-2 CAD, shimmed-stop clamp)**
-- **§5.6 G added.** The three shimmed stops (elbow extension, elbow flexion, knee flexion) are clamped by M4×16 bolts whose heads bear on the block: clearance hole in an 8.5 mm block, clearance hole in the 3.50 mm shim, blind M4 in the hub (8.0 mm engagement). The pin bears in the lobe and in the shim only; the block slot does not locate it. Re-checked at **61.8 Nm** (knee, 1.3 rad/s, §5.8) and at the 77.6 Nm rig peak. Governing SF is the M4 proof load, **1.59** at 61.8 Nm and **1.57** at 77.6 Nm, both ≥ 1.5. Knee extension is unchanged and still uses §5.6 A–B.
+**Changelog (week-2 CAD, integrated stops)**
+- **§5.6 G replaced.** The 3.50 mm offset is machined into one solid block (SB-ELB-EXT, SB-ELB-FLX, SB-KNE-FLX). There is no shim. The pin bore and the contact face are in that solid, so the stop force goes face → block section → pin → lobe with no friction joint. Those three stops are clamped by M4×20 into an ISO 4032 steel nut on the far side of the arc slot. Knee extension (SB-KNE-EXT) still threads M4×16 into the block; the slot is clearance only. Re-checked at **61.8 Nm** and **77.6 Nm**. The pin carries 100% of the tangential load (bolt holes have 0.25 mm radial clearance, the pin does not). Governing SF is the bolt proof load, **1.59** at 61.8 Nm and **1.57** at 77.6 Nm. Putting that load into the bolts as shear as well drops the interaction SF to 1.46 / 1.40, which is why that path is not used.
 
 **Changelog v0.4 (10 Nov 2026)**
 - **§5.7 rewritten:** contact speed for the cuff check is the stage **TRIP speed** (HUMAN_FIRST 0.65, HUMAN_VOLUNTEER ≤ 1.0, knee candidate 0.9 rad/s; planned peak = 0.8 × trip). The 2.0 / 1.6 rad/s pair is the RIG stage only. Recomputed for 80 kg / 1.80 m and 90 kg / 1.90 m: **max trip speeds for all cuffs ≤ 20 kPa — elbow 1.51 / 1.36 rad/s, knee 1.05 / 0.94 rad/s**; the knee at trip 1.0 fails for 90 kg (21.1 kPa), trip 0.9 passes (19.2 kPa). Bumper stays 4 mm. The wrong v0.3 note (planned cap as contact speed) is removed.
@@ -314,28 +314,38 @@ The tab is 16 / 42 = 0.381 rad = 21.8° wide at r = 42 mm; its angular width is 
 
 **Summary (minimum SF, knee 5 kg unless stated; target ≥ 1.5):** bolts 1.57 (proof); block base 50; pin σ_eq 1.83, bearing 4.5, shear-out 2.06; lobe root 11.3; tab root 2.57; IF-02 dowels 3.6 (bearing), 3.9 (shear), 2.4 (bending, friction lower bound); all ≥ 1.5 ✓. Without friction credit IF-02 dowel bending is 1.18 (knee 5 kg) and 1.41 (knee 2.5 kg) ✗ — see F7.
 
-**G. Shimmed-stop clamp (week-2 CAD).** Supersedes A and the block-bearing lines of B for the three stops that carry a 3.50 mm shim. Knee extension has no shim: head on the hub outer face, M4×16 threaded into the 12 mm block, closed Ø5 hole, and A–B still apply (they were checked at 77.6 Nm, which covers 61.8 Nm).
+**G. Integrated stop blocks (week-2 CAD).** The separate shim is gone. SB-ELB-EXT, SB-ELB-FLX and SB-KNE-FLX are each one 6061 solid whose contact face is already at the 3.50 mm (40·tan 5°) offset. SB-KNE-EXT is the on-grid block. The Ø5 pin bore is in the same solid as the face, 6 mm behind it, so the stop force has a metal path and no friction joint.
 
-**Stack, head → tip:** M4×16 socket head in a Ø7.2 × 4.0 mm counterbore, 4.5 mm of block under the head, Ø4.5 clearance through the block, Ø4.5 clearance through the 3.50 mm shim, then a blind M4 in the hub. Engagement L_e = 16 − 4.5 − 3.50 = **8.0 mm**. Blind depth 10 mm, so the tip stops 2.0 mm short of the bottom. The block is 8.5 mm thick rather than 12 mm so that block + shim is still 12 mm and the distal face stays clear of the distal lever; the counterbore keeps the head inside that face. Without the shim the screw needs 16 − 4.5 = 11.5 mm of hole and bottoms 1.5 mm before the head can seat. The shim flange is the only Ø5 close bore; the block has an 8 mm slot over the pin, so the pin cannot locate the block if the shim is left out.
+**Bearing path, in order.** F = T / 0.040. **61.8 Nm → 1,545 N** (knee at 1.3 rad/s, §5.8). **77.6 Nm → 1,940 N** (rig peak). 6061-T651 σy = 276 MPa, shear 159 MPa. Pin yield ≥ 1,200 MPa, shear ≥ 600 MPa. Pin area 19.63 mm², Z = 12.27 mm³. The pin engages the lobe 6.35 mm and the block 9.65 mm, so a = (6.35 + 9.65) / 4 = **4.0 mm**, the same arm as B.
 
-**Load.** F = T / 0.040. The case QA asked to re-check is the knee at 1.3 rad/s, **T = 61.8 Nm → F = 1,545 N** (§5.8). The same formulas at the §5.6 rig peak **T = 77.6 Nm → F = 1,940 N** are shown beside it. Strengths are the ones in A–B: 6061-T651 σy = 276 MPa, shear 159 MPa; pin yield ≥ 1,200 MPa, shear ≥ 600 MPa; M4 8.8 proof 5.09 kN. Preload from the specified torque: F_p = 2.5 / (0.2 × 0.004) = 3.125 kN, taken as **3.1 kN** to match A. Thread stripping in 6061 is the same 1,005 N per mm of engagement (0.5·π·4 mm·160 MPa). Pin bending arm is the lobe and the shim only, a = (6.35 + 3.50) / 4 = **2.4625 mm**, because the block slot does not bear on the pin. Overturning uses h = 9 mm, the assumption already in A; the CAD centroid is 5.25 mm off the shimmed block base, so 9 mm is the more severe arm.
-
-| Check | Formula | 61.8 Nm (1,545 N) | 77.6 Nm (1,940 N) |
+| Step | Formula | 61.8 Nm | 77.6 Nm |
 |---|---|---|---|
-| Pin shear | τ = F / 19.63 mm²; SF vs 600 MPa | 78.7 MPa → **7.63** | 98.8 MPa → **6.07** |
-| Pin bending | σ_b = F·2.4625 / 12.27; σ_eq = √(σ_b² + 3τ²); SF vs 1,200 | 310 / 339 MPa → **3.54** | 389 / 425 MPa → **2.82** |
-| Shim bearing (pin) | F / (5 × 3.50); SF vs 276 | 88.3 MPa → **3.13** | 110.9 MPa → **2.49** |
-| Lobe bearing | F / (5 × 6.35); SF vs 276 | 48.7 MPa → **5.67** | 61.1 MPa → **4.52** |
-| Block bearing on the pin | slot is 8 mm wide; no contact | — | — |
-| Shim shear-out | edge 8 − 2.5 = 5.5 mm; F / (2 × 5.5 × 3.50) vs 159 | 40.1 MPa → **3.96** | 50.4 MPa → **3.16** |
-| Clamp slip | 2 × 3.1 kN × 0.2 = 1.25 kN vs F. Not credited; the pin carries F. At the 625 N design load the SF is 2.0 | SF **0.81** | SF **0.64** |
-| Bolt shear, if the two shanks took F anyway | τ = F / (2 × π·2² = 25.1 mm²) vs 0.577 × 640 = 369 MPa | 61.5 MPa → **6.00** | 77.2 MPa → **4.78** |
-| Bolt tension | T₂ = F·9·22.5 / 562.5; load = 3,100 + 0.2·T₂; SF vs proof 5.09 kN | T₂ 556 N, load 3,211 N → **1.59** | T₂ 698 N, load 3,240 N → **1.57** |
-| Thread strip, 6061, L_e = 8.0 mm | 8.0 × 1,005 = 8.04 kN / bolt load | **2.50** | **2.48** |
-| Shim face bearing | F / (20 × 6.35) vs 276 | 12.2 MPa → **22.7** | 15.3 MPa → **18.1** |
-| Tab / fillet tear-out | σ = 1.5 × F × 10 / 270.9; SF vs 276 (§5.6 D) | 85.5 MPa → **3.23** | 107.4 MPa → **2.57** |
+| Contact face | backed patch 15.7 × 6.35 = 99.7 mm²; F / 99.7 vs 276 | 15.5 MPa → **17.8** | 19.5 MPa → **14.2** |
+| Block section | face-to-pin web, 21 × 12 = 252 mm²; F / 252 vs 276 | 6.1 MPa → **45** | 7.7 MPa → **36** |
+| Pin bearing in the block | F / (5 × 9.65) vs 276 | 32.0 MPa → **8.62** | 40.2 MPa → **6.86** |
+| Pin shear | τ = F / 19.63 vs 600 | 78.7 MPa → **7.63** | 98.8 MPa → **6.07** |
+| Pin bending | σ_b = F·4.0 / 12.27; σ_eq = √(σ_b² + 3τ²) vs 1,200 | 504 / 522 MPa → **2.30** | 632 / 655 MPa → **1.83** |
+| Lobe bearing | F / (5 × 6.35) vs 276 | 48.7 MPa → **5.67** | 61.1 MPa → **4.52** |
+| Block shear-out | edge 8 − 2.5 = 5.5 mm; F / (2 × 5.5 × 9.65) vs 159 | 14.6 MPa → **10.9** | 18.3 MPa → **8.70** |
+| Lobe shear-out | 2 × 1.98 × 6.35 = 25.1 mm²; F / 25.1 vs 159 | 61.6 MPa → **2.58** | 77.3 MPa → **2.06** |
+| Tab / fillet tear-out | σ = 1.5 × F × 10 / 270.9 vs 276 (§5.6 D) | 85.5 MPa → **3.23** | 107.4 MPa → **2.57** |
 
-Minimum SF on this path at 61.8 Nm is the bolt proof load, **1.59 ≥ 1.5**. At 77.6 Nm it is **1.57 ≥ 1.5**. Clamp friction does not carry the peak (same conclusion as A); the pin does.
+**Bolts do not carry F.** The pin is a close fit (Ø5 in Ø5, a few hundredths of a millimetre). Each clamp hole is Ø4.5 on an Ø4 shank, so the shank cannot touch until the joint has slipped 0.25 mm radially. The pin is in contact first and takes the tangential load. Bolt shear from the stop is therefore **zero**.
+
+Clamp preload is still F_p = 2.5 / (0.2 × 0.004) = 3.125 kN, taken as **3.1 kN** to match A. Overturning at h = 9 mm (the assumption in A; more severe than the CAD centroid) gives T₂ = F × 9 × 22.5 / 562.5 and a bolt load of 3,100 + 0.2·T₂. That is tension only.
+
+| Check | Formula | 61.8 Nm | 77.6 Nm |
+|---|---|---|---|
+| Slip / friction | 2 × 3.1 kN × 0.2 = 1.25 kN vs F. **Not used.** At 625 N the SF would be 2.0 | **0.81** | **0.64** |
+| Bolt tension vs proof 5.09 kN | load = 3,100 + 0.2·T₂ | 3,211 N → **1.59** | 3,240 N → **1.57** |
+| Interaction, τ = 0 | (σ/σ_p)² ≤ 1, SF = σ_p / σ | **1.59** | **1.57** |
+| Nut thread strip, steel | 0.5·π·4·3.2 × 0.577 × 640 = 7.43 kN / bolt load. Class 8 nut, full 3.2 mm | **2.31** | **2.29** |
+| Block bearing under the head | π/4 (7² − 4.5²) = 22.6 mm²; load / 22.6 vs 276 | 142 MPa → **1.94** | 143 MPa → **1.92** |
+| Rejected path: bolts also take F in shear | τ = F / (2 × 8.78); (σ/580)² + (τ / 0.577×580)² | SF **1.46** ✗ | SF **1.40** ✗ |
+
+The rejected line is what a combined shear-plus-tension check gives if the shanks were asked to carry F. It is below 1.5, so it is not the design. With the pin taking F, every SF on the path above is **≥ 1.5**. The minimum at 61.8 Nm is the bolt proof load, **1.59**. At 77.6 Nm it is **1.57**.
+
+Knee extension uses the same pin path. Its clamp is still M4×16 threaded into the block (A), because those threads are in the block and the arc slot is only the clearance the shank passes through. The three offset stops use the steel nut instead, because there is no hub web left in the slot to tap.
 
 ### 5.7 Human stages: contact at the TRIP speed, 3 Nm held, real limb inertia
 

@@ -62,8 +62,8 @@ from params import (
     PLATE_T,
     PROX_LEVER_R0,
     SHIM_5DEG,
-    SHIM_L,
-    SHIM_W,
+    STOP_NUT_BOLT,
+    STOP_PARTS,
     SLOT_R,
     SLOT_WIDTH,
     STATOR_BOLT_D,
@@ -494,36 +494,41 @@ def draw_lever(folder: Path, name: str, title: str, length: float, r0: float, st
 
 
 def draw_block(folder: Path):
-    sh = Sheet("stop_block.svg", "Stop block  (2 per kit)", "6061-T651")
-    # Top view: 21 radial (X) × 30 tangential (Y)
-    sh.rect(40, 40, 21 * 3, 30 * 3, sw=0.6)
-    sh.circle(40 + (8) * 3, 40 + (24) * 3, 2.5 * 3, stroke="#8e44ad", sw=0.4)  # pin, local x=0 → from left edge 8, y face at top
-    # local x from -8, so pin x=0 is 8 mm from the left. local y face=+6 is the top if we map y up... 
-    # Draw simply and dimension the envelope.
-    sh.dim_h(40, 40 + 63, 28, "21 radial")
-    sh.dim_v(40, 40 + 90, 110, "30 tangential")
-    sh.rect(180, 50, 30 * 3, 12 * 3, sw=0.6)
-    sh.dim_h(180, 180 + 90, 38, "30")
-    sh.dim_v(50, 50 + 36, 276, "12 axial, plain")
-    sh.note(
-        40,
-        160,
-        [
-            "HARD STOP BLOCK. 30 tangential × 21 radial.",
-            f"Pin is {PIN_FROM_FACE:.0f} mm behind the contact face and {PIN_FROM_INNER:.0f} mm from the",
-            "inner radial edge — not the centre.",
-            "Plain block (knee extension only): 12 mm axial. Ø5 pin hole, 9.65 mm",
-            "deep, and 2× M4 tap drill Ø4.2, 11 mm deep. M4×16, head on the hub.",
-            "Shimmed block (elbow both, knee flexion): 8.5 mm axial, so the block",
-            "plus the 3.50 mm shim is the original 12 mm stack. No Ø5 bore. An 8 mm",
-            "slot opens through the contact face. Ø7.2 × 4 mm counterbores and",
-            "Ø4.5 through holes. M4×16 heads bear in the counterbores and thread",
-            "into the hub. The block cannot be pinned or clamped without the shim.",
-            "Contact face stays flat. Other edges R2.",
-        ],
-    )
-    sh.titleblock(["Two blocks per kit, same part.", "Shim and bumper are separate."])
-    sh.save(folder)
+    for (kit, name), (pn, mark, key) in STOP_PARTS.items():
+        shim = KITS[kit]["shim_ext" if name == "extension" else "shim_flex"]
+        fname = pn.lower().replace("-", "_") + ".svg"
+        sh = Sheet(fname, f"{pn}  {mark}", "6061-T651, one solid")
+        sh.rect(40, 40, 21 * 3, 30 * 3, sw=0.6)
+        sh.circle(40 + 8 * 3, 40 + 24 * 3, 2.5 * 3, stroke="#8e44ad", sw=0.4)
+        sh.circle(40 + (8 + key[0]) * 3, 40 + (24 + key[1]) * 3, 1.3 * 3, stroke="#1a5276", sw=0.4)
+        sh.dim_h(40, 40 + 63, 28, "21 radial")
+        sh.dim_v(40, 40 + 90, 110, "30 tangential")
+        sh.rect(180, 50, 30 * 3, 12 * 3, sw=0.6)
+        sh.dim_h(180, 180 + 90, 38, "30")
+        sh.dim_v(50, 50 + 36, 276, "12 axial")
+        if shim > 0:
+            clamp = (
+                f"M4×{STOP_NUT_BOLT:.0f} through Ø4.5, head in a Ø7.4 × 4 counterbore. "
+                "Nut and washer on the hub outer face. No thread in aluminium."
+            )
+        else:
+            clamp = "M4×16 threads into this block. The hub slot is clearance only. Head on the hub."
+        sh.note(
+            40,
+            155,
+            [
+                f"PART {pn}. ENGRAVED MARK: {mark}.",
+                f"Kit {kit}, {name} stop. Do not fit this block on any other stop.",
+                f"ONE SOLID. Ø5 pin bore and the contact face are in this part.",
+                f"Face is {PIN_FROM_FACE:.0f} mm from the pin, {PIN_FROM_INNER:.0f} mm off the inner edge.",
+                f"3.50 mm offset (40·tan 5°) machined in: {shim:.2f} mm on this part.",
+                "No separate shim. Load goes face → section → pin, with no friction joint.",
+                f"Key boss Ø2.6 at local ({key[0]:.1f}, {key[1]:.1f}). Only this stop's pocket accepts it.",
+                clamp,
+            ],
+        )
+        sh.titleblock([f"{pn} / {mark}.", "Hard stop. One solid. No shim."])
+        sh.save(folder)
 
 
 def draw_simple_box(folder, filename, title, material, l, w, t, notes, feature_note):
@@ -678,24 +683,6 @@ def draw_all(folder: Path):
     draw_block(folder)
     draw_simple_box(
         folder,
-        "stop_shim.svg",
-        "5° stop shim",
-        "6061-T651 offcut",
-        SHIM_L,
-        SHIM_W,
-        SHIM_5DEG,
-        [
-            "3.50 mm flange between the block and the hub, plus the contact pad.",
-            "The flange is the only Ø5 close bore and the only extra grip.",
-            "Ø4.5 clearance at the two bolt stations. No thread in this part.",
-            "Leave it out and the pin has no hole, and the M4×16 bottoms in the hub.",
-            "Elbow: both stops. Knee: flexion only. Knee extension has no shim.",
-            "The −3° / 2.10 mm elbow option is not adopted and is not modeled.",
-        ],
-        ["HARD STOP stack.", "No IF-01 or IF-02."],
-    )
-    draw_simple_box(
-        folder,
         "bumper.svg",
         "Stop bumper",
         "PU Shore A ~90",
@@ -704,7 +691,7 @@ def draw_all(folder: Path):
         BUMPER_T,
         [
             "20 × 6.35 × 4 mm. Not structural. Metal-to-metal is the backup.",
-            "Bonded on the shim (or on the block, knee extension).",
+            "Bonded on the block contact face. There is no separate shim.",
             "Placed 2 mm outboard of the tab root so it clears the R4 fillet,",
             "and 0.25 mm off the lug face so the lug can pass under it.",
         ],

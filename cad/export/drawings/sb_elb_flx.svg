@@ -3,6 +3,7 @@
 <rect width="100%" height="100%" fill="white"/>
 <rect x="40.00" y="40.00" width="63.00" height="90.00" stroke="#111" stroke-width="0.6" fill="none"/>
 <circle cx="64.00" cy="112.00" r="7.50" stroke="#8e44ad" stroke-width="0.4" fill="none"/>
+<circle cx="81.40" cy="123.40" r="3.90" stroke="#1a5276" stroke-width="0.4" fill="none"/>
 <line x1="40.00" y1="28.00" x2="40.00" y2="22.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="103.00" y1="28.00" x2="103.00" y2="22.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="40.00" y1="22.00" x2="103.00" y2="22.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
@@ -23,25 +24,22 @@
 <line x1="276.00" y1="50.00" x2="284.00" y2="50.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="276.00" y1="86.00" x2="284.00" y2="86.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="284.00" y1="50.00" x2="284.00" y2="86.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
-<text x="285.50" y="68.00" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">12 axial, plain</text>
-<text x="40.00" y="160.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">HARD STOP BLOCK. 30 tangential × 21 radial.</text>
-<text x="40.00" y="164.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Pin is 6 mm behind the contact face and 8 mm from the</text>
-<text x="40.00" y="168.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">inner radial edge — not the centre.</text>
-<text x="40.00" y="172.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Plain block (knee extension only): 12 mm axial. Ø5 pin hole, 9.65 mm</text>
-<text x="40.00" y="176.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">deep, and 2× M4 tap drill Ø4.2, 11 mm deep. M4×16, head on the hub.</text>
-<text x="40.00" y="180.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Shimmed block (elbow both, knee flexion): 8.5 mm axial, so the block</text>
-<text x="40.00" y="184.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">plus the 3.50 mm shim is the original 12 mm stack. No Ø5 bore. An 8 mm</text>
-<text x="40.00" y="188.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">slot opens through the contact face. Ø7.2 × 4 mm counterbores and</text>
-<text x="40.00" y="192.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø4.5 through holes. M4×16 heads bear in the counterbores and thread</text>
-<text x="40.00" y="196.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">into the hub. The block cannot be pinned or clamped without the shim.</text>
-<text x="40.00" y="201.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Contact face stays flat. Other edges R2.</text>
+<text x="285.50" y="68.00" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">12 axial</text>
+<text x="40.00" y="155.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">PART SB-ELB-FLX. ENGRAVED MARK: ELB-FLX.</text>
+<text x="40.00" y="159.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Kit elbow, flexion stop. Do not fit this block on any other stop.</text>
+<text x="40.00" y="163.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">ONE SOLID. Ø5 pin bore and the contact face are in this part.</text>
+<text x="40.00" y="167.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Face is 6 mm from the pin, 8 mm off the inner edge.</text>
+<text x="40.00" y="171.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">3.50 mm offset (40·tan 5°) machined in: 3.50 mm on this part.</text>
+<text x="40.00" y="175.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No separate shim. Load goes face → section → pin, with no friction joint.</text>
+<text x="40.00" y="179.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Key boss Ø2.6 at local (5.8, 3.8). Only this stop's pocket accepts it.</text>
+<text x="40.00" y="183.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">M4×20 through Ø4.5, head in a Ø7.4 × 4 counterbore. Nut and washer on the hub outer face. No thread in aluminium.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
-<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Stop block  (2 per kit)</text>
-<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">6061-T651</text>
+<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">SB-ELB-FLX  ELB-FLX</text>
+<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">6061-T651, one solid</text>
 <text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
 <text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
-<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Two blocks per kit, same part.</text>
-<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Shim and bumper are separate.</text>
+<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">SB-ELB-FLX / ELB-FLX.</text>
+<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Hard stop. One solid. No shim.</text>
 </svg>

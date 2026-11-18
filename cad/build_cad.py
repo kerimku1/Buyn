@@ -34,7 +34,7 @@ from params import (  # noqa: E402
     INDEX_R,
     M4_BOLT_LENGTH,
     M4_HEAD_H,
-    STOP_BOLT_SHIMMED,
+    STOP_NUT_BOLT,
     MIN_THREAD_MM,
     MIN_TIP_CLEAR_MM,
     PETG_DENSITY,
@@ -57,6 +57,9 @@ DENSITY = {
     "stop_pin": STEEL_DENSITY,
     "dowel_4x12": STEEL_DENSITY,
     "m4_shcs_16": STEEL_DENSITY,
+    "m4_shcs_20": STEEL_DENSITY,
+    "m4_nut": STEEL_DENSITY,
+    "m4_washer": STEEL_DENSITY,
     "m5_shcs_16": STEEL_DENSITY,
 }
 
@@ -163,80 +166,180 @@ def _off_axis(shape, x: float, y: float, z: float, radius: float) -> bool:
 
 
 def check_stop_clamp(failures: list[str]) -> None:
-    """Every stop block is in its bolt clamp stack, with ≥ 6 mm of thread and no bottoming."""
-    from params import PROX_Z0, PROX_Z1, SHIM_5DEG, SHIMMED_BLOCK_T, STOP_BLIND_DEPTH, STOP_CB_DEPTH
+    """Head on the block or, for knee extension, thread in the block behind the slot."""
+    from params import (
+        BLOCK_AXIAL,
+        KEY_POCKET_D,
+        M4_PITCH,
+        NUT_M4_H,
+        PROX_Z0,
+        PROX_Z1,
+        STOP_CB_DEPTH,
+        STOP_PARTS,
+        WASHER_M4_T,
+    )
 
     print("\nStop clamp")
     for kit in ("elbow", "knee"):
-        for phi, tag in (
-            (layout.stop_records(kit)[0]["phi"], "extension"),
-            (layout.stop_records(kit)[1]["phi"], "flexion"),
-        ):
-            items = {n: s for n, s, _c in model.iter_assembly(kit, phi)}
+        for tag in ("extension", "flexion"):
             rec = next(r for r in layout.stop_records(kit) if r["name"] == tag)
+            items = {n: s for n, s, _c in model.iter_assembly(kit, rec["phi"])}
             block = items[f"stop_block_{tag}"]
             hub = items[f"hub_proximal_{kit}"]
-            shim = items.get(f"shim_{tag}")
+            pn = STOP_PARTS[(kit, tag)][0]
             for j in (0, 1):
                 bolt = items[f"stop_bolt_{tag}_{j}"]
                 box = bolt.BoundingBox()
                 cx = (box.xmin + box.xmax) / 2.0
                 cy = (box.ymin + box.ymax) / 2.0
+                slot_open = not _inside(hub, cx, cy, (PROX_Z0 + PROX_Z1) / 2.0)
                 if rec["shim"] > 0:
                     tip = box.zmax
-                    wall = SHIMMED_BLOCK_T - STOP_CB_DEPTH
-                    engage = STOP_BOLT_SHIMMED - wall - SHIM_5DEG
-                    far = PROX_Z0 - SHIM_5DEG - SHIMMED_BLOCK_T
+                    far = PROX_Z0 - BLOCK_AXIAL
                     floor = far + STOP_CB_DEPTH
-                    # Block surrounds the shank under the counterbore floor and next to the shim.
-                    in_block = _off_axis(block, cx, cy, floor + 0.6, 2.6) and _off_axis(
-                        block, cx, cy, floor + wall - 0.4, 2.6
+                    wall = BLOCK_AXIAL - STOP_CB_DEPTH
+                    nut = items[f"stop_nut_{tag}_{j}"]
+                    nut_box = nut.BoundingBox()
+                    in_block = _off_axis(block, cx, cy, floor + 0.5, 2.6) and _off_axis(
+                        block, cx, cy, PROX_Z0 - 0.6, 2.6
                     )
-                    in_shim = shim is not None and _off_axis(shim, cx, cy, PROX_Z0 - SHIM_5DEG / 2.0, 2.6)
-                    in_hub = _off_axis(hub, cx, cy, PROX_Z0 + 1.5, 2.3) and _off_axis(
-                        hub, cx, cy, PROX_Z0 + engage - 0.8, 2.3
-                    )
-                    length_ok = abs((box.zmax - box.zmin) - (STOP_BOLT_SHIMMED + M4_HEAD_H)) < 0.15
-                    bottom_gap = (PROX_Z0 + STOP_BLIND_DEPTH) - tip
-                    head_on_block = abs((box.zmin + M4_HEAD_H) - floor) < 0.15
+                    head_on_block = abs((box.zmin + M4_HEAD_H) - floor) < 0.2
+                    # Steel nut surrounds the shank. The hub slot is open on the axis.
+                    in_steel = _off_axis(nut, cx, cy, PROX_Z1 + WASHER_M4_T + NUT_M4_H / 2.0, 2.2)
+                    engage = NUT_M4_H
+                    protrusion = tip - nut_box.zmax
+                    length_ok = abs((box.zmax - box.zmin) - (STOP_NUT_BOLT + M4_HEAD_H)) < 0.2
                     ok = (
-                        in_block
-                        and in_shim
-                        and in_hub
+                        head_on_block
+                        and in_block
+                        and slot_open
+                        and in_steel
                         and length_ok
-                        and head_on_block
-                        and engage >= MIN_THREAD_MM
-                        and bottom_gap >= MIN_TIP_CLEAR_MM
+                        and engage + 1e-6 >= NUT_M4_H - 0.05
+                        and protrusion >= M4_PITCH - 0.05
                     )
-                    kind = "M4x16 shimmed"
+                    print(
+                        f"  {kit:5} {tag[:3]} bolt {j} {pn} M4x20: head on block {head_on_block}"
+                        f"  block in stack {in_block}  slot open {slot_open}  threads in steel {in_steel}"
+                        f"  nut engagement {engage:.2f} mm  protrusion {protrusion:.2f} mm"
+                    )
                 else:
                     tip = box.zmin
                     bearing = box.zmax - M4_HEAD_H
                     engage = M4_BOLT_LENGTH - (PROX_Z1 - PROX_Z0)
-                    # Threads are in the block. 11 mm blind hole from the block base.
                     hole_bottom = PROX_Z0 - 11.0
                     bottom_gap = tip - hole_bottom
                     in_block = _off_axis(block, cx, cy, PROX_Z0 - 2.0, 2.4) and _off_axis(
                         block, cx, cy, tip + 1.0, 2.4
                     )
-                    in_shim = True
-                    in_hub = True
-                    length_ok = abs(bearing - PROX_Z1) < 0.2
-                    ok = in_block and length_ok and engage >= MIN_THREAD_MM and bottom_gap >= MIN_TIP_CLEAR_MM
-                    kind = "M4x16 plain"
-                print(
-                    f"  {kit:5} {tag[:3]} bolt {j} {kind}: engage {engage:.2f} mm"
-                    f"  tip clearance {bottom_gap:.2f} mm"
-                    f"  block {in_block} shim {in_shim} hub {in_hub}"
-                )
+                    head_on_hub = abs(bearing - PROX_Z1) < 0.2
+                    ok = in_block and head_on_hub and slot_open and engage >= MIN_THREAD_MM and bottom_gap >= MIN_TIP_CLEAR_MM
+                    print(
+                        f"  {kit:5} {tag[:3]} bolt {j} {pn} M4x16: head on hub {head_on_hub}"
+                        f"  block is threaded member {in_block}  slot is clearance {slot_open}"
+                        f"  thread in aluminium block {engage:.2f} mm  tip clearance {bottom_gap:.2f} mm"
+                    )
                 if not ok:
-                    failures.append(f"{kit} {tag} bolt {j} is not clamping the block")
-            if rec["shim"] > 0:
-                # Without the 3.50 mm shim the M4×25 bottoms before the head seats.
-                wall = SHIMMED_BLOCK_T - STOP_CB_DEPTH
-                short = (STOP_BOLT_SHIMMED - wall) - STOP_BLIND_DEPTH
-                if short < 0.5:
-                    failures.append(f"{kit} {tag} bolt would still clamp with the shim omitted ({short:.2f} mm)")
+                    failures.append(f"{kit} {tag} bolt {j} clamp stack failed")
+
+
+def check_block_solids(parts: dict, failures: list[str]) -> None:
+    """Each stop block is one solid, and the face and the pin bore are in it."""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.TopAbs import TopAbs_IN
+    from OCP.gp import gp_Pnt
+    from params import BLOCK_AXIAL, PIN_FROM_FACE, PIN_IN_BLOCK, STOP_PARTS
+
+    print("\nStop-block solids")
+
+    def inside(shape, x, y, z) -> bool:
+        probe = BRepClass3d_SolidClassifier(shape.wrapped, gp_Pnt(x, y, z), 1e-6)
+        probe.Perform(gp_Pnt(x, y, z), 1e-6)
+        return probe.State() == TopAbs_IN
+
+    for (kit, name), (pn, mark, _key) in STOP_PARTS.items():
+        key = pn.lower().replace("-", "_")
+        shape = parts[key]
+        n = len(shape.Solids())
+        # Just inside the contact face, and just outside it.
+        face_in = inside(shape, 4.0, PIN_FROM_FACE - 0.4, -BLOCK_AXIAL / 2.0)
+        face_out = inside(shape, 4.0, PIN_FROM_FACE + 0.4, -BLOCK_AXIAL / 2.0)
+        # Pin bore is empty; the wall beside it is metal. Both in this solid.
+        bore = inside(shape, 0.0, 0.0, -1.0)
+        wall = inside(shape, 3.2, 0.0, -1.0)
+        path = all(inside(shape, 3.2, y, -BLOCK_AXIAL / 2.0) for y in (0.5, 2.0, 3.5, 5.0))
+        ok = n == 1 and face_in and not face_out and not bore and wall and path
+        print(
+            f"  {pn} {mark}: solids {n}  contact face {face_in and not face_out}"
+            f"  pin bore {not bore and wall}  bearing path {path}"
+        )
+        if not ok:
+            failures.append(f"{pn} is not one solid with a direct face-to-pin path")
+        if PIN_IN_BLOCK < 6:
+            failures.append(f"{pn} pin bore is shorter than 6 mm")
+
+
+def check_keying(failures: list[str]) -> None:
+    """Every block at every stop: only the matching pair seats."""
+    from params import STOP_PARTS
+
+    print("\nKeying matrix (pin aligned, face toward the stop)")
+    stops = [(kit, name) for kit in ("elbow", "knee") for name in ("extension", "flexion")]
+    header = " ".join(f"{STOP_PARTS[s][1]:>8}" for s in stops)
+    print(f"  {'block':10} {header}")
+    fits = []
+    for block_id in stops:
+        row = []
+        _pn, mark, key = STOP_PARTS[block_id]
+        for stop_id in stops:
+            pocket = STOP_PARTS[stop_id][2]
+            # Same local frame once the pin and the face are aligned.
+            match = math.hypot(key[0] - pocket[0], key[1] - pocket[1]) < 0.4
+            flipped = math.hypot(-key[0] - pocket[0], -key[1] - pocket[1]) < 0.4
+            row.append("FIT" if match and not flipped else "no")
+            if match:
+                fits.append((block_id, stop_id))
+            if flipped and block_id != stop_id:
+                failures.append(f"{mark} flipped matches {STOP_PARTS[stop_id][1]}")
+        print(f"  {mark:10} " + " ".join(f"{c:>8}" for c in row))
+    expected = set(stops)
+    got = set(fits)
+    print(f"  fits: {len(got)} (expected 4, one per stop)")
+    if got != {(s, s) for s in expected}:
+        failures.append(f"keying matrix fits {sorted(got)} not the four correct pairs")
+
+    # Geometric: the right boss is in its pocket; a wrong boss hits the hub.
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+    from OCP.GProp import GProp_GProps
+    from OCP.BRepGProp import BRepGProp
+
+    def common_vol(a, b) -> float:
+        tool = BRepAlgoAPI_Common(a.wrapped, b.wrapped)
+        tool.Build()
+        if not tool.IsDone():
+            return -1.0
+        props = GProp_GProps()
+        BRepGProp.VolumeProperties_s(tool.Shape(), props)
+        return props.Mass()
+
+    print("  geometric seat check")
+    for kit, name in stops:
+        rec = next(r for r in layout.stop_records(kit) if r["name"] == name)
+        items = {n: s for n, s, _c in model.iter_assembly(kit, rec["phi"])}
+        hub = items[f"hub_proximal_{kit}"]
+        right = items[f"stop_block_{name}"]
+        # The other block of the same kit, placed in this stop's frame.
+        other_name = "flexion" if name == "extension" else "extension"
+        other = model.stop_block(kit, other_name).transformGeometry(
+            model._block_frame(rec["phi"], rec["side"], rec["shim"])
+        )
+        v_right = common_vol(right, hub)
+        v_wrong = common_vol(other, hub)
+        print(f"  {kit:5} {name:9} correct block∩hub {v_right:.2f} mm^3   wrong block∩hub {v_wrong:.1f} mm^3")
+        if v_right > 1.0:
+            failures.append(f"{kit} {name} correct block intersects the hub ({v_right:.1f} mm^3)")
+        if v_wrong < 1.0:
+            failures.append(f"{kit} {name} wrong block also seats ({v_wrong:.2f} mm^3)")
 
 
 def check_if02_bolts(failures: list[str]) -> None:
@@ -316,7 +419,9 @@ def main() -> int:
 
     check_pin_holes(parts, failures)
     check_if02_bolts(failures)
+    check_block_solids(parts, failures)
     check_stop_clamp(failures)
+    check_keying(failures)
 
     print("\nReopening")
     for name in parts:

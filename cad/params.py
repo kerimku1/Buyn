@@ -34,20 +34,29 @@ IF02_TORQUE_NM = 2.5
 # Two 6.35 plates = 12.7 mm. BOM lists Ø4×12; modeled length spans both plates
 # with the ends 0.35 mm below each face (see README).
 DOWEL_LENGTH = 12.0
-# M4×16 gives the steel-insert engagement the stop-bolt check requires
-# (mech_calcs §5.3a). Used for IF-02 as well.
-M4_BOLT_LENGTH = 16.0  # IF-02, and the plain knee-extension stop bolts
-# Shimmed stops. The 3.50 mm shim takes part of the original 12 mm stack, so
-# the block is 8.5 mm and its distal face stays where the 12 mm block was
-# (clear of the distal lever). Heads sit in a 4 mm counterbore, so an M4×16
-# still leaves 8 mm of thread in the hub and 2 mm before the bottom of a
-# 10 mm blind hole. Without the shim the same screw bottoms 1.5 mm early.
-STOP_BOLT_SHIMMED = 16.0
+# M4×16 gives the steel-insert engagement the IF-02 check requires
+# (mech_calcs §5.3a). Knee extension still uses it: the head is on the hub,
+# the shank crosses the arc slot, and the thread is in the 12 mm block.
+M4_BOLT_LENGTH = 16.0
+# Integrated 5° stops (elbow both, knee flexion). Head in a 4 mm counterbore
+# on the block, shank through the block and the arc slot, ISO 4032 nut and
+# washer on the hub outer face. Grip under the head is 8 + 6.35 + 0.8 = 15.15 mm.
+# M4×20 leaves a full 3.2 mm nut and 1.65 mm (more than one 0.7 mm thread) past it.
+STOP_NUT_BOLT = 20.0
 STOP_CB_DEPTH = 4.0
-STOP_CB_D = 7.2
-STOP_BLIND_DEPTH = 10.0
-STOP_BOSS_H = 6.0  # local boss on the hub outer face; the 6.35 plate alone is too thin
-STOP_BOSS_D = 10.0
+STOP_CB_D = 7.4
+NUT_M4_H = 3.2  # ISO 4032
+NUT_M4_AF = 7.0
+WASHER_M4_T = 0.8  # ISO 7089
+WASHER_M4_OD = 9.0
+WASHER_M4_ID = 4.3
+M4_PITCH = 0.7
+# Ø2.6 boss, unique per stop, into a Ø3 pocket. The safe land beside the
+# slot is small, so the key is a dowel-sized boss rather than a Ø4 pin.
+KEY_BOSS_D = 2.6
+KEY_BOSS_H = 2.2
+KEY_POCKET_D = 3.0
+KEY_POCKET_DEPTH = 2.6
 # Insert engagement and tip clearance for IF-02 bolts (QA S3). The 6.35 mm
 # adapter alone cannot hold 6 mm of thread and still leave 0.5 mm before the
 # actuator face, so a spacer we machine takes the protruding tip.
@@ -135,9 +144,7 @@ BUMPER_W = 6.35
 BUMPER_T = 4.0  # PU Shore A ~90
 SHIM_L = 20.0
 SHIM_W = 6.35
-SHIM_5DEG = 3.50  # 40·tan 5°
-# Shimmed block is thinner by the shim so block + shim is still 12 mm.
-SHIMMED_BLOCK_T = BLOCK_AXIAL - SHIM_5DEG  # 8.5 mm
+SHIM_5DEG = 3.50  # 40·tan 5°, machined into the block face. No separate shim.
 H_CONTACT = 9.0  # contact-face centroid above the block base, §5.6 assumption
 # Tab centreline, degrees from the distal lever (+X). Negative is clockwise
 # from the lever when viewed from the output face. Chosen so the stop sectors
@@ -153,9 +160,15 @@ PIN_FROM_INNER = 8.0  # mm, local +X is outward along the centreline
 # 7.5 mm and 22.5 mm from the rear edge (§5.6). Radial stations differ so
 # both land in the r = 47.5 slot.
 BOLT_LOCAL = ((7.5, -1.5), (-4.2, -16.5))
-# Shimmed stops use the same depth stations. The outer bolt is 0.9 mm further
-# out so a Ø7.2 counterbore does not break into the 8 mm pin slot.
-STOP_BOLT_LOCAL = ((8.4, -1.5), (-4.2, -16.5))
+# Part number, engraved mark, and the local (x, y) of the key boss.
+# The boss is the only thing that changes between blocks, so a block seats
+# at exactly one stop.
+STOP_PARTS = {
+    ("elbow", "extension"): ("SB-ELB-EXT", "ELB-EXT", (-2.8, -8.0)),
+    ("elbow", "flexion"): ("SB-ELB-FLX", "ELB-FLX", (5.8, 3.8)),
+    ("knee", "extension"): ("SB-KNE-EXT", "KNE-EXT", (-7.0, -13.0)),
+    ("knee", "flexion"): ("SB-KNE-FLX", "KNE-FLX", (-5.6, -0.2)),
+}
 
 # --- actuator envelope (PLACEHOLDER — verify on the seller STEP) ---
 # Public GIM8108-8 / GDS68 catalogue envelope is Ø92 × 55 mm with the driver.
