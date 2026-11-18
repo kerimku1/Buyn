@@ -49,7 +49,7 @@ The actuator ships from China and takes 1–3 weeks. **Order it first, on day 1�
 | 3 | Isolated CAN transceiver (ISO1042 or ADM3053 board; planned: MikroE CAN Isolator 2 Click / ISO1042) (D-003) | 1 | $23 | Week 1 |
 | 4 | MyoWare 2.0 + electrodes (2× 10-pack) | 1 | $63 | Week 1 |
 | 5 | Mean Well LRS-150-24 (24 V 6.5 A) | 1 | $20 | Week 1 |
-| 6 | Latching e-stop (NC + NO contacts, ≥ 10 A) | 1 | $10–15 | Week 1 |
+| 6 | 2NC latching e-stop, NC #1 in the coil path; TE F4 V23134-A0053-C643, NO contact breaks the 24 V bus (D-012). Not ordered | 1 | not ordered | not ordered |
 | 7 | USB isolator (ADuM4160-based; Adafruit 2107) (D-003) | 1 | $34.95 | Week 1 |
 | 8 | Aluminum flat bar 1"×1/4", M3/M4 hardware, dowel pins, straps, foam, connectors, fuse holder | — | $60–80 | Week 2 |
 

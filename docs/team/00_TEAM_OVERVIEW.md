@@ -72,12 +72,13 @@ REQ-01 and REQ-02 numeric values are unchanged from the v1 table; they are marke
  │ Skin electrodes  │──► MyoWare 2.0 ──►│ Teensy 4.1                  │
  └──────────────────┘                  │  - EMG processing           │
                                        │  - State machine            │
- Laptop ── USB isolator (ADuM4160) ──►│  - Controller + safety      │
-   (or battery-only; see D-003)        │  - Logger                   │
+ Laptop ── ADuM4160, data only ──────►│  - Controller + safety      │
+ Power bank ── VIN (VUSB–VIN cut)     │  - Logger                   │
                                        └──────┬───────────┬──────────┘
                          Isolated CAN (ISO1042/ADM3053, 1 Mbps; D-003)
                                               │           │
- 24 V PSU ─► Fuse ─► E-STOP (NC) ─────► Actuator     Kit ID (ADC)
+ 24 V PSU ─► Fuse ─► F4 NO (87–30) ──► Actuator     Kit ID (ADC)
+             NC #1 breaks the F4 coil, not this 24 V line (D-012)
                                     GIM8108-8 (driver+encoder)
                                               │
                                     Module housing ─► Kit (levers, cuffs, hard stops)
@@ -94,7 +95,7 @@ These are the places where one person's work plugs into another's. **Changing a 
 | IF-01 | Actuator mount | ME ↔ EE | Use seller STEP model; module plate holds actuator by its stator bolt pattern; cable exit clearance ≥ 15 mm |
 | IF-02 | Kit mechanical interface | ME (internal) | Each kit has two IF-02 plates (stator side + output side); the proximal lever belongs to the kit (D-004; see also https://github.com/kerimku1/Buyn/pull/1). Output flange adapter → kit lever: **4× M4 bolts on 40 mm square + 2× Ø4 mm dowel pins**; same pattern on every kit |
 | IF-03 | Kit ID electrical | ME ↔ EE ↔ CS | 2-pin JST-XH on the kit carrying one resistor to GND; module side: 10 kΩ pull-up to 3.3 V → Teensy A1. **Elbow = 10 kΩ (≈1.65 V), Knee = 22 kΩ (≈2.27 V), open (≈3.3 V) = no kit, short (≈0 V) = fault** |
-| IF-04 | Teensy pinout | EE ↔ CS | See table in `03_ELECTRONICS_ENGINEER.md` §4 (CAN1 pins 22/23, EMG A0, Kit ID A1, E-stop sense pin 2 per D-007: second NC contact to logic GND, LOW = released, HIGH = pressed or broken wire, LED pin 13, buzzer pin 3) |
+| IF-04 | Teensy pinout | EE ↔ CS | See table in `03_ELECTRONICS_ENGINEER.md` §4 (D-012). CAN1 pins 22/23; EMG A0 (`A0_PIN`) and A2 (`A2_PIN`) each through 1 kΩ then a BAT54S clamp to 3.3 V and logic GND; Kit ID A1; e-stop sense pin 2 (`ESTOP_SENSE`) per D-007: NC #2 to `ESTOP_LGND`, INPUT_PULLUP, LOW = released, HIGH = pressed or open wire; LED pin 13; buzzer pin 3. Pins 5 (S1 heartbeat, out, 1 kHz), 6 (cut-state readback of the logic-side latch), 18 (I2C SDA) and 19 (I2C SCL, distal-hub angle sensor, part TBD) are approved IF-04 uses (D-012). Net names are assigned by Electrical in `electronics/`. |
 | IF-05 | Actuator protocol | EE ↔ CS | CAN 1 Mbps, IDs and frame format per seller manual; EE confirms bit rate + termination, CS writes driver |
 | IF-06 | Kit parameter set | ME ↔ CS | ME provides per kit: range (min/max °), hard-stop angles, lever length, kit mass + COM; CS stores them in `kit_params` |
 | IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz (D-005): `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault` |
