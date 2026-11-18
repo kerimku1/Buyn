@@ -11,7 +11,7 @@ This folder is owned by the Electronics Engineer (EE). Design contracts live in 
 | [block_diagram.md](block_diagram.md) | **E1** — system block diagram and power architecture |
 | [estop_isolation_wiring.md](estop_isolation_wiring.md) | **E2 start** — e-stop and isolation wiring (REQ-12, REQ-16). Proposal, nothing ordered |
 | [bom_electronics.md](bom_electronics.md) | **E1** — electronics BOM draft (prices 10 Nov 2026). E-stop row is a candidate; do not order |
-| `schematic/` | **E2** — schematic (KiCad or clean drawing), due W3 |
+| [schematic/](schematic/) | **E2** in the role guide — system schematic (clean drawing). Nothing ordered |
 | `harness.md` | **E5** — harness drawing and pinout table (IF-04), due W5 |
 | `bringup.md` | **E6** — bring-up report (voltages, CAN link, e-stop test), due W6 |
 | `isolation.md` | **E7** — isolation plan for human testing (REQ-16), due W7 |
@@ -23,7 +23,7 @@ Lab-only deliverables (no repo file required until results are written up): **E3
 | # | Deliverable | Folder / path | Due | Status |
 |---|---|---|---|---|
 | E1 | Block diagram + power architecture, electronics BOM | `electronics/block_diagram.md`, `electronics/bom_electronics.md` | W2 | In review (this PR) |
-| E2 | Schematic (KiCad or clean drawing) | `electronics/schematic/` | W3 | Not started |
+| E2 | Schematic (KiCad or clean drawing) | `electronics/schematic/` | W3 | Drawn. Nothing ordered |
 | E3 | EMG front end working on the bench (with CS) | lab | W4 | Not started |
 | E4 | Control box: PSU, fuse, e-stop, Teensy, CAN, connectors | lab | W5 | Not started |
 | E5 | Harness drawing + pinout table (IF-04) | `electronics/harness.md` | W5 | Not started |

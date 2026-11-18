@@ -46,7 +46,7 @@ PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Te
 | **CANDIDATE – NOT ORDERED.** 15 V gate clamp | onsemi 1N5245B | 1 | $0.176 | $0.176 | https://www.newark.com/onsemi/1n5245b/zener-array-diodes/dp/26AC5834 | **No** | No |
 | **CANDIDATE – NOT ORDERED.** 1 kΩ 0.5 W in the 2N3906 collector, ahead of the 100 Ω and the Zener. (32.4 − 15) / 1.1 kΩ ≈ 16 mA, about 0.25 W | Multicomp Pro MF50 1K | 1 | $0.203 | $0.203 | https://www.newark.com/multicomp-pro/mf50-1k/res-tht-1k-1-500mw/dp/38K5140 | **No** | Yes |
 | **CANDIDATE – NOT ORDERED.** 100 Ω gate series, 0.5 W | Multicomp Pro MCF 0.5W 100R | 1 | $0.146 | $0.146 | https://www.newark.com/multicomp-pro/mcf-0-5w-100r/res-tht-100r-5-500mw/dp/38K0257 | **No** | Yes |
-| Gate passives still unpriced: 10 kΩ base, 100 kΩ pull-down, compensation 1 kΩ, 10 nF | — | 1 set | TBD | TBD | No confirmed unit price. Do not estimate | **No** | Yes |
+| Gate passives still unpriced: 10 kΩ base, 560 Ω base–emitter, 100 kΩ pull-down, compensation 1 kΩ, 10 nF | — | 1 set | TBD | TBD | No confirmed unit price. Do not estimate. R_BE keeps the TL431 leakage from turning the PNP on | **No** | Yes |
 | **CANDIDATE – NOT ORDERED.** 1 A fuse for the coil and D24V10F5 branch, at the PSU output before that branch splits from the 7.5 A motor fuse | Multicomp Pro MST 1A 250V | 1 | $0.286 | $0.286 | https://www.newark.com/multicomp-pro/mst-1a-250v/fuse-radial-slow-blow-1a/dp/95M6780 | **No** | No |
 | Holder for that 1 A fuse | — | 1 | TBD | TBD | No confirmed unit price | **No** | No |
 | **CANDIDATE – NOT ORDERED.** Optional bus bulk capacitor. **50 V only; no 35 V parts** on this bus | Panasonic EEUFC1H222 | 1 | $4.02 | $4.02 | 2200 µF, 50 V. QA price | **No** | No |
@@ -73,7 +73,7 @@ PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Te
 
 **Buck note:** D24V10F5 stays (1 A, 36 V max). QA closed the 50 V-input buck item. Its input is on the **PSU side of the MBR1645G**, so it sees at most the LRS-150-24 OVP (28.8–33.6 V), not regen on 24V_MOTOR. It is not isolated. Output still feeds ISO1042 VEXT / GND2 only. Keep the ≥33 µF / ≥50 V cap at its input.
 
-**Shunt line list at unit prices (not an order):** TL431CLP $0.868, IRL540NPBF $2.20, 4× HSA5022RJ $24.00, 3× 1 kΩ 1% $0.306, 10 kΩ 1% $0.044 (minimum 10 = $0.44), 2× 657-25ABPE $8.34, 2N3906 $0.206, 1N5245B $0.176. **Subtotal $36.14** ($36.54 with the 10 kΩ minimum). Added on top, where a price loaded: MF50 1K $0.203, MCF 100 Ω $0.146, MST 1 A fuse $0.286. The 10 kΩ base, 100 kΩ pull-down, compensation 1 kΩ, 10 nF, and the 1 A holder are **TBD**.
+**Shunt line list at unit prices (not an order):** TL431CLP $0.868, IRL540NPBF $2.20, 4× HSA5022RJ $24.00, 3× 1 kΩ 1% $0.306, 10 kΩ 1% $0.044 (minimum 10 = $0.44), 2× 657-25ABPE $8.34, 2N3906 $0.206, 1N5245B $0.176. **Subtotal $36.14** ($36.54 with the 10 kΩ minimum). Added on top, where a price loaded: MF50 1K $0.203, MCF 100 Ω $0.146, MST 1 A fuse $0.286. The 10 kΩ base, the 560 Ω base–emitter resistor, the 100 kΩ pull-down, compensation 1 kΩ, 10 nF, and the 1 A holder are **TBD**.
 
 ---
 
