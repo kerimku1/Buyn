@@ -236,10 +236,13 @@ Tuning procedure:
 
 ## 11. Serial interface (IF-07 logging, IF-08 test hooks)
 
-**Log line (100 Hz, CSV, header printed at `LOG ON`):**
+**Log line (100 Hz, CSV, header printed at `LOG ON`, IF-07 / D-005):**
 ```
 t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
 ```
+
+This is the frozen IF-07 format (D-005): a superset of the previous overview and CS §11 lines. It adds `q_des_deg` and `effort` (needed for the QA latency metric) and keeps `emg_raw` for analysis.
+
 
 **Commands (newline-terminated):**
 | Command | Effect |
