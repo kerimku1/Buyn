@@ -1,0 +1,240 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="1480" viewBox="0 0 1480 1480">
+<rect width="100%" height="100%" fill="#fbfaf7"/>
+<style>text{font-family:ui-sans-serif,Segoe UI,sans-serif}.t{font-size:13px;fill:#1a1a1a}.s{font-size:11px;fill:#333}.n{font-size:11px;fill:#0b3d91;font-weight:600}.d{font-size:11px;fill:#8a4b08}.h{font-size:18px;font-weight:700;fill:#111}.sec{font-size:14px;font-weight:700;fill:#222}</style>
+<text class="h" x="36" y="36">Buyn system schematic</text>
+<text class="s" x="36" y="56">Clean drawing. Nothing is ordered. Net names match estop_isolation_wiring.md. PSU −V and LGND are not tied.</text>
+<text class="sec" x="36" y="88">Motor bus — PSU, MBR1645G, 7.5 A fuse, F4 NO, shunt node, GDS68</text>
+<rect x="36" y="100" width="200" height="118" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="44" y="116" font-weight="700">PS1  LRS-150-24</text>
+<text class="d" x="44" y="132">pot locked at 24 V</text>
+<text class="s" x="44" y="148">+V</text>
+<text class="n" x="228" y="148" text-anchor="end">24V_PSU</text>
+<text class="s" x="44" y="163">−V</text>
+<text class="n" x="228" y="163" text-anchor="end">PSU −V</text>
+<text class="s" x="44" y="178">PE</text>
+<text class="n" x="228" y="178" text-anchor="end">PE  (not LGND)</text>
+<rect x="280" y="100" width="190" height="88" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="288" y="116" font-weight="700">D1  MBR1645G</text>
+<text class="d" x="288" y="132">anode at the PSU</text>
+<text class="s" x="288" y="148">A</text>
+<text class="n" x="462" y="148" text-anchor="end">24V_PSU_SW</text>
+<text class="s" x="288" y="163">K</text>
+<text class="n" x="462" y="163" text-anchor="end">24V_SW</text>
+<rect x="510" y="100" width="170" height="88" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="518" y="116" font-weight="700">F1  7.5 A</text>
+<text class="d" x="518" y="132">TBD, not ordered</text>
+<text class="s" x="518" y="148">line</text>
+<text class="n" x="672" y="148" text-anchor="end">24V_SW</text>
+<text class="s" x="518" y="163">load</text>
+<text class="n" x="672" y="163" text-anchor="end">24V_FUSED</text>
+<rect x="720" y="100" width="230" height="148" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="728" y="116" font-weight="700">K1  F4  1 Form C</text>
+<text class="d" x="728" y="132">not ordered</text>
+<text class="s" x="728" y="148">87 NO supply</text>
+<text class="n" x="942" y="148" text-anchor="end">24V_FUSED</text>
+<text class="s" x="728" y="163">30 common load</text>
+<text class="n" x="942" y="163" text-anchor="end">24V_MOTOR</text>
+<text class="s" x="728" y="178">87a NC</text>
+<text class="n" x="942" y="178" text-anchor="end">BLEED_87A</text>
+<text class="s" x="728" y="193">86</text>
+<text class="n" x="942" y="193" text-anchor="end">COIL_86</text>
+<text class="s" x="728" y="208">85</text>
+<text class="n" x="942" y="208" text-anchor="end">COIL_85</text>
+<rect x="990" y="100" width="220" height="118" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="998" y="116" font-weight="700">Jgds  GDS68</text>
+<text class="d" x="998" y="132">housing TBD</text>
+<text class="s" x="998" y="148">V+</text>
+<text class="n" x="1202" y="148" text-anchor="end">24V_ACT</text>
+<text class="s" x="998" y="163">GND</text>
+<text class="n" x="1202" y="163" text-anchor="end">GND_MOT</text>
+<text class="s" x="998" y="178">CANH</text>
+<text class="n" x="1202" y="178" text-anchor="end">CAN_H</text>
+<text class="s" x="998" y="193">CANL</text>
+<text class="n" x="1202" y="193" text-anchor="end">CAN_L</text>
+<circle cx="258" cy="150" r="8" fill="#fff" stroke="#222"/>
+<text class="s" x="258" y="154" text-anchor="middle">S1</text>
+<line x1="236" y1="150" x2="250" y2="150" stroke="#222" stroke-width="1.4"/>
+<line x1="266" y1="150" x2="280" y2="150" stroke="#222" stroke-width="1.4"/>
+<line x1="470" y1="150" x2="510" y2="150" stroke="#222" stroke-width="1.4"/>
+<line x1="680" y1="150" x2="720" y2="150" stroke="#222" stroke-width="1.4"/>
+<line x1="950" y1="160" x2="990" y2="160" stroke="#222" stroke-width="1.4"/>
+<text class="s" x="36" y="268">S1 joins 24V_PSU, 24V_PSU_SW, and 24V_PSU_AUX. 24V_MOTOR continues to 24V_ACT at the shunt node. GND_MOT returns to PSU −V.</text>
+<rect x="720" y="290" width="250" height="88" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="728" y="306" font-weight="700">Rbleed  TBD</text>
+<text class="d" x="728" y="322">87a conducts only if the coil is off</text>
+<text class="s" x="728" y="338">from 87a</text>
+<text class="n" x="962" y="338" text-anchor="end">BLEED_87A</text>
+<text class="s" x="728" y="353">to return</text>
+<text class="n" x="962" y="353" text-anchor="end">BLEED_0V → PSU −V</text>
+<text class="s" x="36" y="400">Do not put pin 30 on the supply. 87a closes to pin 30, so the bleed must sit on the load.</text>
+<text class="sec" x="36" y="430">Coil path — one series chain, then the diode and SMAJ33A across the winding</text>
+<rect x="36" y="446" width="180" height="100" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="44" y="462" font-weight="700">F2  1 A</text>
+<text class="d" x="44" y="478">holder TBD</text>
+<text class="s" x="44" y="494">line</text>
+<text class="n" x="208" y="494" text-anchor="end">24V_PSU_AUX</text>
+<text class="s" x="44" y="509">load</text>
+<text class="n" x="208" y="509" text-anchor="end">24V_AUX</text>
+<rect x="250" y="446" width="190" height="100" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="258" y="462" font-weight="700">Snc1  NC #1</text>
+<text class="d" x="258" y="478">e-stop, not the bus</text>
+<text class="s" x="258" y="494">A</text>
+<text class="n" x="432" y="494" text-anchor="end">COIL_FEED</text>
+<text class="s" x="258" y="509">B</text>
+<text class="n" x="432" y="509" text-anchor="end">COIL_86</text>
+<rect x="480" y="446" width="200" height="100" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="488" y="462" font-weight="700">K1 coil  324 Ω</text>
+<text class="d" x="488" y="478">pins 86 → 85</text>
+<text class="s" x="488" y="494">86</text>
+<text class="n" x="672" y="494" text-anchor="end">COIL_86</text>
+<text class="s" x="488" y="509">85</text>
+<text class="n" x="672" y="509" text-anchor="end">COIL_85</text>
+<rect x="720" y="446" width="250" height="116" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="728" y="462" font-weight="700">Q1  transistor TBD</text>
+<text class="d" x="728" y="478">≥ 100 V, not ordered</text>
+<text class="s" x="728" y="494">drain / collector</text>
+<text class="n" x="962" y="494" text-anchor="end">COIL_85</text>
+<text class="s" x="728" y="509">source / emitter</text>
+<text class="n" x="962" y="509" text-anchor="end">COIL_LO</text>
+<text class="s" x="728" y="524">gate / base</text>
+<text class="d" x="962" y="524" text-anchor="end">WATCHDOG_DRIVE</text>
+<rect x="1010" y="446" width="200" height="70" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="1018" y="462" font-weight="700">PSU return</text>
+<text class="s" x="1018" y="480"></text>
+<text class="n" x="1202" y="480" text-anchor="end">PSU −V</text>
+<circle cx="233" cy="490" r="8" fill="#fff" stroke="#222"/>
+<text class="s" x="233" y="494" text-anchor="middle">S2</text>
+<line x1="216" y1="490" x2="225" y2="490" stroke="#222" stroke-width="1.4"/>
+<line x1="241" y1="490" x2="250" y2="490" stroke="#222" stroke-width="1.4"/>
+<line x1="440" y1="490" x2="480" y2="490" stroke="#222" stroke-width="1.4"/>
+<line x1="680" y1="490" x2="720" y2="490" stroke="#222" stroke-width="1.4"/>
+<line x1="970" y1="500" x2="1010" y2="500" stroke="#222" stroke-width="1.4"/>
+<rect x="480" y="580" width="420" height="100" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="488" y="596" font-weight="700">Clamp across the coil, not in series</text>
+<text class="d" x="488" y="612">D2 cathode at 86; anodes joined; SMAJ cathode at 85</text>
+<text class="s" x="488" y="628">D2 diode TBD  K</text>
+<text class="d" x="892" y="628" text-anchor="end">COIL_86</text>
+<text class="s" x="488" y="643">D2 A and D3 A</text>
+<text class="d" x="892" y="643" text-anchor="end">CLAMP_MID  (local)</text>
+<text class="s" x="488" y="658">D3 SMAJ33A  K</text>
+<text class="n" x="892" y="658" text-anchor="end">COIL_85</text>
+<text class="s" x="36" y="710">Series check: 24V_AUX → NC #1 → 86 → winding → 85 → Q1 → PSU −V. Q1 cannot bypass NC #1. Drive is TBD and can only open.</text>
+<text class="sec" x="36" y="744">TL431 shunt on 24V_MOTOR, before the GDS68. Candidates, not ordered.</text>
+<rect x="36" y="760" width="300" height="175" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="44" y="776" font-weight="700">Dump and divider</text>
+<text class="s" x="44" y="794">Rdump 22 Ω 2s2p</text>
+<text class="n" x="328" y="794" text-anchor="end">24V_MOTOR → SH_DRAIN</text>
+<text class="s" x="44" y="809">Q2 IRL540N D</text>
+<text class="n" x="328" y="809" text-anchor="end">SH_DRAIN</text>
+<text class="s" x="44" y="824">Q2 S</text>
+<text class="n" x="328" y="824" text-anchor="end">PSU −V</text>
+<text class="s" x="44" y="839">R1 12.0 kΩ</text>
+<text class="n" x="328" y="839" text-anchor="end">24V_MOTOR → SH_REF</text>
+<text class="s" x="44" y="854">R2 1.00 kΩ</text>
+<text class="n" x="328" y="854" text-anchor="end">SH_REF → PSU −V</text>
+<text class="s" x="44" y="869">U2 TL431 K / REF / A</text>
+<text class="n" x="328" y="869" text-anchor="end">SH_K / SH_REF / PSU −V</text>
+<rect x="370" y="760" width="320" height="190" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="378" y="776" font-weight="700">Gate drive</text>
+<text class="d" x="378" y="792">unpriced parts marked TBD</text>
+<text class="s" x="378" y="808">Q3 2N3906 E</text>
+<text class="n" x="682" y="808" text-anchor="end">24V_MOTOR</text>
+<text class="s" x="378" y="823">Q3 B via Rbase 10 kΩ</text>
+<text class="d" x="682" y="823" text-anchor="end">SH_K → SH_BASE</text>
+<text class="s" x="378" y="838">Q3 C via Rcol 1 kΩ</text>
+<text class="n" x="682" y="838" text-anchor="end">SH_COL → SH_Z</text>
+<text class="s" x="378" y="853">Rgate 100 Ω</text>
+<text class="n" x="682" y="853" text-anchor="end">SH_Z → SH_GATE</text>
+<text class="s" x="378" y="868">D 1N5245B K</text>
+<text class="n" x="682" y="868" text-anchor="end">SH_GATE</text>
+<text class="s" x="378" y="883">Rpd 100 kΩ</text>
+<text class="d" x="682" y="883" text-anchor="end">SH_GATE → PSU −V</text>
+<text class="s" x="378" y="898">Rcomp + 10 nF</text>
+<text class="d" x="682" y="898" text-anchor="end">SH_K → SH_REF</text>
+<rect x="720" y="760" width="300" height="145" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="728" y="776" font-weight="700">Buck on 24V_AUX; LED on 24V_MOTOR</text>
+<text class="d" x="728" y="792">buck is upstream of D1</text>
+<text class="s" x="728" y="808">Rled TBD</text>
+<text class="d" x="1012" y="808" text-anchor="end">24V_LED</text>
+<text class="s" x="728" y="823">LED K</text>
+<text class="n" x="1012" y="823" text-anchor="end">PSU −V</text>
+<text class="s" x="728" y="838">U1 D24V10F5 VIN</text>
+<text class="n" x="1012" y="838" text-anchor="end">24V_BUCK</text>
+<text class="s" x="728" y="853">U1 GND</text>
+<text class="n" x="1012" y="853" text-anchor="end">BUCK_0V → PSU −V</text>
+<text class="s" x="728" y="868">U1 +5 V</text>
+<text class="n" x="1012" y="868" text-anchor="end">VCC2</text>
+<text class="s" x="728" y="883">Cbuck TBD</text>
+<text class="d" x="1012" y="883" text-anchor="end">24V_BUCK to BUCK_0V</text>
+<text class="s" x="36" y="970">S2 is 24V_AUX, 24V_BUCK, and COIL_FEED. The buck is on the PSU side of D1, so regen on 24V_MOTOR does not reach it. Setpoint 32.44 V. The shunt does not bleed 24 V down to 1 V.</text>
+<text class="sec" x="36" y="1004">Logic side — Teensy IF-04, kit ID IF-03, MyoWare at 3.3 V, #2107, ISO1042</text>
+<rect x="36" y="1020" width="300" height="250" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="44" y="1036" font-weight="700">U5 #2107 and U3 Teensy 4.1</text>
+<text class="d" x="44" y="1052">VUSB–VIN pads cut</text>
+<text class="s" x="44" y="1068">#2107 host</text>
+<text class="n" x="328" y="1068" text-anchor="end">USB_HOST</text>
+<text class="s" x="44" y="1083">#2107 device, data only</text>
+<text class="n" x="328" y="1083" text-anchor="end">USB_DEV</text>
+<text class="s" x="44" y="1098">Ubank TBD +5 V</text>
+<text class="d" x="328" y="1098" text-anchor="end">VIN_5V</text>
+<text class="s" x="44" y="1113">bank return</text>
+<text class="n" x="328" y="1113" text-anchor="end">LGND_BANK → LGND</text>
+<text class="s" x="44" y="1128">pin 22 / 23</text>
+<text class="n" x="328" y="1128" text-anchor="end">CAN_TX / CAN_RX</text>
+<text class="s" x="44" y="1143">A0 / A2</text>
+<text class="n" x="328" y="1143" text-anchor="end">A0_PIN / A2_PIN</text>
+<text class="s" x="44" y="1158">A1</text>
+<text class="n" x="328" y="1158" text-anchor="end">KIT_ID</text>
+<text class="s" x="44" y="1173">pin 2 pull-up</text>
+<text class="n" x="328" y="1173" text-anchor="end">ESTOP_SENSE</text>
+<text class="s" x="44" y="1188">pin 4 pull-up</text>
+<text class="n" x="328" y="1188" text-anchor="end">ARM_BTN</text>
+<text class="s" x="44" y="1203">pin 3</text>
+<text class="n" x="328" y="1203" text-anchor="end">BUZZER  (no W-number)</text>
+<text class="s" x="44" y="1218">3.3 V / GND</text>
+<text class="n" x="328" y="1218" text-anchor="end">3V3 / LGND</text>
+<rect x="360" y="1020" width="320" height="250" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="368" y="1036" font-weight="700">MyoWare, kit ID, NC #2</text>
+<text class="d" x="368" y="1052">MyoWare never on 5 V</text>
+<text class="s" x="368" y="1068">U4 V+</text>
+<text class="n" x="672" y="1068" text-anchor="end">3V3_MYO</text>
+<text class="s" x="368" y="1083">U4 GND</text>
+<text class="n" x="672" y="1083" text-anchor="end">LGND_MYO → LGND</text>
+<text class="s" x="368" y="1098">ENV — 1 kΩ — clamp</text>
+<text class="n" x="672" y="1098" text-anchor="end">EMG_ENV → A0_PIN</text>
+<text class="s" x="368" y="1113">RAW — 1 kΩ — clamp</text>
+<text class="n" x="672" y="1113" text-anchor="end">EMG_RAW → A2_PIN</text>
+<text class="s" x="368" y="1128">BAT54S ×2</text>
+<text class="d" x="672" y="1128" text-anchor="end">TBD, to 3V3 and LGND</text>
+<text class="s" x="368" y="1143">Rpu 10 kΩ 1%</text>
+<text class="d" x="672" y="1143" text-anchor="end">3V3 → KIT_ID</text>
+<text class="s" x="368" y="1158">Rkit 10 kΩ or 22 kΩ</text>
+<text class="d" x="672" y="1158" text-anchor="end">KIT_ID → LGND</text>
+<text class="s" x="368" y="1173">Cid 100 nF</text>
+<text class="n" x="672" y="1173" text-anchor="end">KIT_ID → LGND</text>
+<text class="s" x="368" y="1188">Snc2 A / B</text>
+<text class="n" x="672" y="1188" text-anchor="end">ESTOP_SENSE / ESTOP_LGND</text>
+<rect x="710" y="1020" width="340" height="250" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text class="t" x="718" y="1036" font-weight="700">U6 ISO1042 Click</text>
+<text class="d" x="718" y="1052">VCC SEL = 3.3 V</text>
+<text class="s" x="718" y="1068">VCC1 / GND1</text>
+<text class="n" x="1042" y="1068" text-anchor="end">VCC1 / LGND_CAN</text>
+<text class="s" x="718" y="1083">TXD / RXD</text>
+<text class="n" x="1042" y="1083" text-anchor="end">CAN_TX / CAN_RX</text>
+<text class="s" x="718" y="1098">VCC2 / GND2</text>
+<text class="n" x="1042" y="1098" text-anchor="end">VCC2 / GND2</text>
+<text class="s" x="718" y="1113">CANH / CANL</text>
+<text class="n" x="1042" y="1113" text-anchor="end">CAN_H / CAN_L</text>
+<text class="s" x="718" y="1128">on-Click end</text>
+<text class="n" x="1042" y="1128" text-anchor="end">60.4 Ω + 60.4 Ω, ~121 Ω</text>
+<text class="s" x="718" y="1143">Rcan at Jgds</text>
+<text class="d" x="1042" y="1143" text-anchor="end">120 Ω TBD</text>
+<text class="s" x="718" y="1158">GND2</text>
+<text class="n" x="1042" y="1158" text-anchor="end">PSU −V, not LGND</text>
+<text class="s" x="36" y="1295">Pins 5, 6, 18, and 19 are not frozen in IF-04 and are not connected. No second 120 Ω at the Teensy. Rcan is omitted if the GDS68 terminator is built in.</text>
+<text class="s" x="36" y="1314">NC #2 closed (released) pulls ESTOP_SENSE low. Open, pressed, or a broken W28 reads high. Firmware treats high as e-stop or a fault.</text>
+<text class="sec" x="36" y="1360">Barrier</text>
+<text class="s" x="36" y="1382">No galvanic net crosses Adafruit #2107 or the ISO1042. USB_HOST stays on the laptop side. USB_DEV is data only.</text>
+<text class="s" x="36" y="1400">CAN_H and CAN_L cross only inside the ISO1042. VCC2 and GND2 stay on the motor side.</text>
+<text class="s" x="36" y="1430">IF-03 values, unchanged: elbow 10 kΩ → 1.65 V → ~2048; knee 22 kΩ → 2.27 V → ~2816; open → 3.3 V → ~4095; short → 0 V → ~0. One kit resistor is fitted.</text>
+</svg>
