@@ -64,8 +64,8 @@ REQ or IF tables was changed to make the model close.
 | A12 | Dowel length | Ø4 × 12, as the mechanical BOM | Two 6.35 mm plates are 12.7 mm, so each end is 0.35 mm below the face. Press Ø4.00 in the module side, slip Ø4.02 in the kit plate. |
 | A13 | Insert drill | Ø4.2 for the steel M4 insert | The docs call for a steel insert and do not give the tap drill. |
 | A14 | Tab clocking | Centreline 60° clockwise from the distal lever | Keeps both stop sectors off the proximal lever (world 180°) and off the column bay. One distal hub then fits both kits. |
-| A15 | Pin in the block | 6 mm behind the contact face, 8 mm from the inner radial edge. On a shimmed stop the Ø5 bore and the M4 threads are in the shim, and the block has an 8 mm slot and clearance holes | The pin has to stay on the r = 40 index circle. The shim is the locating part: without it the pin does not seat and the clamp bolts have nothing to thread into. Knee extension has no shim and uses the plain block. |
-| A16 | Block bolts | Depth stations 7.5 mm and 22.5 mm from the rear edge (§5.6). Radial stations differ (local x = +7.5 and −4.2) | Both then fall in the specified arc slot, r = 45.25–49.75. A single radial station cannot put both bolts on that circle. |
+| A15 | Pin and clamp | Pin 6 mm behind the contact face, 8 mm from the inner edge. Shimmed stops: the shim flange is the only Ø5 bore; the block has an 8 mm slot and Ø4.5 holes. Heads sit in a 4 mm counterbore and thread into the hub | The pin has to stay on the r = 40 index circle. Two interlocks keep the shim from being left out: the pin has nowhere to fit, and the M4×16 bottoms in the 10 mm hub hole 1.5 mm before the head can seat (it needs the 3.50 mm shim to finish). The counterbore is what lets an M4×16 reach 8 mm of thread without the head hitting the distal lever. Knee extension has no shim and is unchanged: closed Ø5, M4×16 into the 12 mm block, head on the hub outer face. |
+| A16 | Block bolts | Depth stations 7.5 mm and 22.5 mm from the rear edge (§5.6). Plain stop: local x = +7.5 and −4.2, through the arc slot. Shimmed stops: local x = +8.4 and −4.2, into bosses on the hub | The plain bolts have to sit in the slot, r = 45.25–49.75. Shimmed stops have no slot, because the threads are in the hub. The outer shimmed bolt is 0.9 mm further out so the Ø7.2 counterbore stays clear of the pin slot. |
 | A17 | Adopted pin angles | Elbow −97.51° and +97.51°. Knee −86.74° and +67.51°. Plus the 10° grid beside them | Contact angle is the hard-stop angle. The 10° holes are the adjustment grid. A grid hole that would leave less than the 1.98 mm ligament next to the adopted pin is omitted. |
 | A18 | Shims | 3.50 mm (40·tan 5°) on both elbow stops and on the knee flexion stop. No shim on knee extension | Elbow −5°/125° and knee 95° are the 5° offsets. Knee 0° is on a 10° station. The 2.10 mm elbow −3° option is not adopted and is not modeled. |
 | A19 | Bumper placement | 20 × 6.35 × 4 mm, shifted 2 mm out along the tab so it clears the R4 fillet, and lifted 0.25 mm off the lug face | The block's 21 mm radial face backs about 14–18 mm of that 20 mm pad (see `layout.py`). The rest is the fillet clearance. |
@@ -87,9 +87,9 @@ Nothing below is cut into the actuator. When the GIM8108-8 / GDS68 STEP replaces
 |---|---|---|---|---|
 | A1 envelope, Ø92 × 55 mm and the length the stack is built on | `ACTUATOR_OD`, `ACTUATOR_LENGTH` | `actuator_envelope`. If the real length or OD changes the output-face stack: `output_spacer`, `output_adapter`, `module_column` (length), `module_plate` (notch vs real OD), `pinch_guard` | `actuator_envelope.svg`, and the plate, column, spacer and guard sheets if those parts move | `python3 cad/build_cad.py` (stop contact, bolt-tip clearance, lever-to-actuator clearance) |
 | A2 stator bolt pattern | `STATOR_BOLT_N`, `STATOR_BOLT_R`, `STATOR_BOLT_D`, `STATOR_BOLT_PHASE_DEG` | `actuator_envelope` (face marks), `module_plate` | `actuator_envelope.svg`, `module_plate.svg` | Bolt circles on the plate and the envelope still match; IF-01 notch still clears the pattern |
-| A3 output flange pattern | `OUTPUT_BOLT_N`, `OUTPUT_BOLT_R`, `OUTPUT_BOLT_D`, `OUTPUT_BOLT_PHASE_DEG` | `output_adapter`, `output_spacer` | `output_adapter.svg`, `output_spacer.svg` | Flange holes line up through adapter and spacer; IF-02 tip pockets still miss the flange screws; bolt-tip check |
+| A3 output flange pattern | `OUTPUT_BOLT_N`, `OUTPUT_BOLT_R`, `OUTPUT_BOLT_D`, `OUTPUT_BOLT_PHASE_DEG` | `output_adapter`, `output_spacer` | `output_adapter.svg`, `output_spacer.svg` | Flange holes line up through adapter and spacer; IF-02 tip pockets still miss the flange screws; bolt-tip check. Flange screws are M3×16 minimum (4 mm spacer + 6.35 mm adapter + thread in the motor); confirm the length on the STEP and put it on the spacer drawing |
 | A4 cable size and clocking | `CABLE_D`, `CABLE_ANGLE_DEG`, `CABLE_NOTCH_W` | `actuator_envelope` (nub), `module_plate` (notch) | `actuator_envelope.svg`, `module_plate.svg` | IF-01: 15 mm from the real connector to the plate, the columns and the stator bolts |
-| A7 / A8 column bay and stack, if the real body is not Ø92 × 55 | `COLUMN_ANGLES`, `COLUMN_R`, `SPACER_T`, the z positions derived from `ACTUATOR_LENGTH` | `module_column`, `module_ring` (ears), `output_spacer`, `pinch_guard` | column, ring, spacer, guard sheets | Full `build_cad.py`: stop contact, bolt tips ≥ 0.5 mm clear and ≥ 6 mm engaged, columns clear of the levers and the blocks |
+| A7 / A8 column bay and stack, if the real body is not Ø92 × 55 | `COLUMN_ANGLES`, `COLUMN_R`, `SPACER_T`, the z positions derived from `ACTUATOR_LENGTH` | `module_column`, `module_ring` (ears), `output_spacer`, `pinch_guard` | column, ring, spacer, guard sheets | Full `build_cad.py`: stop contact, bolt tips ≥ 0.5 mm clear and ≥ 6 mm engaged, every stop block clamped, columns clear of the levers and the blocks |
 | A25 pinch guard, because its arc assumes the column angles and the 5.83 mm gap | guard radii and angles in `model.pinch_guard` | `pinch_guard` | `pinch_guard.svg` | Guard still clears the tab sweep and the columns |
 
 Do not machine the actuator to hide a bolt tip or a cable. Clearance stays on the spacer, the adapter, the module plate and the columns.
@@ -99,8 +99,11 @@ Do not machine the actuator to hide a bolt tip or a cable. Clearance stays on th
 `build_cad.py` places each kit on its extension stop and on its flexion stop
 and measures the gap from that bumper to the distal hub. The matching bumper
 is coplanar with the 16 mm tab face. The other bumper stays clear. Index
-holes are Ø5 at r = 40. The lobe outer radius is 53 mm. The block is
-30 × 21 × 12 mm. The pin is Ø5 × 16.
+holes are Ø5 at r = 40. The lobe outer radius is 53 mm. The plain block is
+30 × 21 × 12 mm. A shimmed block is 30 × 21 × 8.5 mm and sits on the 3.50 mm
+shim, so the stack is still 12 mm. The pin is Ø5 × 16. The build also checks
+that each block is clamped: it lies under the bolt head and between the head
+and the threaded part, with at least 6 mm of thread and no bottoming.
 
 ## IF-02
 

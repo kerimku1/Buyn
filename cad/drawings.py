@@ -504,21 +504,22 @@ def draw_block(folder: Path):
     sh.dim_v(40, 40 + 90, 110, "30 tangential")
     sh.rect(180, 50, 30 * 3, 12 * 3, sw=0.6)
     sh.dim_h(180, 180 + 90, 38, "30")
-    sh.dim_v(50, 50 + 36, 276, "12 axial")
+    sh.dim_v(50, 50 + 36, 276, "12 axial, plain")
     sh.note(
         40,
         160,
         [
-            "HARD STOP BLOCK. 30 tangential × 21 radial × 12 axial.",
-            f"Ø5 pin hole, {9.65:.2f} deep from the base (2.35 mm remains). Pin is {PIN_FROM_FACE:.0f} mm",
-            f"behind the contact face and {PIN_FROM_INNER:.0f} mm from the inner radial edge — not the centre.",
-            "Plain block (knee extension only): Ø5 pin hole, 9.65 mm deep, and 2× M4",
-            "tap drill Ø4.2, 11 mm deep, 7.5 and 22.5 mm from the rear edge.",
-            "Shimmed block (elbow both stops, knee flexion): no Ø5 bore and no",
-            "M4 thread. An 8 mm slot opens through the contact face, and the",
-            "bolt holes are Ø8.2 clearance. The shim carries the Ø5 pin hole",
-            "and the M4 threads. The block cannot be located or clamped without it.",
-            "Contact face stays flat. Other edges R2. M4×16, head on the hub outer face.",
+            "HARD STOP BLOCK. 30 tangential × 21 radial.",
+            f"Pin is {PIN_FROM_FACE:.0f} mm behind the contact face and {PIN_FROM_INNER:.0f} mm from the",
+            "inner radial edge — not the centre.",
+            "Plain block (knee extension only): 12 mm axial. Ø5 pin hole, 9.65 mm",
+            "deep, and 2× M4 tap drill Ø4.2, 11 mm deep. M4×16, head on the hub.",
+            "Shimmed block (elbow both, knee flexion): 8.5 mm axial, so the block",
+            "plus the 3.50 mm shim is the original 12 mm stack. No Ø5 bore. An 8 mm",
+            "slot opens through the contact face. Ø7.2 × 4 mm counterbores and",
+            "Ø4.5 through holes. M4×16 heads bear in the counterbores and thread",
+            "into the hub. The block cannot be pinned or clamped without the shim.",
+            "Contact face stays flat. Other edges R2.",
         ],
     )
     sh.titleblock(["Two blocks per kit, same part.", "Shim and bumper are separate."])
@@ -684,9 +685,10 @@ def draw_all(folder: Path):
         SHIM_W,
         SHIM_5DEG,
         [
-            "40 · tan 5° = 3.50 mm contact pad, plus a key and two threaded bosses.",
-            "The key is the only Ø5 bore. The bosses are the only M4 threads.",
-            "Without this part the shimmed block cannot be pinned or clamped.",
+            "3.50 mm flange between the block and the hub, plus the contact pad.",
+            "The flange is the only Ø5 close bore and the only extra grip.",
+            "Ø4.5 clearance at the two bolt stations. No thread in this part.",
+            "Leave it out and the pin has no hole, and the M4×16 bottoms in the hub.",
             "Elbow: both stops. Knee: flexion only. Knee extension has no shim.",
             "The −3° / 2.10 mm elbow option is not adopted and is not modeled.",
         ],
@@ -724,6 +726,9 @@ def draw_all(folder: Path):
             "Tip ends at z = 0.70: 6.35 mm of thread in the adapter, 0.70 mm",
             "clear of the actuator. Do not machine the motor for this clearance.",
             "Ø3.4 flange-bolt holes match the placeholder output pattern (A3).",
+            "Flange screws pass through this 4 mm spacer and the 6.35 mm adapter,",
+            "so they are not shorter than M3×16. Confirm the length on the seller",
+            "STEP before buying; do not machine the motor to shorten them.",
             "Centre bore Ø12. Re-cut this part when the seller STEP arrives.",
         ],
         ["IF-02 tip clearance. Not a hard stop.", "No thread in this part."],

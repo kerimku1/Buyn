@@ -13,10 +13,11 @@ import cadquery as cq
 from cadquery import Assembly, Color, Location, Matrix, Vector, Workplane
 
 from layout import (
-    bolt_world,
     bumper_span,
     index_holes,
     lobe_spans,
+    nearest_stop,
+    local_to_world,
     pin_station,
     pin_xy,
     slot_spans,
@@ -99,6 +100,14 @@ from params import (
     SHIM_5DEG,
     SHIM_L,
     SHIM_W,
+    SHIMMED_BLOCK_T,
+    STOP_BLIND_DEPTH,
+    STOP_BOSS_D,
+    STOP_BOSS_H,
+    STOP_BOLT_LOCAL,
+    STOP_BOLT_SHIMMED,
+    STOP_CB_D,
+    STOP_CB_DEPTH,
     SPACER_OD,
     SPACER_T,
     TIP_POCKET_D,
@@ -416,7 +425,22 @@ def hub_proximal(kit: str) -> cq.Shape:
     lobes = [annular_sector(HUB_R - 2.0, LOBE_R, a0, a1, PROX_Z0, PROX_Z1) for a0, a1 in lobe_spans(recs)]
     outer = LEVER_BOLT_R[1] + EAR_OUTER_EXTRA
     ear = rotated_box(outer - EAR_INNER_R, EAR_WIDTH, PROX_Z0, PROX_Z1, PROX_LEVER_ANGLE, EAR_INNER_R)
-    shape = _fuse([disc, ear, *lobes])
+    bosses = []
+    tapped: list[tuple[float, float]] = []
+    for rec in recs:
+        if rec["shim"] <= 0:
+            continue
+        for hole in index_holes(recs):
+            if nearest_stop(hole, recs)["name"] != rec["name"]:
+                continue
+            shift = hole - rec["pin_deg"]
+            for bx, by in _stop_bolt_world(rec["phi"], rec["side"], rec["shim"]):
+                x, y = _rot_about_z(bx, by, shift)
+                tapped.append((x, y))
+                bosses.append(
+                    _cyl(STOP_BOSS_D / 2.0, PROX_Z1 - 0.2, PROX_Z1 + STOP_BOSS_H, x, y)
+                )
+    shape = _fuse([disc, ear, *lobes, *bosses])
     shape = _cut(shape, _cyl(CENTER_BORE_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1))
     for x, y in IF02_BOLTS:
         wx, wy = _rot180(x, y)
@@ -428,8 +452,14 @@ def hub_proximal(kit: str) -> cq.Shape:
     for r in LEVER_BOLT_R:
         shape = _cut(shape, _cyl(M5_TAP_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, -r, 0.0))
     shape = _cut(shape, _cyl(IF02_DOWEL_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, -LEVER_DOWEL_R, 0.0))
-    for a0, a1 in slot_spans(recs):
+    for (a0, a1), rec in zip(slot_spans(recs), recs):
+        # Shimmed stops are clamped by screws threaded into the hub, so the
+        # plate keeps metal there. Only the plain (no-shim) stop uses a slot.
+        if rec["shim"] > 0:
+            continue
         shape = _cut(shape, annular_sector(SLOT_R_IN, SLOT_R_OUT, a0, a1, PROX_Z0 - 1, PROX_Z1 + 1))
+    for x, y in tapped:
+        shape = _cut(shape, _cyl(1.65, PROX_Z0 - 0.4, PROX_Z0 + STOP_BLIND_DEPTH, x, y))
     for ang in index_holes(recs):
         x, y = polar(40.0, ang)
         shape = _cut(shape, _cyl(STOP_PIN_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, x, y))
@@ -437,47 +467,64 @@ def hub_proximal(kit: str) -> cq.Shape:
     return shape.clean()
 
 
+def _stop_bolt_world(phi: float, side: int, shim: float) -> list[tuple[float, float]]:
+    pin, _, _, u, n_out = pin_xy(phi, side, shim)
+    pts = STOP_BOLT_LOCAL if shim > 0 else BOLT_LOCAL
+    return [local_to_world(pin, u, n_out, x, y) for x, y in pts]
+
+
+def _rot_about_z(x: float, y: float, deg: float) -> tuple[float, float]:
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return (x * c - y * s, x * s + y * c)
+
+
 def _block_frame(phi: float, side: int, shim: float) -> Matrix:
     pin, _, _, u, n_out = pin_xy(phi, side, shim)
+    # Shimmed block sits on the 3.50 mm flange, so its base is that far off the hub.
+    z_base = PROX_Z0 - (shim if shim > 0 else 0.0)
     return Matrix(
         [
             [u[0], -n_out[0], 0.0, pin[0]],
             [u[1], -n_out[1], 0.0, pin[1]],
-            [0.0, 0.0, 1.0, PROX_Z0],
+            [0.0, 0.0, 1.0, z_base],
             [0.0, 0.0, 0.0, 1.0],
         ]
     )
 
 
 def stop_block(keyed: bool = False) -> cq.Shape:
-    """30 × 21 × 12 block. Pin at the local origin, contact face at local y = +6.
+    """Stop block. Pin at the local origin, contact face at local y = +6.
 
-    Axial thickness runs from z = 0 (base, against the hub) to z = −12.
-    A keyed block (every stop that uses the 3.50 mm shim) has an 8 mm slot
-    instead of a Ø5 hole, and clearance holes instead of M4 threads. The shim
-    carries both the close-fit pin hole and the threads, so the block cannot
-    be located or clamped without it.
+    Plain (knee extension): 30 × 21 × 12, base at z = 0 against the hub,
+    closed Ø5 hole and M4 taps. Shimmed: 8.5 mm thick so the block plus the
+    3.50 mm shim is still the original 12 mm stack and the distal face stays
+    clear of the lever. An 8 mm slot replaces the Ø5 hole. M4 heads sit in a
+    4 mm counterbore and the shank is a clearance hole; the threads are in
+    the hub.
     """
     x0 = -PIN_FROM_INNER
     y0 = PIN_FROM_FACE - 30.0
+    thick = SHIMMED_BLOCK_T if keyed else BLOCK_AXIAL
     block = (
         Workplane("XY")
         .center(x0, y0)
-        .box(21.0, 30.0, BLOCK_AXIAL, centered=(False, False, False))
-        .translate((0, 0, -BLOCK_AXIAL))
+        .box(21.0, 30.0, thick, centered=(False, False, False))
+        .translate((0, 0, -thick))
         .val()
     )
     if keyed:
         slot = (
             Workplane("XY")
-            .center(-4.0, -3.2)
-            .box(8.0, PIN_FROM_FACE + 3.6, BLOCK_AXIAL + 1.0, centered=(False, False, False))
-            .translate((0, 0, -BLOCK_AXIAL - 0.2))
+            .center(-4.0, -4.0)
+            .box(8.0, PIN_FROM_FACE + 4.6, thick + 1.0, centered=(False, False, False))
+            .translate((0, 0, -thick - 0.2))
             .val()
         )
         block = _cut(block, slot)
-        for x, y in BOLT_LOCAL:
-            block = _cut(block, _cyl(4.1, -11.0, 0.5, x, y))
+        for x, y in STOP_BOLT_LOCAL:
+            block = _cut(block, _cyl(STOP_CB_D / 2.0, -thick - 0.2, -thick + STOP_CB_DEPTH, x, y))
+            block = _cut(block, _cyl(2.25, -thick - 0.2, 0.4, x, y))
     else:
         block = _cut(block, _cyl(STOP_PIN_D / 2.0, -PIN_IN_BLOCK, 0.5))
         for x, y in BOLT_LOCAL:
@@ -527,36 +574,36 @@ def bumper() -> cq.Shape:
 
 
 def stop_shim() -> cq.Shape:
-    """3.50 mm contact pad plus the key the stop pin and the clamp bolts need.
+    """Flange between the block and the hub, plus the 3.50 mm contact pad.
 
-    Built in the block's local frame (pin at the origin, contact face at y = +6).
-    Without this part the keyed block has no Ø5 bore and no M4 threads.
+    The flange is the only close-fit Ø5 bore and it adds 3.50 mm to the bolt
+    grip. The M4 threads are in the hub, not in this part. Built in the
+    block frame: base of the block at z = 0, hub toward +z.
     """
+    x0 = -PIN_FROM_INNER
+    y0 = PIN_FROM_FACE - 30.0
+    flange = (
+        Workplane("XY")
+        .center(x0, y0)
+        .box(21.0, 30.0, SHIM_5DEG, centered=(False, False, False))
+        .val()
+    )
+    flange = _cut(flange, _cyl(STOP_PIN_D / 2.0, -0.4, SHIM_5DEG + 0.4))
+    for x, y in STOP_BOLT_LOCAL:
+        flange = _cut(flange, _cyl(2.25, -0.4, SHIM_5DEG + 0.4, x, y))
     s_pin, _ = pin_station(SHIM_5DEG)
     b0, b1, _, _ = bumper_span(SHIM_5DEG)
     b0 += 2.0
     b1 += 2.0
+    frame_z = PROX_Z0 - SHIM_5DEG
     pad = (
         Workplane("XY")
         .center(b0 - s_pin, PIN_FROM_FACE)
-        .box(b1 - b0, SHIM_5DEG, SHIM_W, centered=(False, False, False))
-        .translate((0, 0, -SHIM_W))
+        .box(max(b1 - b0, 1.0), SHIM_5DEG, _BUMPER_Z1 - _BUMPER_Z0, centered=(False, False, False))
+        .translate((0, 0, _BUMPER_Z0 - frame_z))
         .val()
     )
-    # Key fills the block slot and is the only close-fit bore for the Ø5 pin.
-    key = (
-        Workplane("XY")
-        .center(-3.9, -2.8)
-        .box(7.8, PIN_FROM_FACE + 2.8, 9.0, centered=(False, False, False))
-        .translate((0, 0, -9.0))
-        .val()
-    )
-    key = _cut(key, _cyl(STOP_PIN_D / 2.0, -9.4, 0.3))
-    bosses = []
-    for x, y in BOLT_LOCAL:
-        boss = _cut(_cyl(3.6, -7.0, -0.05, x, y), _cyl(1.65, -7.4, 0.3, x, y))
-        bosses.append(boss)
-    return _fuse([pad, key, *bosses])
+    return flange.fuse(pad).clean()
 
 
 def _place_shim(phi: float, side: int, shim: float) -> cq.Shape:
@@ -580,8 +627,8 @@ def shcs(diameter_nominal: float, length: float, head_d: float, head_h: float, h
     return head.fuse(shank).cut(pocket).clean()
 
 
-def m4_bolt() -> cq.Shape:
-    return shcs(4.0, M4_BOLT_LENGTH, M4_HEAD_D, M4_HEAD_H, M4_HEX)
+def m4_bolt(length: float = M4_BOLT_LENGTH) -> cq.Shape:
+    return shcs(4.0, length, M4_HEAD_D, M4_HEAD_H, M4_HEX)
 
 
 def m5_bolt() -> cq.Shape:
@@ -764,10 +811,20 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
         px, py = rec["pin"]
         pin = _translate(stop_pin(), px, py, PROX_Z1 - STOP_PIN_L)
         out.append((f"stop_pin_{tag}", pin, STEEL))
-        for j, (bx, by) in enumerate(bolt_world(rec["phi"], rec["side"], rec["shim"])):
-            # Canonical bolt: tip at z = 0, head bearing face at z = L, head
-            # toward +Z. Bearing face on the hub outer face, shank toward −Z.
-            bolt = _translate(m4_bolt(), bx, by, PROX_Z1 - M4_BOLT_LENGTH)
+        points = _stop_bolt_world(rec["phi"], rec["side"], rec["shim"])
+        for j, (bx, by) in enumerate(points):
+            if rec["shim"] > 0:
+                # Head in the counterbore, shank toward +Z through the block
+                # and the shim, into the hub. Flip so the head is on the −Z
+                # side of the tip; the bearing face lands on the counterbore floor.
+                far = PROX_Z0 - SHIM_5DEG - SHIMMED_BLOCK_T
+                floor = far + STOP_CB_DEPTH
+                bolt = m4_bolt(STOP_BOLT_SHIMMED).rotate((0, 0, 0), (1, 0, 0), 180)
+                bolt = _translate(bolt, bx, by, floor + STOP_BOLT_SHIMMED)
+            else:
+                # Plain knee extension: head on the hub outer face, threads
+                # in the block, M4×16, unchanged.
+                bolt = _translate(m4_bolt(), bx, by, PROX_Z1 - M4_BOLT_LENGTH)
             out.append((f"stop_bolt_{tag}_{j}", bolt, STEEL))
 
     # IF-02 dowels and bolts, proximal (fixed, pattern rot180) and distal (spun).
@@ -832,7 +889,7 @@ def canonical_parts() -> dict[str, cq.Shape]:
         "bumper": bumper(),
         "stop_pin": stop_pin(),
         "dowel_4x12": dowel(),
-        "m4_shcs_16": m4_bolt(),
+        "m4_shcs_16": m4_bolt(M4_BOLT_LENGTH),
         "m5_shcs_16": m5_bolt(),
         "pinch_guard": pinch_guard(),
     }

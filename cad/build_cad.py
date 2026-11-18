@@ -34,6 +34,7 @@ from params import (  # noqa: E402
     INDEX_R,
     M4_BOLT_LENGTH,
     M4_HEAD_H,
+    STOP_BOLT_SHIMMED,
     MIN_THREAD_MM,
     MIN_TIP_CLEAR_MM,
     PETG_DENSITY,
@@ -144,6 +145,100 @@ def check_pin_holes(parts, failures: list[str]) -> None:
         failures.append(f"distal hub has {len(distal)} Ø5 hole(s); it must not carry a stop pin")
 
 
+def _inside(shape, x: float, y: float, z: float) -> bool:
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.TopAbs import TopAbs_IN
+    from OCP.gp import gp_Pnt
+
+    probe = BRepClass3d_SolidClassifier(shape.wrapped, gp_Pnt(x, y, z), 1e-6)
+    probe.Perform(gp_Pnt(x, y, z), 1e-6)
+    return probe.State() == TopAbs_IN
+
+
+def _off_axis(shape, x: float, y: float, z: float, radius: float) -> bool:
+    return any(
+        _inside(shape, x + radius * math.cos(a), y + radius * math.sin(a), z)
+        for a in (0.3, 1.8, 3.4, 5.0)
+    )
+
+
+def check_stop_clamp(failures: list[str]) -> None:
+    """Every stop block is in its bolt clamp stack, with ≥ 6 mm of thread and no bottoming."""
+    from params import PROX_Z0, PROX_Z1, SHIM_5DEG, SHIMMED_BLOCK_T, STOP_BLIND_DEPTH, STOP_CB_DEPTH
+
+    print("\nStop clamp")
+    for kit in ("elbow", "knee"):
+        for phi, tag in (
+            (layout.stop_records(kit)[0]["phi"], "extension"),
+            (layout.stop_records(kit)[1]["phi"], "flexion"),
+        ):
+            items = {n: s for n, s, _c in model.iter_assembly(kit, phi)}
+            rec = next(r for r in layout.stop_records(kit) if r["name"] == tag)
+            block = items[f"stop_block_{tag}"]
+            hub = items[f"hub_proximal_{kit}"]
+            shim = items.get(f"shim_{tag}")
+            for j in (0, 1):
+                bolt = items[f"stop_bolt_{tag}_{j}"]
+                box = bolt.BoundingBox()
+                cx = (box.xmin + box.xmax) / 2.0
+                cy = (box.ymin + box.ymax) / 2.0
+                if rec["shim"] > 0:
+                    tip = box.zmax
+                    wall = SHIMMED_BLOCK_T - STOP_CB_DEPTH
+                    engage = STOP_BOLT_SHIMMED - wall - SHIM_5DEG
+                    far = PROX_Z0 - SHIM_5DEG - SHIMMED_BLOCK_T
+                    floor = far + STOP_CB_DEPTH
+                    # Block surrounds the shank under the counterbore floor and next to the shim.
+                    in_block = _off_axis(block, cx, cy, floor + 0.6, 2.6) and _off_axis(
+                        block, cx, cy, floor + wall - 0.4, 2.6
+                    )
+                    in_shim = shim is not None and _off_axis(shim, cx, cy, PROX_Z0 - SHIM_5DEG / 2.0, 2.6)
+                    in_hub = _off_axis(hub, cx, cy, PROX_Z0 + 1.5, 2.3) and _off_axis(
+                        hub, cx, cy, PROX_Z0 + engage - 0.8, 2.3
+                    )
+                    length_ok = abs((box.zmax - box.zmin) - (STOP_BOLT_SHIMMED + M4_HEAD_H)) < 0.15
+                    bottom_gap = (PROX_Z0 + STOP_BLIND_DEPTH) - tip
+                    head_on_block = abs((box.zmin + M4_HEAD_H) - floor) < 0.15
+                    ok = (
+                        in_block
+                        and in_shim
+                        and in_hub
+                        and length_ok
+                        and head_on_block
+                        and engage >= MIN_THREAD_MM
+                        and bottom_gap >= MIN_TIP_CLEAR_MM
+                    )
+                    kind = "M4x16 shimmed"
+                else:
+                    tip = box.zmin
+                    bearing = box.zmax - M4_HEAD_H
+                    engage = M4_BOLT_LENGTH - (PROX_Z1 - PROX_Z0)
+                    # Threads are in the block. 11 mm blind hole from the block base.
+                    hole_bottom = PROX_Z0 - 11.0
+                    bottom_gap = tip - hole_bottom
+                    in_block = _off_axis(block, cx, cy, PROX_Z0 - 2.0, 2.4) and _off_axis(
+                        block, cx, cy, tip + 1.0, 2.4
+                    )
+                    in_shim = True
+                    in_hub = True
+                    length_ok = abs(bearing - PROX_Z1) < 0.2
+                    ok = in_block and length_ok and engage >= MIN_THREAD_MM and bottom_gap >= MIN_TIP_CLEAR_MM
+                    kind = "M4x16 plain"
+                print(
+                    f"  {kit:5} {tag[:3]} bolt {j} {kind}: engage {engage:.2f} mm"
+                    f"  tip clearance {bottom_gap:.2f} mm"
+                    f"  block {in_block} shim {in_shim} hub {in_hub}"
+                )
+                if not ok:
+                    failures.append(f"{kit} {tag} bolt {j} is not clamping the block")
+            if rec["shim"] > 0:
+                # Without the 3.50 mm shim the M4×25 bottoms before the head seats.
+                wall = SHIMMED_BLOCK_T - STOP_CB_DEPTH
+                short = (STOP_BOLT_SHIMMED - wall) - STOP_BLIND_DEPTH
+                if short < 0.5:
+                    failures.append(f"{kit} {tag} bolt would still clamp with the shim omitted ({short:.2f} mm)")
+
+
 def check_if02_bolts(failures: list[str]) -> None:
     """M4×16 tips stay ≥ 0.5 mm off the actuator and ≥ 6 mm in the insert."""
     print("\nIF-02 bolt tips")
@@ -221,6 +316,7 @@ def main() -> int:
 
     check_pin_holes(parts, failures)
     check_if02_bolts(failures)
+    check_stop_clamp(failures)
 
     print("\nReopening")
     for name in parts:

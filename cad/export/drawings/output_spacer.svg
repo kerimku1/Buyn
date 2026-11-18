@@ -22,7 +22,10 @@
 <text x="40.00" y="218.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Tip ends at z = 0.70: 6.35 mm of thread in the adapter, 0.70 mm</text>
 <text x="40.00" y="222.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">clear of the actuator. Do not machine the motor for this clearance.</text>
 <text x="40.00" y="226.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø3.4 flange-bolt holes match the placeholder output pattern (A3).</text>
-<text x="40.00" y="230.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre bore Ø12. Re-cut this part when the seller STEP arrives.</text>
+<text x="40.00" y="230.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Flange screws pass through this 4 mm spacer and the 6.35 mm adapter,</text>
+<text x="40.00" y="234.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">so they are not shorter than M3×16. Confirm the length on the seller</text>
+<text x="40.00" y="238.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">STEP before buying; do not machine the motor to shorten them.</text>
+<text x="40.00" y="242.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre bore Ø12. Re-cut this part when the seller STEP arrives.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>

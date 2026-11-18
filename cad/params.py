@@ -36,7 +36,18 @@ IF02_TORQUE_NM = 2.5
 DOWEL_LENGTH = 12.0
 # M4×16 gives the steel-insert engagement the stop-bolt check requires
 # (mech_calcs §5.3a). Used for IF-02 as well.
-M4_BOLT_LENGTH = 16.0
+M4_BOLT_LENGTH = 16.0  # IF-02, and the plain knee-extension stop bolts
+# Shimmed stops. The 3.50 mm shim takes part of the original 12 mm stack, so
+# the block is 8.5 mm and its distal face stays where the 12 mm block was
+# (clear of the distal lever). Heads sit in a 4 mm counterbore, so an M4×16
+# still leaves 8 mm of thread in the hub and 2 mm before the bottom of a
+# 10 mm blind hole. Without the shim the same screw bottoms 1.5 mm early.
+STOP_BOLT_SHIMMED = 16.0
+STOP_CB_DEPTH = 4.0
+STOP_CB_D = 7.2
+STOP_BLIND_DEPTH = 10.0
+STOP_BOSS_H = 6.0  # local boss on the hub outer face; the 6.35 plate alone is too thin
+STOP_BOSS_D = 10.0
 # Insert engagement and tip clearance for IF-02 bolts (QA S3). The 6.35 mm
 # adapter alone cannot hold 6 mm of thread and still leave 0.5 mm before the
 # actuator face, so a spacer we machine takes the protruding tip.
@@ -125,6 +136,8 @@ BUMPER_T = 4.0  # PU Shore A ~90
 SHIM_L = 20.0
 SHIM_W = 6.35
 SHIM_5DEG = 3.50  # 40·tan 5°
+# Shimmed block is thinner by the shim so block + shim is still 12 mm.
+SHIMMED_BLOCK_T = BLOCK_AXIAL - SHIM_5DEG  # 8.5 mm
 H_CONTACT = 9.0  # contact-face centroid above the block base, §5.6 assumption
 # Tab centreline, degrees from the distal lever (+X). Negative is clockwise
 # from the lever when viewed from the output face. Chosen so the stop sectors
@@ -140,6 +153,9 @@ PIN_FROM_INNER = 8.0  # mm, local +X is outward along the centreline
 # 7.5 mm and 22.5 mm from the rear edge (§5.6). Radial stations differ so
 # both land in the r = 47.5 slot.
 BOLT_LOCAL = ((7.5, -1.5), (-4.2, -16.5))
+# Shimmed stops use the same depth stations. The outer bolt is 0.9 mm further
+# out so a Ø7.2 counterbore does not break into the 8 mm pin slot.
+STOP_BOLT_LOCAL = ((8.4, -1.5), (-4.2, -16.5))
 
 # --- actuator envelope (PLACEHOLDER — verify on the seller STEP) ---
 # Public GIM8108-8 / GDS68 catalogue envelope is Ø92 × 55 mm with the driver.

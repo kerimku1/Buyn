@@ -17,11 +17,12 @@
 <line x1="126.00" y1="174.00" x2="134.00" y2="174.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="134.00" y1="160.00" x2="134.00" y2="174.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
 <text x="135.50" y="167.00" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">3.50 thick</text>
-<text x="40.00" y="210.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">40 · tan 5° = 3.50 mm contact pad, plus a key and two threaded bosses.</text>
-<text x="40.00" y="214.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">The key is the only Ø5 bore. The bosses are the only M4 threads.</text>
-<text x="40.00" y="218.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Without this part the shimmed block cannot be pinned or clamped.</text>
-<text x="40.00" y="222.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Elbow: both stops. Knee: flexion only. Knee extension has no shim.</text>
-<text x="40.00" y="226.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">The −3° / 2.10 mm elbow option is not adopted and is not modeled.</text>
+<text x="40.00" y="210.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">3.50 mm flange between the block and the hub, plus the contact pad.</text>
+<text x="40.00" y="214.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">The flange is the only Ø5 close bore and the only extra grip.</text>
+<text x="40.00" y="218.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø4.5 clearance at the two bolt stations. No thread in this part.</text>
+<text x="40.00" y="222.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Leave it out and the pin has no hole, and the M4×16 bottoms in the hub.</text>
+<text x="40.00" y="226.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Elbow: both stops. Knee: flexion only. Knee extension has no shim.</text>
+<text x="40.00" y="230.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">The −3° / 2.10 mm elbow option is not adopted and is not modeled.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
