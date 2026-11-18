@@ -167,7 +167,7 @@ The shunt (TL431, IRL540N, four HSA5022RJ as 2s2p) is wired at the W16/W19 node,
 
 The barrier is the Adafruit #2107 and the ISO1042. Logic GND and motor / PSU GND are not tied.
 
-**No net crosses the barrier galvanically** except inside an isolator. W25 is USB data through the isolator. W22 and W23 are CAN through the ISO1042. W07 and W08 stay on the motor side of the Click. Pin 5 (`HEARTBEAT`, approved IF-04, D-012) stays on logic GND and crosses to the coil transistor only through an optocoupler (part TBD, not ordered). Pin 6 (`CUT_READ`) reads the logic-side latch and is never wired to `24V_MOTOR`. Pins 18 and 19 (`I2C_SDA`, `I2C_SCL`) stay on logic GND.
+**No net crosses the barrier galvanically** except inside an isolator. W25 is USB data through the isolator. W22 and W23 are CAN through the ISO1042. W07 and W08 stay on the motor side of the Click. Pin 5 (`HEARTBEAT`, approved IF-04, D-012) stays on logic GND and crosses to the coil transistor only through an optocoupler (part TBD, not ordered). Pin 6 (`CUT_READ`) is an INPUT_PULLUP. HIGH = power cut, LOW = power on. Only a sense optocoupler’s logic-side output transistor pulls it LOW, and only while the relay is closed. The pin is never wired to `24V_MOTOR`. An open sense lead reads HIGH. Pins 18 and 19 (`I2C_SDA`, `I2C_SCL`) stay on logic GND.
 
 Nets that must stay on the motor / PSU side: W01–W23, including both fuse branches, the coil, the 87a bleed, VCC2, GND2, CAN_H, and CAN_L at the driver.
 

@@ -246,7 +246,7 @@
 <text class="s" x="44" y="1400">opto output</text>
 <text class="n" x="360" y="1400" text-anchor="end">WATCHDOG_DRIVE to Q1, PSU −V</text>
 <text class="s" x="44" y="1416">pin 6 CUT_READ</text>
-<text class="n" x="360" y="1416" text-anchor="end">latch, never 24V_MOTOR</text>
+<text class="n" x="360" y="1416" text-anchor="end">pull-up, opto pulls LOW, never 24V_MOTOR</text>
 <text class="s" x="520" y="1368">pin 18 I2C_SDA</text>
 <text class="n" x="900" y="1368" text-anchor="end">logic GND, pull-up TBD</text>
 <text class="s" x="520" y="1384">pin 19 I2C_SCL</text>
@@ -254,7 +254,7 @@
 <text class="s" x="520" y="1400">angle sensor</text>
 <text class="d" x="900" y="1400" text-anchor="end">TBD, not ordered</text>
 <text class="s" x="520" y="1416">pin 6 open / closed</text>
-<text class="n" x="900" y="1416" text-anchor="end">HIGH 3.3 V / LOW 0 V</text>
+<text class="n" x="900" y="1416" text-anchor="end">open HIGH, closed LOW, lead off HIGH</text>
 <text class="sec" x="36" y="1510">Barrier</text>
 <text class="s" x="36" y="1532">No galvanic net crosses Adafruit #2107 or the ISO1042. USB_HOST stays on the laptop side. USB_DEV is data only.</text>
 <text class="s" x="36" y="1550">CAN_H and CAN_L cross only inside the ISO1042. HEARTBEAT crosses only inside the optocoupler. VCC2 and GND2 stay on the motor side.</text>

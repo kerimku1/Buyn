@@ -21,7 +21,8 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Rcan | 120 Ω at the actuator end | Unpriced. Omit if the GDS68 terminator is built in |
 | Jgds | GDS68 power and CAN housing | TBD |
 | Ubank | Logic-side 5 V power bank | TBD |
-| Q1 drive | Optocoupler from `HEARTBEAT` path into Q1 | TBD. LED on logic GND. Output is `WATCHDOG_DRIVE` on `PSU_NV`. It can only open |
+| Q1 drive | Heartbeat optocoupler from `LATCH_Q` into Q1 | TBD. LED on logic GND. Output is `WATCHDOG_DRIVE` on `PSU_NV`. It can only open |
+| Usense6 | Sense optocoupler for pin 6, plus its motor-side LED resistor | TBD. LED from `24V_MOTOR` to `PSU_NV` only while the relay is closed. Output transistor pulls `CUT_READ` to `LGND`. Pin 6 is never on `24V_MOTOR` |
 | Ri2c, Usense | I2C pull-ups and the distal-hub angle sensor | TBD. Nets `I2C_SDA` and `I2C_SCL` stay on logic GND |
 
 ## Power and e-stop
@@ -95,7 +96,9 @@ U3  Teensy 4.1       USB=USB_DEV (data only, VUSB–VIN cut)
                      A0=A0_PIN  A2=A2_PIN  A1=KIT_ID
                      2=ESTOP_SENSE (INPUT_PULLUP, no pull-down)
                      4=ARM_BTN (INPUT_PULLUP)  3=BUZZER  13=TP13 scope trigger (onboard LED)
-                     5=HEARTBEAT  6=CUT_READ  18=I2C_SDA  19=I2C_SCL
+                     5=HEARTBEAT
+                     6=CUT_READ (INPUT_PULLUP to 3V3; HIGH = power cut, LOW = power on)
+                     18=I2C_SDA  19=I2C_SCL
 Ubank TBD            +5V=VIN_5V  GND=LGND_BANK
 U4  MyoWare          V+=3V3_MYO  GND=LGND_MYO  ENV=EMG_ENV  RAW=EMG_RAW
 Renv 1 kΩ            EMG_ENV to A0_PIN
@@ -107,13 +110,18 @@ Rkit IF-03 TBD       KIT_ID to LGND through Jkit (elbow 10 kΩ, knee 22 kΩ, one
 Cid 100 nF           KIT_ID to LGND
 Sbtn START/ARM       ARM_BTN to LGND
 Umono SN74LVC1G123 class   in=HEARTBEAT  out=MONO_Q  GND=LGND
-Ulatch TBD                set from MONO_Q  Q=CUT_READ  GND=LGND
-Uopto TBD                 LED and Ropto TBD are on LGND only
-                          LED on when CUT_READ is LOW (latch released)
-                          LED off when CUT_READ is HIGH (cut asserted, including power-up)
+Ulatch TBD                set from MONO_Q  Q=LATCH_Q  GND=LGND
+Uopto_hb TBD              LED and Ropto TBD are on LGND only
+                          LED on when LATCH_Q says the cut is released
+                          LED off when the latch is off, including power-up
                           phototransistor drives WATCHDOG_DRIVE from the motor side
                           Q1 conducts only while that LED is on
                           Q1 still cannot bypass NC #1
+Uopto_cut TBD             LED anode from 24V_MOTOR through Rsense TBD
+                          LED cathode=PSU_NV
+                          this LED is not a Teensy pin
+                          output transistor C=CUT_READ  E=LGND
+                          it is the only pull-down on pin 6
 Ri2c TBD                  3V3 to I2C_SDA and 3V3 to I2C_SCL
 Usense TBD                SDA=I2C_SDA  SCL=I2C_SCL  GND=LGND  V+=3V3
 U6  ISO1042 Click    VCC1=VCC1  GND1=LGND_CAN  TXD=CAN_TX  RXD=CAN_RX
@@ -122,14 +130,15 @@ U6  ISO1042 Click    VCC1=VCC1  GND1=LGND_CAN  TXD=CAN_TX  RXD=CAN_RX
 Rcan 120 Ω TBD       CAN_H to CAN_L at Jgds, only if the GDS68 has no terminator
 ```
 
-`3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042. `HEARTBEAT` reaches Q1 only inside Uopto. The LED is on logic GND and is lit only while `CUT_READ` is LOW. The phototransistor is the motor-side driver on `WATCHDOG_DRIVE`. `CUT_READ` itself never touches `24V_MOTOR`.
+`3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042. `HEARTBEAT` reaches Q1 only inside Uopto_hb. That LED is on logic GND and follows `LATCH_Q`, not pin 6. Pin 6 is `CUT_READ` with the Teensy INPUT_PULLUP. HIGH means power cut and LOW means power on, matching `kCutStateHighIsCut = true` in PR #40. The only device that may pull `CUT_READ` low is Uopto_cut’s output transistor, and it conducts only while the relay is closed and its LED has `24V_MOTOR`. The pin itself never touches `24V_MOTOR`. An open sense lead, an unpowered LED, or a failed-open opto leaves the pull-up in charge, so the pin stays HIGH and firmware treats the bus as cut.
 
 `USB_HOST` is the laptop side of #2107 (VBUS, D+, D−, GND, and the shield). It does not power the Teensy.
 
 Bring-up for the new pins, all measured against `LGND`:
 
 - Pin 5 running: `HEARTBEAT` toggles between about 0 V and 3.3 V. Stop the toggle and Q1 opens through the opto. `24V_MOTOR` falls below 1 V within 50 ms. NC #1 open still kills the coil even if Q1 is on.
-- Pin 6, relay open (power-up or e-stop pressed): `CUT_READ` is HIGH, about 3.3 V.
-- Pin 6, relay closed after RESET and START/ARM: `CUT_READ` is LOW, about 0 V.
+- Pin 6, relay open: `CUT_READ` is HIGH, about 3.3 V.
+- Pin 6, relay closed: `CUT_READ` is LOW, about 0 V.
+- Pin 6, sense lead unplugged: `CUT_READ` is HIGH.
 - A pin 6 reading near 24 V means it was tied to the motor bus. That is a wrong build.
 - Pins 18 and 19 idle at about 3.3 V. Neither is continuous to `PSU_NV` or `24V_MOTOR`.

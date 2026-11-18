@@ -358,7 +358,7 @@ Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row
 | 13 | Status LED / scope trigger | out | onboard LED. Test point TP13 |
 | 4 | User button "START/ARM" | in, pull-up | arms the device after calibration |
 | 5 | S1 heartbeat | out | Approved IF-04 use (D-012). Net `HEARTBEAT`. Toggles from the 1 kHz loop (QA S1 watchdog). Crosses to the motor side only through an optocoupler (part TBD, not ordered). Not splice S1. Logic side, return logic GND |
-| 6 | Cut-state readback | in | Approved IF-04 use (D-012). Net `CUT_READ`. Reads the logic-side latch (powers up off). **Never wire pin 6 to `24V_MOTOR`.** Logic side, return logic GND |
+| 6 | Cut-state readback | in, pull-up | Approved IF-04 use (D-012). Net `CUT_READ`. **HIGH = power cut, LOW = power on**, the same polarity as firmware `kCutStateHighIsCut = true` (PR #40). INPUT_PULLUP to 3.3 V. Only the output transistor of a sense optocoupler, on the logic side, may pull the pin LOW, and only while that opto’s LED sees the relay closed (`24V_MOTOR` up). **Never wire pin 6 to `24V_MOTOR`.** An open sense lead, an unpowered LED path, or a failed opto leaves the pull-up holding the pin HIGH, so firmware treats the bus as cut |
 | 18 (SDA) | Distal-hub angle | I2C | Approved IF-04 use (D-012). Net `I2C_SDA`. Teensy 4.1 SDA for the distal-hub angle sensor (REQ-20 clutch option). Sensor part TBD, not ordered. Logic side, return logic GND |
 | 19 (SCL) | Distal-hub angle | I2C | Approved IF-04 use (D-012). Net `I2C_SCL`. Teensy 4.1 SCL, same sensor. Sensor part TBD. Logic side, return logic GND |
 | 3.3 V | MyoWare V+, pull-up, transceiver | — | max ~250 mA total budget. MyoWare V+ is this pin, **never 5 V** |
@@ -368,13 +368,14 @@ Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row
 
 Pins 5, 6, 18, and 19 are in the table above. They are approved IF-04 uses per D-012. They are not left unconnected.
 
-**How the new pins stay on the logic side.** `HEARTBEAT`, `CUT_READ`, `I2C_SDA`, and `I2C_SCL` are all referenced to logic GND. None of them is tied to `24V_MOTOR`, `24V_FUSED`, the coil pins, or `PSU_NV`. Pin 5 (`HEARTBEAT`) drives the logic-side monostable. The latch output is `CUT_READ`. The only crossing to the coil transistor is the optocoupler: its LED is on logic GND and is lit only while `CUT_READ` is low, and its phototransistor drives `WATCHDOG_DRIVE` on the motor side. Pin 6 reads `CUT_READ` and has no motor-side wire. If a later sensor had to report a 24 V-side node, that wire would need its own isolator or a divider plus a clamp to 3.3 V and logic GND. These four pins do not do that. The I2C pull-ups are to 3.3 V, value TBD, not ordered. The angle-sensor part is still TBD (the name AS5600 was requested; its datasheet is not cited here).
+**How the new pins stay on the logic side.** `HEARTBEAT`, `CUT_READ`, `I2C_SDA`, and `I2C_SCL` are all referenced to logic GND. Pin 6 is not tied to `24V_MOTOR`. Pin 5 drives the logic-side monostable. The latch output, `LATCH_Q`, drives the heartbeat optocoupler’s LED, which is lit only while the latch has released the cut. That opto’s phototransistor drives `WATCHDOG_DRIVE` on the motor side. It is the only crossing from the heartbeat to Q1. Pin 6 is a separate sense. Its INPUT_PULLUP holds `CUT_READ` HIGH. A second optocoupler (part TBD, not ordered) has its LED on the motor side of the barrier, fed from `24V_MOTOR` only while the relay is closed, and its output transistor on the logic side between `CUT_READ` and logic GND. That transistor is the only pull-down. Open the sense lead, remove power from the LED, or fail the opto open, and the pin stays HIGH. HIGH means cut. If a later sensor had to report some other 24 V-side node, that wire would need its own isolator or a divider plus a clamp to 3.3 V and logic GND. The I2C pull-ups are to 3.3 V, value TBD, not ordered. The angle-sensor part is still TBD (the name AS5600 was requested; its datasheet is not cited here).
 
 **Bring-up, new pins.** Measure against logic GND, not against `PSU_NV`.
 
 - Pin 5, loop running: `HEARTBEAT` toggles between about 0 V and 3.3 V. Stop the toggle and the opto lets Q1 open. The coil drops. `24V_MOTOR` still has to fall below 1 V within 50 ms. Q1 cannot hold the coil on if NC #1 is open.
-- Pin 6, relay open (power-up, or e-stop pressed, 30–87 open): `CUT_READ` is **HIGH**, about 3.3 V. The latch is holding the cut.
-- Pin 6, relay closed (e-stop released, after RESET and START/ARM, 30–87 closed): `CUT_READ` is **LOW**, about 0 V.
+- Pin 6, relay open (30–87 open): `CUT_READ` is **HIGH**, about 3.3 V.
+- Pin 6, relay closed (30–87 closed, `24V_MOTOR` up): `CUT_READ` is **LOW**, about 0 V, and only because the sense opto’s output transistor is on.
+- Pin 6, sense lead unplugged on the logic side: `CUT_READ` is **HIGH**. The same HIGH is required if the sense LED has no power or the opto has failed open.
 - A reading near 24 V on pin 6 means it was tied to the motor bus. That wiring is not allowed.
 - Pins 18 and 19 idle at about 3.3 V through the pull-ups. Neither net is continuous to `PSU_NV` or `24V_MOTOR`.
 
@@ -463,7 +464,8 @@ Isolated transceiver choice (formerly an open question) is **closed**: MikroE CA
 - Watchdog: a **retriggerable monostable**, 74LVC1G123 class, RC timeout **about 10 ms**, retriggered by each pin 5 edge. Candidate with a loaded datasheet: [TI SN74LVC1G123](https://www.ti.com/lit/ds/symlink/sn74lvc1g123.pdf) (SCES586E). It is a single retriggerable monostable, 1.65 V to 5.5 V, so 3.3 V logic is in range. Pulse width is set by an external resistor and capacitor. The datasheet’s published point is Cext = 0.1 µF and Rext = 10 kΩ → output pulse **1 to 1.1 ms**. About 10 ms is about ten times that RC product. The exact R and C are **TBD in E2** from the datasheet curves, not frozen here.
 - **Fast path and coil drop:** the monostable output crosses an **optocoupler** (part **TBD**, REQ-16) and drives a **low-side transistor in series with NC #1** in the relay coil circuit. The transistor **can only open**. It cannot bypass NC #1. That drops the coil, and the NO contact (30–87) opens the bus. A MOSFET high-side in the bus (part **TBD**) may sit in series with 30–87; it is not a substitute for the relay, and Pololu #2815 is not that part (rig only, §2). Use a GDS68 hardware enable **only if the manual shows one**. It does not.
 - **Relay:** §3. Coil feed is the PSU side, before 30–87, not 24V_MOTOR. Suppression is a diode plus SMAJ33A. Unsuppressed TE release is 2 ms typical; release **with** suppression is measured in QA-T-S06 and is in the budget below.
-- **Latch:** a latch flip-flop (part **TBD**) **powers up off** (IF-04: the cut is asserted) and holds the cut until **RESET + START/ARM**. A heartbeat returning on its own does not restore the bus. Teensy **pin 6** (approved IF-04 use, D-012, net `CUT_READ`) reads that logic-side latch against logic GND. In the off / cut-asserted state, `CUT_READ` is HIGH. **Pin 6 is never wired to `24V_MOTOR`.**
+- **Latch:** a latch flip-flop (part **TBD**) **powers up off** (the cut is asserted) and holds the cut until **RESET + START/ARM**. A heartbeat returning on its own does not restore the bus. Its output is `LATCH_Q` on logic GND. It drives the heartbeat optocoupler. It is not pin 6.
+- **Pin 6** (approved IF-04 use, D-012, net `CUT_READ`) is an INPUT_PULLUP. **HIGH = power cut, LOW = power on** (`kCutStateHighIsCut = true`, PR #40). The only pull-down is the logic-side output transistor of a sense optocoupler, conducting only while the relay is closed. **Pin 6 is never wired to `24V_MOTOR`.** An open wire, a dark LED, or a failed opto reads HIGH.
 - The heartbeat crosses to the motor-power side **only through the optocoupler**. Logic GND and motor GND stay separate (REQ-16). Do not power the coil from the Teensy.
 - **Layer 1 is not credited.** QA-F-01: the protocol spec documents no comm-loss watchdog. Duration-field behaviour after a lost link is not documented. This hardware watchdog is required.
 
@@ -472,12 +474,13 @@ flowchart TB
   subgraph logic["Logic side, 3.3 V"]
     LOOP["1 kHz loop"] --> PIN5["Teensy pin 5 heartbeat"]
     PIN5 --> MONO["SN74LVC1G123<br/>retriggerable monostable<br/>RC timeout about 10 ms"]
-    MONO --> LATCH["Latch, part TBD<br/>powers up OFF"]
-    LATCH --> PIN6["Teensy pin 6 CUT_READ<br/>logic GND only"]
+    MONO --> LATCH["Latch, part TBD<br/>powers up OFF<br/>LATCH_Q"]
+    PIN6["Teensy pin 6 CUT_READ<br/>INPUT_PULLUP<br/>HIGH = cut"]
   end
 
   subgraph barrier["Isolation barrier, REQ-16"]
-    OPTO["Optocoupler, part TBD"]
+    OPTO["Heartbeat optocoupler, part TBD"]
+    SNS["Sense optocoupler, part TBD<br/>logic-side transistor pulls pin 6 LOW"]
   end
 
   subgraph motor["Motor side"]
@@ -490,6 +493,7 @@ flowchart TB
   end
 
   LATCH --> OPTO --> QLOW
+  VMOT --> SNS --> PIN6
 ```
 
 ### REQ-14 time budget
