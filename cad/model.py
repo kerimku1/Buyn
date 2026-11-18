@@ -96,10 +96,8 @@ from params import (
     PROX_Z1,
     RING_R,
     RING_Z0,
-    KEY_BOSS_D,
-    KEY_BOSS_H,
-    KEY_POCKET_D,
-    KEY_POCKET_DEPTH,
+    STOP_BOLTS,
+    STOP_HOLE_D,
     NUT_M4_AF,
     NUT_M4_H,
     SHIM_5DEG,
@@ -439,21 +437,11 @@ def hub_proximal(kit: str) -> cq.Shape:
     for r in LEVER_BOLT_R:
         shape = _cut(shape, _cyl(M5_TAP_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, -r, 0.0))
     shape = _cut(shape, _cyl(IF02_DOWEL_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, -LEVER_DOWEL_R, 0.0))
-    for a0, a1 in slot_spans(recs):
-        # Every stop bolt crosses this slot. The thread is not in the hub:
-        # a nut sits on the outer face, or (knee extension) in the block.
-        shape = _cut(shape, annular_sector(SLOT_R_IN, SLOT_R_OUT, a0, a1, PROX_Z0 - 1, PROX_Z1 + 1))
+    # Clearance for this stop's bolts only. A continuous arc would let a
+    # wrong block's screws through once the pin was in.
     for rec in recs:
-        _pn, _mark, key = STOP_PARTS[(kit, rec["name"])]
-        kx, ky = local_to_world(rec["pin"], rec["u"], rec["n_out"], key[0], key[1])
-        for hole in index_holes(recs):
-            if nearest_stop(hole, recs)["name"] != rec["name"]:
-                continue
-            x, y = _rot_about_z(kx, ky, hole - rec["pin_deg"])
-            shape = _cut(
-                shape,
-                _cyl(KEY_POCKET_D / 2.0, PROX_Z0 - 0.2, PROX_Z0 + KEY_POCKET_DEPTH, x, y),
-            )
+        for bx, by in rec["bolts"]:
+            shape = _cut(shape, _cyl(STOP_HOLE_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, bx, by))
     for ang in index_holes(recs):
         x, y = polar(40.0, ang)
         shape = _cut(shape, _cyl(STOP_PIN_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, x, y))
@@ -461,9 +449,9 @@ def hub_proximal(kit: str) -> cq.Shape:
     return shape.clean()
 
 
-def _stop_bolt_world(phi: float, side: int, shim: float) -> list[tuple[float, float]]:
+def _stop_bolt_world(kit: str, name: str, phi: float, side: int, shim: float) -> list[tuple[float, float]]:
     pin, _, _, u, n_out = pin_xy(phi, side, shim)
-    return [local_to_world(pin, u, n_out, x, y) for x, y in BOLT_LOCAL]
+    return [local_to_world(pin, u, n_out, x, y) for x, y in STOP_BOLTS[(kit, name)]]
 
 
 def _rot_about_z(x: float, y: float, deg: float) -> tuple[float, float]:
@@ -493,7 +481,8 @@ def stop_block(kit: str, name: str) -> cq.Shape:
     plate. Knee extension is tapped for M4. The other three are clearance
     holes with a counterbore, and a nut on the far side of the hub takes the thread.
     """
-    _pn, mark, key = STOP_PARTS[(kit, name)]
+    _pn, mark = STOP_PARTS[(kit, name)]
+    bolts = STOP_BOLTS[(kit, name)]
     shim = KITS[kit]["shim_ext" if name == "extension" else "shim_flex"]
     x0 = -PIN_FROM_INNER
     y0 = PIN_FROM_FACE - 30.0
@@ -504,17 +493,13 @@ def stop_block(kit: str, name: str) -> cq.Shape:
         .translate((0, 0, -BLOCK_AXIAL))
         .val()
     )
-    # Key boss grows out of the base (z = 0, toward the hub). Overlap 0.2 mm
-    # so the fuse is one solid, not a loose plate.
-    boss = _cyl(KEY_BOSS_D / 2.0, -0.2, KEY_BOSS_H, key[0], key[1])
-    block = block.fuse(boss)
     block = _cut(block, _cyl(STOP_PIN_D / 2.0, -PIN_IN_BLOCK, 0.4))
     if shim > 0:
-        for x, y in BOLT_LOCAL:
+        for x, y in bolts:
             block = _cut(block, _cyl(STOP_CB_D / 2.0, -BLOCK_AXIAL - 0.2, -BLOCK_AXIAL + STOP_CB_DEPTH, x, y))
             block = _cut(block, _cyl(2.25, -BLOCK_AXIAL - 0.2, 0.4, x, y))
     else:
-        for x, y in BOLT_LOCAL:
+        for x, y in bolts:
             block = _cut(block, _cyl(2.1, -11.0, 0.4, x, y))
     block = _engrave_mark(block, mark)
     return block.clean()
@@ -793,7 +778,7 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
         px, py = rec["pin"]
         pin = _translate(stop_pin(), px, py, PROX_Z1 - STOP_PIN_L)
         out.append((f"stop_pin_{tag}", pin, STEEL))
-        points = _stop_bolt_world(rec["phi"], rec["side"], rec["shim"])
+        points = _stop_bolt_world(kit, tag, rec["phi"], rec["side"], rec["shim"])
         for j, (bx, by) in enumerate(points):
             if rec["shim"] > 0:
                 # Head in the counterbore, shank toward +Z through the block
@@ -879,7 +864,7 @@ def canonical_parts() -> dict[str, cq.Shape]:
         "m5_shcs_16": m5_bolt(),
         "pinch_guard": pinch_guard(),
     }
-    for (kit, name), (pn, _mark, _key) in STOP_PARTS.items():
+    for (kit, name), (pn, _mark) in STOP_PARTS.items():
         parts[pn.lower().replace("-", "_")] = stop_block(kit, name)
     for kit, cfg in KITS.items():
         parts[f"lever_{kit}_proximal"] = lever(

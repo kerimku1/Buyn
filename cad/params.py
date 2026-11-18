@@ -156,18 +156,25 @@ TAB_OFFSET_DEG = -60.0
 # face (8 mm off the centreline) and the bumper share a plane. See README.
 PIN_FROM_FACE = 6.0  # mm, local +Y is toward the contact face
 PIN_FROM_INNER = 8.0  # mm, local +X is outward along the centreline
-# Local bolt centres. Depth stations are ±7.5 mm about mid-depth, i.e.
-# 7.5 mm and 22.5 mm from the rear edge (§5.6). Radial stations differ so
-# both land in the r = 47.5 slot.
-BOLT_LOCAL = ((7.5, -1.5), (-4.2, -16.5))
-# Part number, engraved mark, and the local (x, y) of the key boss.
-# The boss is the only thing that changes between blocks, so a block seats
-# at exactly one stop.
+# One bolt pair per stop, in the block frame. The spacing is different on
+# every stop (9.8, 13.2, 16.2, 19.2 mm) and both holes sit on the r = 47.5
+# circle. A Ø4 shank in a Ø6 hub hole can be 1 mm off centre and still pass,
+# which is less than half the gap between those spacings, so the wrong block
+# cannot be bolted in any rotation about the pin.
+STOP_BOLTS = {
+    ("elbow", "extension"): ((3.0, -8.6), (8.4, -0.4)),
+    ("elbow", "flexion"): ((-5.1, -16.4), (4.2, -7.1)),
+    ("knee", "extension"): ((-0.1, -13.4), (8.4, 0.4)),
+    ("knee", "flexion"): ((-2.4, -14.2), (9.2, 1.1)),
+}
+# Kept for callers that want a single illustrative pair. The parts use STOP_BOLTS.
+BOLT_LOCAL = STOP_BOLTS[("elbow", "extension")]
+STOP_HOLE_D = 6.0  # hub clearance on the slot circle. Shank is Ø4.
 STOP_PARTS = {
-    ("elbow", "extension"): ("SB-ELB-EXT", "ELB-EXT", (-2.8, -8.0)),
-    ("elbow", "flexion"): ("SB-ELB-FLX", "ELB-FLX", (5.8, 3.8)),
-    ("knee", "extension"): ("SB-KNE-EXT", "KNE-EXT", (-7.0, -13.0)),
-    ("knee", "flexion"): ("SB-KNE-FLX", "KNE-FLX", (-5.6, -0.2)),
+    ("elbow", "extension"): ("SB-ELB-EXT", "ELB-EXT"),
+    ("elbow", "flexion"): ("SB-ELB-FLX", "ELB-FLX"),
+    ("knee", "extension"): ("SB-KNE-EXT", "KNE-EXT"),
+    ("knee", "flexion"): ("SB-KNE-FLX", "KNE-FLX"),
 }
 
 # --- actuator envelope (PLACEHOLDER — verify on the seller STEP) ---

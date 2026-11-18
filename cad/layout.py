@@ -9,6 +9,7 @@ import math
 
 from params import (
     BOLT_LOCAL,
+    STOP_BOLTS,
     BUMPER_L,
     BUMPER_T,
     COLUMN_ANGLES,
@@ -88,9 +89,9 @@ def block_corners(phi_deg, side, shim, tau=TAB_OFFSET_DEG):
     return pts, pin, u, n_out, s
 
 
-def bolt_world(phi_deg, side, shim, tau=TAB_OFFSET_DEG):
+def bolt_world(phi_deg, side, shim, locals=BOLT_LOCAL, tau=TAB_OFFSET_DEG):
     pin, _, _, u, n_out = pin_xy(phi_deg, side, shim, tau)
-    return [local_to_world(pin, u, n_out, x, y) for x, y in BOLT_LOCAL]
+    return [local_to_world(pin, u, n_out, x, y) for x, y in locals]
 
 
 def bumper_span(shim: float) -> tuple[float, float]:
@@ -135,7 +136,7 @@ def stop_records(kit: str, tau: float = TAB_OFFSET_DEG) -> list[dict]:
         ("flexion", cfg["hard_max"], +1, cfg["shim_flex"]),
     ):
         pin, s, y_n, u, n_out = pin_xy(phi, side, shim, tau)
-        bolts = bolt_world(phi, side, shim, tau)
+        bolts = bolt_world(phi, side, shim, STOP_BOLTS[(kit, name)], tau)
         corners, *_ = block_corners(phi, side, shim, tau)
         b0, b1, ov0, ov1 = bumper_span(shim)
         rows.append(
@@ -326,7 +327,13 @@ def report() -> str:
                 f"    hole {m['hole_deg']:8.2f}° -> {m['stop_name'][:3]} stop {m['stop_deg']:7.2f}°"
                 f"  margin min {_deg(m['margin_min'])}°  max {_deg(m['margin_max'])}°"
             )
-        lines.append(f"  slots: {[(round(a, 1), round(b, 1)) for a, b in slot_spans(stop_records(kit))]}")
+        lines.append(
+            "  bolt holes at "
+            + ", ".join(
+                f"{rec['name'][:3]} {[round(a, 1) for a in rec['bolt_deg']]}"
+                for rec in stop_records(kit)
+            )
+        )
         lines.append(f"  lobes: {[(round(a, 1), round(b, 1)) for a, b in lobe_spans(stop_records(kit))]}")
     return "\n".join(lines)
 

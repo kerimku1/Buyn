@@ -3,7 +3,8 @@
 <rect width="100%" height="100%" fill="white"/>
 <rect x="40.00" y="40.00" width="63.00" height="90.00" stroke="#111" stroke-width="0.6" fill="none"/>
 <circle cx="64.00" cy="112.00" r="7.50" stroke="#8e44ad" stroke-width="0.4" fill="none"/>
-<circle cx="81.40" cy="123.40" r="3.90" stroke="#1a5276" stroke-width="0.4" fill="none"/>
+<circle cx="48.70" cy="62.80" r="6.75" stroke="#1a5276" stroke-width="0.35" fill="none"/>
+<circle cx="76.60" cy="90.70" r="6.75" stroke="#1a5276" stroke-width="0.35" fill="none"/>
 <line x1="40.00" y1="28.00" x2="40.00" y2="22.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="103.00" y1="28.00" x2="103.00" y2="22.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="40.00" y1="22.00" x2="103.00" y2="22.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
@@ -31,8 +32,9 @@
 <text x="40.00" y="167.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Face is 6 mm from the pin, 8 mm off the inner edge.</text>
 <text x="40.00" y="171.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">3.50 mm offset (40·tan 5°) machined in: 3.50 mm on this part.</text>
 <text x="40.00" y="175.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No separate shim. Load goes face → section → pin, with no friction joint.</text>
-<text x="40.00" y="179.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Key boss Ø2.6 at local (5.8, 3.8). Only this stop's pocket accepts it.</text>
-<text x="40.00" y="183.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">M4×20 through Ø4.5, head in a Ø7.4 × 4 counterbore. Nut and washer on the hub outer face. No thread in aluminium.</text>
+<text x="40.00" y="179.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Bolt spacing 13.2 mm, unique to this stop. The hub has Ø6 holes</text>
+<text x="40.00" y="183.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">only at this pair, so another block cannot be pinned and bolted.</text>
+<text x="40.00" y="187.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">M4×20 through Ø4.5, head in a Ø7.4 × 4 counterbore. Nut and washer on the hub outer face. No thread in aluminium.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>

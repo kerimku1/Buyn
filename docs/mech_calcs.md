@@ -337,13 +337,13 @@ Clamp preload is still F_p = 2.5 / (0.2 × 0.004) = 3.125 kN, taken as **3.1 kN*
 | Check | Formula | 61.8 Nm | 77.6 Nm |
 |---|---|---|---|
 | Slip / friction | 2 × 3.1 kN × 0.2 = 1.25 kN vs F. **Not used.** At 625 N the SF would be 2.0 | **0.81** | **0.64** |
-| Bolt tension vs proof 5.09 kN | load = 3,100 + 0.2·T₂ | 3,211 N → **1.59** | 3,240 N → **1.57** |
-| Interaction, τ = 0 | (σ/σ_p)² ≤ 1, SF = σ_p / σ | **1.59** | **1.57** |
-| Nut thread strip, steel | 0.5·π·4·3.2 × 0.577 × 640 = 7.43 kN / bolt load. Class 8 nut, full 3.2 mm | **2.31** | **2.29** |
-| Block bearing under the head | π/4 (7² − 4.5²) = 22.6 mm²; load / 22.6 vs 276 | 142 MPa → **1.94** | 143 MPa → **1.92** |
+| Bolt tension vs proof 5.09 kN | governing pair is elbow flexion, 7.6 mm and 16.9 mm from the rear edge: T₂ = M × 16.9 / (7.6² + 16.9²), load = 3,100 + 0.2·T₂ | 3,237 N → **1.57** | 3,272 N → **1.56** |
+| Interaction, τ = 0 | (σ/σ_p)² ≤ 1, SF = σ_p / σ | **1.57** | **1.56** |
+| Nut thread strip, steel | 0.5·π·4·3.2 × 0.577 × 640 = 7.43 kN / bolt load. Class 8 nut, full 3.2 mm | **2.29** | **2.27** |
+| Block bearing under the head | π/4 (7² − 4.5²) = 22.6 mm²; load / 22.6 vs 276 | 143 MPa → **1.92** | 145 MPa → **1.90** |
 | Rejected path: bolts also take F in shear | τ = F / (2 × 8.78); (σ/580)² + (τ / 0.577×580)² | SF **1.46** ✗ | SF **1.40** ✗ |
 
-The rejected line is what a combined shear-plus-tension check gives if the shanks were asked to carry F. It is below 1.5, so it is not the design. With the pin taking F, every SF on the path above is **≥ 1.5**. The minimum at 61.8 Nm is the bolt proof load, **1.59**. At 77.6 Nm it is **1.57**.
+The rejected line is what a combined shear-plus-tension check gives if the shanks were asked to carry F. It is below 1.5, so it is not the design. With the pin taking F, every SF on the path above is **≥ 1.5**. The four bolt patterns are not the same distance from the rear edge; elbow flexion (7.6 mm and 16.9 mm) is the worst, and its proof SF is **1.57** at 61.8 Nm and **1.56** at 77.6 Nm.
 
 Knee extension uses the same pin path. Its clamp is still M4×16 threaded into the block (A), because those threads are in the block and the arc slot is only the clearance the shank passes through. The three offset stops use the steel nut instead, because there is no hub web left in the slot to tap.
 

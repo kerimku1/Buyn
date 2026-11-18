@@ -257,7 +257,7 @@ def check_block_solids(parts: dict, failures: list[str]) -> None:
         probe.Perform(gp_Pnt(x, y, z), 1e-6)
         return probe.State() == TopAbs_IN
 
-    for (kit, name), (pn, mark, _key) in STOP_PARTS.items():
+    for (kit, name), (pn, mark) in STOP_PARTS.items():
         key = pn.lower().replace("-", "_")
         shape = parts[key]
         n = len(shape.Solids())
@@ -280,66 +280,86 @@ def check_block_solids(parts: dict, failures: list[str]) -> None:
 
 
 def check_keying(failures: list[str]) -> None:
-    """Every block at every stop: only the matching pair seats."""
-    from params import STOP_PARTS
+    """Pin plus both bolts, every block at every stop, including flips.
 
-    print("\nKeying matrix (pin aligned, face toward the stop)")
+    A pairing fits only when the Ø5 bore can take the hub pin and both Ø4
+    shanks pass through that stop's Ø6 holes. The bore is blind, so turning
+    the block over closes it to the pin.
+    """
+    from params import PROX_Z0, PROX_Z1, STOP_BOLTS, STOP_HOLE_D, STOP_PARTS
+
     stops = [(kit, name) for kit in ("elbow", "knee") for name in ("extension", "flexion")]
+    hubs = {kit: model.hub_proximal(kit) for kit in ("elbow", "knee")}
+    mid_z = (PROX_Z0 + PROX_Z1) / 2.0
+    # Ø4 shank in a Ø6 hole: the axis may sit 1 mm off the hole centre.
+    allow = STOP_HOLE_D / 2.0 - 2.0
+
+    def bolted(block_locals, stop_id, theta: float) -> bool:
+        kit, name = stop_id
+        rec = next(r for r in layout.stop_records(kit) if r["name"] == name)
+        pin, u, n_out = rec["pin"], rec["u"], rec["n_out"]
+        holes = rec["bolts"]
+        a = math.radians(theta)
+        c, s = math.cos(a), math.sin(a)
+        axes = []
+        for x, y in block_locals:
+            ox = x * u[0] - y * n_out[0]
+            oy = x * u[1] - y * n_out[1]
+            axes.append((pin[0] + ox * c - oy * s, pin[1] + ox * s + oy * c))
+        def near(axis, hole) -> bool:
+            return math.hypot(axis[0] - hole[0], axis[1] - hole[1]) <= allow + 1e-6
+        # Each screw has to land in a different hole, and the metal around
+        # the hole has to be the hub (the axis itself is the clearance).
+        for order in ((0, 1), (1, 0)):
+            if all(near(axes[i], holes[order[i]]) for i in (0, 1)):
+                if all(not _inside(hubs[kit], *axis, mid_z) for axis in axes):
+                    return True
+        return False
+
+    def any_rotation(block_locals, stop_id) -> bool:
+        return any(bolted(block_locals, stop_id, th) for th in range(0, 360, 1))
+
     header = " ".join(f"{STOP_PARTS[s][1]:>8}" for s in stops)
+    print("\nKeying matrix, pin in the stop hole, block rotated about the pin")
     print(f"  {'block':10} {header}")
     fits = []
     for block_id in stops:
+        mark = STOP_PARTS[block_id][1]
         row = []
-        _pn, mark, key = STOP_PARTS[block_id]
         for stop_id in stops:
-            pocket = STOP_PARTS[stop_id][2]
-            # Same local frame once the pin and the face are aligned.
-            match = math.hypot(key[0] - pocket[0], key[1] - pocket[1]) < 0.4
-            flipped = math.hypot(-key[0] - pocket[0], -key[1] - pocket[1]) < 0.4
-            row.append("FIT" if match and not flipped else "no")
-            if match:
+            ok = any_rotation(STOP_BOLTS[block_id], stop_id)
+            row.append("FIT" if ok else "no")
+            if ok:
                 fits.append((block_id, stop_id))
-            if flipped and block_id != stop_id:
-                failures.append(f"{mark} flipped matches {STOP_PARTS[stop_id][1]}")
         print(f"  {mark:10} " + " ".join(f"{c:>8}" for c in row))
-    expected = set(stops)
-    got = set(fits)
-    print(f"  fits: {len(got)} (expected 4, one per stop)")
-    if got != {(s, s) for s in expected}:
-        failures.append(f"keying matrix fits {sorted(got)} not the four correct pairs")
 
-    # Geometric: the right boss is in its pocket; a wrong boss hits the hub.
-    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
-    from OCP.GProp import GProp_GProps
-    from OCP.BRepGProp import BRepGProp
-
-    def common_vol(a, b) -> float:
-        tool = BRepAlgoAPI_Common(a.wrapped, b.wrapped)
-        tool.Build()
-        if not tool.IsDone():
-            return -1.0
-        props = GProp_GProps()
-        BRepGProp.VolumeProperties_s(tool.Shape(), props)
-        return props.Mass()
-
-    print("  geometric seat check")
-    for kit, name in stops:
-        rec = next(r for r in layout.stop_records(kit) if r["name"] == name)
-        items = {n: s for n, s, _c in model.iter_assembly(kit, rec["phi"])}
-        hub = items[f"hub_proximal_{kit}"]
-        right = items[f"stop_block_{name}"]
-        # The other block of the same kit, placed in this stop's frame.
-        other_name = "flexion" if name == "extension" else "extension"
-        other = model.stop_block(kit, other_name).transformGeometry(
-            model._block_frame(rec["phi"], rec["side"], rec["shim"])
+    print("  upside down (180° about the block's radial axis)")
+    from params import BLOCK_AXIAL
+    for block_id in stops:
+        mark = STOP_PARTS[block_id][1]
+        part = model.stop_block(*block_id)
+        # The bore is open on the hub face (local z = 0) and closed on the
+        # distal face. Upside down, the pin meets solid metal.
+        open_to_hub = not _inside(part, 0.0, 0.0, -0.4)
+        closed_distal = _inside(part, 0.0, 0.0, -BLOCK_AXIAL + 0.4)
+        pinned = False
+        row = []
+        mirrored = ((x, -y) for x, y in STOP_BOLTS[block_id])
+        mirrored = tuple(mirrored)
+        for stop_id in stops:
+            would_bolt = any_rotation(mirrored, stop_id)
+            row.append("FIT" if pinned and would_bolt else "no")
+        print(
+            f"  {mark:10} " + " ".join(f"{c:>8}" for c in row)
+            + f"   bore open to hub {open_to_hub}  distal face closed {closed_distal}"
         )
-        v_right = common_vol(right, hub)
-        v_wrong = common_vol(other, hub)
-        print(f"  {kit:5} {name:9} correct block∩hub {v_right:.2f} mm^3   wrong block∩hub {v_wrong:.1f} mm^3")
-        if v_right > 1.0:
-            failures.append(f"{kit} {name} correct block intersects the hub ({v_right:.1f} mm^3)")
-        if v_wrong < 1.0:
-            failures.append(f"{kit} {name} wrong block also seats ({v_wrong:.2f} mm^3)")
+        if not (open_to_hub and closed_distal):
+            failures.append(f"{mark} bore is not blind toward the hub, so a flip could be pinned")
+
+    print(f"  fits: {len(fits)} (expected 4, one per stop)")
+    expected = {(s, s) for s in stops}
+    if set(fits) != expected:
+        failures.append(f"keying matrix fits {fits}, expected only the four matching pairs")
 
 
 def check_if02_bolts(failures: list[str]) -> None:

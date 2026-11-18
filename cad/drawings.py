@@ -62,6 +62,7 @@ from params import (
     PLATE_T,
     PROX_LEVER_R0,
     SHIM_5DEG,
+    STOP_BOLTS,
     STOP_NUT_BOLT,
     STOP_PARTS,
     SLOT_R,
@@ -370,15 +371,9 @@ def draw_prox_hub(folder: Path, kit: str):
             pts.append(_map(ox, oy, s, LOBE_R * math.cos(a), LOBE_R * math.sin(a)))
         for p, q in zip(pts, pts[1:]):
             sh.line(p[0], p[1], q[0], q[1], "#111", 0.45)
-    for a0, a1 in slot_spans(recs):
-        for radius, col in ((SLOT_R - SLOT_WIDTH / 2, "#c0392b"), (SLOT_R + SLOT_WIDTH / 2, "#c0392b")):
-            n = 16
-            pts = []
-            for i in range(n + 1):
-                a = math.radians(a0 + (a1 - a0) * i / n)
-                pts.append(_map(ox, oy, s, radius * math.cos(a), radius * math.sin(a)))
-            for p, q in zip(pts, pts[1:]):
-                sh.line(p[0], p[1], q[0], q[1], col, 0.3)
+    for rec in recs:
+        for bx, by in rec["bolts"]:
+            _circle_at(sh, ox, oy, s, bx, by, 3.0, stroke="#c0392b")
     # IF-02 in world = rot180
     for x, y in IF02_BOLTS:
         _circle_at(sh, ox, oy, s, -x, -y, IF02_BOLT_CLEAR_D / 2, stroke="#1d4e89")
@@ -494,13 +489,16 @@ def draw_lever(folder: Path, name: str, title: str, length: float, r0: float, st
 
 
 def draw_block(folder: Path):
-    for (kit, name), (pn, mark, key) in STOP_PARTS.items():
+    for (kit, name), (pn, mark) in STOP_PARTS.items():
         shim = KITS[kit]["shim_ext" if name == "extension" else "shim_flex"]
+        bolts = STOP_BOLTS[(kit, name)]
+        sep = math.hypot(bolts[0][0] - bolts[1][0], bolts[0][1] - bolts[1][1])
         fname = pn.lower().replace("-", "_") + ".svg"
         sh = Sheet(fname, f"{pn}  {mark}", "6061-T651, one solid")
         sh.rect(40, 40, 21 * 3, 30 * 3, sw=0.6)
         sh.circle(40 + 8 * 3, 40 + 24 * 3, 2.5 * 3, stroke="#8e44ad", sw=0.4)
-        sh.circle(40 + (8 + key[0]) * 3, 40 + (24 + key[1]) * 3, 1.3 * 3, stroke="#1a5276", sw=0.4)
+        for bx, by in bolts:
+            sh.circle(40 + (8 + bx) * 3, 40 + (24 + by) * 3, 2.25 * 3, stroke="#1a5276", sw=0.35)
         sh.dim_h(40, 40 + 63, 28, "21 radial")
         sh.dim_v(40, 40 + 90, 110, "30 tangential")
         sh.rect(180, 50, 30 * 3, 12 * 3, sw=0.6)
@@ -523,7 +521,8 @@ def draw_block(folder: Path):
                 f"Face is {PIN_FROM_FACE:.0f} mm from the pin, {PIN_FROM_INNER:.0f} mm off the inner edge.",
                 f"3.50 mm offset (40·tan 5°) machined in: {shim:.2f} mm on this part.",
                 "No separate shim. Load goes face → section → pin, with no friction joint.",
-                f"Key boss Ø2.6 at local ({key[0]:.1f}, {key[1]:.1f}). Only this stop's pocket accepts it.",
+                f"Bolt spacing {sep:.1f} mm, unique to this stop. The hub has Ø6 holes",
+                "only at this pair, so another block cannot be pinned and bolted.",
                 clamp,
             ],
         )
