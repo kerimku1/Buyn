@@ -242,7 +242,8 @@ void test_flat_calibration_rejected_and_arm_refused(void) {
     samples += 1;
     if (out.cal_finished) break;
   }
-  TEST_ASSERT_EQUAL_INT(2002, samples);
+  // Flat for the whole opening. Lead-off aborts once that run exceeds 500 ms.
+  TEST_ASSERT_EQUAL_INT(501, samples);
   TEST_ASSERT_FALSE(out.cal_ok);
   TEST_ASSERT_EQUAL_INT(EMG_REJECT_FLAT, static_cast<int>(out.reject));
   TEST_ASSERT_EQUAL_INT(EMG_NOTE_BAD_FLAT, static_cast<int>(out.note));
@@ -391,6 +392,116 @@ void test_calibrate_transitions_and_effort_stays_armed(void) {
   TEST_ASSERT_TRUE(sout.motor_disable);
 }
 
+void test_emg_bad_latch_clears_calibration(void) {
+  TEST_ASSERT_TRUE(run_good_cal(0).cal_ok);
+  emg_clear_cal();
+  const EmgOutput out = emg_update(counts_of(0.20f), 0, 0.001f, false);
+  TEST_ASSERT_FALSE(out.cal_ok);
+  TEST_ASSERT_EQUAL_INT(EMG_CAL_NONE, static_cast<int>(out.cal_state));
+
+  SmInput sm = {};
+  sm.self_test_ok = true;
+  sm.arm_request = true;
+  sm.kit_valid = true;
+  sm.calibrated = out.cal_ok;
+  sm.reset_accepted = true;
+  // After RESET the latch is gone and the state is IDLE, but ARM still
+  // needs a new calibration.
+  TEST_ASSERT_EQUAL_INT(STATE_IDLE, static_cast<int>(sm_step(STATE_FAULT, sm)));
+  sm.reset_accepted = false;
+  TEST_ASSERT_EQUAL_INT(STATE_IDLE, static_cast<int>(sm_step(STATE_IDLE, sm)));
+}
+
+void test_thr_on_above_mvc_fraction_rejected(void) {
+  emg_cal_begin();
+  EmgOutput out = {};
+  int samples = 0;
+  for (int i = 0; i < 25000; ++i) {
+    const bool mvc = (i >= 5000 && i < 8000) || (i >= 11000 && i < 14000) ||
+                     (i >= 17000 && i < 20000);
+    // Slow rest square so env_f actually moves and 5*rest_std dominates.
+    // MVC alternates by more than 1 count so it is not a flatline.
+    float v = ((i % 2) == 0) ? 2.10f : 2.30f;
+    if (!mvc) v = ((i / 250) % 2 == 0) ? 0.15f : 1.60f;
+    out = emg_update(counts_of(v), 0, 0.001f, true);
+    samples += 1;
+    if (out.cal_finished) break;
+  }
+  TEST_ASSERT_EQUAL_INT(20000, samples);
+  TEST_ASSERT_FALSE(out.cal_ok);
+  TEST_ASSERT_EQUAL_INT(EMG_REJECT_THR, static_cast<int>(out.reject));
+  TEST_ASSERT_EQUAL_INT(EMG_NOTE_FAIL_THR, static_cast<int>(out.note));
+  TEST_ASSERT_TRUE(out.mvc - out.rest_mean >= kEmgSpanRejectV);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.8f, kEmgThrOnMaxFrac);
+}
+
+void test_flatline_one_count_tolerance(void) {
+  TEST_ASSERT_EQUAL_INT(1, static_cast<int>(kEmgFlatCounts));
+
+  // Runtime: a 1-count wander is flat after > 2 s. A 2-count wander is not.
+  emg_init();
+  emg_update(counts_of(1.0f), 0, 0.001f, false);
+  const uint16_t base = counts_of(0.40f);
+  int at = -1;
+  for (int i = 0; i < 3000; ++i) {
+    const uint16_t c = (i % 2 == 0) ? base : static_cast<uint16_t>(base + 1);
+    const EmgOutput out = emg_update(c, 0, 0.001f, false);
+    if (out.quality_bad) {
+      at = i;
+      break;
+    }
+  }
+  TEST_ASSERT_EQUAL_INT(2001, at);
+
+  emg_init();
+  emg_update(counts_of(1.0f), 0, 0.001f, false);
+  bool bad = false;
+  for (int i = 0; i < 2500; ++i) {
+    const uint16_t c = (i % 2 == 0) ? base : static_cast<uint16_t>(base + 2);
+    if (emg_update(c, 0, 0.001f, false).quality_bad) bad = true;
+  }
+  TEST_ASSERT_FALSE(bad);
+
+  // Calibration, after a live opening so the 500 ms lead-off watch has
+  // closed: the same 1-count band still fails, on the 2 s rule.
+  emg_init();
+  emg_cal_begin();
+  const uint16_t hi = counts_of(0.80f);
+  EmgOutput out = {};
+  for (int i = 0; i < 600; ++i) {
+    out = emg_update((i % 2 == 0) ? base : hi, 0, 0.001f, true);
+    TEST_ASSERT_FALSE(out.cal_finished);
+  }
+  int n = 0;
+  for (int i = 0; i < 3000; ++i) {
+    const uint16_t c = (i % 2 == 0) ? base : static_cast<uint16_t>(base + 1);
+    out = emg_update(c, 0, 0.001f, true);
+    n += 1;
+    if (out.cal_finished) break;
+  }
+  TEST_ASSERT_EQUAL_INT(2002, n);
+  TEST_ASSERT_EQUAL_INT(EMG_REJECT_FLAT, static_cast<int>(out.reject));
+}
+
+void test_lead_off_saturated_aborts_within_500_ms(void) {
+  emg_cal_begin();
+  const uint16_t sat_a = 4040;
+  const uint16_t sat_b = 4095;
+  TEST_ASSERT_TRUE(volts_of(sat_a) >= kEmgSatV);
+  TEST_ASSERT_TRUE(sat_a + 2 < sat_b);
+  EmgOutput out = {};
+  int samples = 0;
+  for (int i = 0; i < 2000; ++i) {
+    out = emg_update((i % 2 == 0) ? sat_a : sat_b, 0, 0.001f, true);
+    samples += 1;
+    if (out.cal_finished) break;
+  }
+  TEST_ASSERT_EQUAL_INT(501, samples);
+  TEST_ASSERT_FALSE(out.cal_ok);
+  TEST_ASSERT_EQUAL_INT(EMG_REJECT_SATURATED, static_cast<int>(out.reject));
+  TEST_ASSERT_EQUAL_INT(EMG_NOTE_BAD_SAT, static_cast<int>(out.note));
+}
+
 void test_quality_fault_only_while_assisting(void) {
   TEST_ASSERT_FALSE(emg_fault_is_active(STATE_IDLE, FAULT_NONE, true));
   TEST_ASSERT_FALSE(emg_fault_is_active(STATE_CALIBRATE, FAULT_NONE, true));
@@ -422,5 +533,9 @@ int main(int argc, char** argv) {
   RUN_TEST(test_effort_level_clamps);
   RUN_TEST(test_calibrate_transitions_and_effort_stays_armed);
   RUN_TEST(test_quality_fault_only_while_assisting);
+  RUN_TEST(test_emg_bad_latch_clears_calibration);
+  RUN_TEST(test_thr_on_above_mvc_fraction_rejected);
+  RUN_TEST(test_flatline_one_count_tolerance);
+  RUN_TEST(test_lead_off_saturated_aborts_within_500_ms);
   return UNITY_END();
 }

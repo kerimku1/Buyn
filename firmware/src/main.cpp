@@ -96,15 +96,16 @@ void print_emg_note(const EmgOutput& emg) {
       print_fixed3(emg.thr_off);
       hal_serial_print("\n");
       break;
-    case EMG_NOTE_BAD_SAT: hal_serial_print("CAL BAD saturated\n"); break;
-    case EMG_NOTE_BAD_FLAT: hal_serial_print("CAL BAD flat\n"); break;
+    case EMG_NOTE_BAD_SAT: hal_serial_print("CAL FAIL saturated\n"); break;
+    case EMG_NOTE_BAD_FLAT: hal_serial_print("CAL FAIL flat\n"); break;
     case EMG_NOTE_BAD_SPAN:
-      hal_serial_print("CAL BAD span rest=");
+      hal_serial_print("CAL FAIL span rest=");
       print_fixed3(emg.rest_mean);
       hal_serial_print(" mvc=");
       print_fixed3(emg.mvc);
       hal_serial_print("\n");
       break;
+    case EMG_NOTE_FAIL_THR: hal_serial_print("CAL FAIL thr\n"); break;
     case EMG_NOTE_NONE:
     default: break;
   }
@@ -411,7 +412,11 @@ void loop() {
   // Re-init (and never enable) happens inside safety_command when
   // RESET was accepted. QA-T-S08.
   safety_command(sout);
+  const FaultCode prev_latch = g_latched;
   g_latched = sout.fault;
+  // QA S3: a latched EMG_BAD drops the accepted calibration. RESET can
+  // return to IDLE, but ARM stays refused until CAL START passes again.
+  if (g_latched == FAULT_EMG_BAD && prev_latch != FAULT_EMG_BAD) emg_clear_cal();
   if (sout.reset_accepted) {
     arm_button_reset(&g_arm_button);
     kit_watch_release(&g_kit_watch);
