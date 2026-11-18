@@ -7,7 +7,7 @@
 
 **Changelog v0.3 (10 Nov 2026)**
 - Stop load path sized to the dynamic peak (mech_calcs §5.6): **stop pin Ø5 × 16** (was Ø4), hub-plate lobe R = 53 mm, tab width 16 mm, block 30 × 21 × 12 mm on 2× M4 × 16. Stop angles and soft limits unchanged.
-- Human-stage values added (mech_calcs §5.7): overtravel 0.53° / 1.04°, peak stop torque 16.7 / 33.1 Nm, peak cuff pressure ≤ 19.1 kPa. Rig knee at 1.3 rad/s: 1.94°, 61.8 Nm (mech_calcs §5.8).
+- Human-stage values added (mech_calcs §5.7), governing case (knee, 90 kg, 0.9 rad/s trip): overtravel 0.57° / 1.04°, peak stop torque 18.1 / 33.2 Nm, peak cuff pressure ≤ 19.2 kPa. Rig knee at 1.3 rad/s: 1.94°, 61.8 Nm (mech_calcs §5.8).
 - Gravity torque and regen power rows added for Buyn Electrical (mech_calcs §6A).
 - Flexion stop options 133°/135° (elbow) and 110° (knee) and QA's stop pairs are in mech_calcs §5.9 (not adopted, PM decision F2).
 - Elbow −3° option needs a 2.10 mm 6061-T651 shim on the stop block face (mech_calcs §5.3a); no change to the numbers in the table below.

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420.0mm" height="297.0mm" viewBox="0 0 420.0 297.0">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="40.00" y="70.00" width="79.88" height="12.00" stroke="#111" stroke-width="0.5" fill="none"/>
+<rect x="40.00" y="150.00" width="79.88" height="8.00" stroke="#111" stroke-width="0.5" fill="none"/>
+<line x1="40.00" y1="58.00" x2="40.00" y2="52.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="119.88" y1="58.00" x2="119.88" y2="52.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="40.00" y1="52.00" x2="119.88" y2="52.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="40.00" y1="52.00" x2="41.60" y2="51.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="119.88" y1="52.00" x2="118.28" y2="51.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="79.94" y="50.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">79.88 long</text>
+<line x1="123.88" y1="70.00" x2="131.88" y2="70.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="123.88" y1="82.00" x2="131.88" y2="82.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="131.88" y1="70.00" x2="131.88" y2="82.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="133.38" y="76.00" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">12 tangential</text>
+<line x1="123.88" y1="150.00" x2="131.88" y2="150.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="123.88" y1="158.00" x2="131.88" y2="158.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="131.88" y1="150.00" x2="131.88" y2="158.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="133.38" y="154.00" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">8 radial</text>
+<text x="40.00" y="190.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">2× Ø4.5 through, spaced 8 mm, for M4 screws into the plate and the ring.</text>
+<text x="40.00" y="194.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stands on r = 58 beside the Ø92 envelope (inner edge r = 54).</text>
+<text x="40.00" y="198.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No IF-01, IF-02 or hard-stop features on this part.</text>
+<text x="40.00" y="202.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Three columns, same part, at 215°, 290°, 325°.</text>
+<rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
+<rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
+<text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
+<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Module column  (3 off)</text>
+<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">6061-T651</text>
+<text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
+<text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
+<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Extrusion. Ends square to the axis.</text>
+</svg>

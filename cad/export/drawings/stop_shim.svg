@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420.0mm" height="297.0mm" viewBox="0 0 420.0 297.0">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="40.00" y="50.00" width="80.00" height="25.40" stroke="#111" stroke-width="0.6" fill="none"/>
+<line x1="40.00" y1="38.00" x2="40.00" y2="32.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="120.00" y1="38.00" x2="120.00" y2="32.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="40.00" y1="32.00" x2="120.00" y2="32.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="40.00" y1="32.00" x2="41.60" y2="31.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="120.00" y1="32.00" x2="118.40" y2="31.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="80.00" y="30.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">20.00</text>
+<line x1="126.00" y1="50.00" x2="134.00" y2="50.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="126.00" y1="75.40" x2="134.00" y2="75.40" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="134.00" y1="50.00" x2="134.00" y2="75.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="135.50" y="62.70" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">6.35</text>
+<rect x="40.00" y="160.00" width="80.00" height="14.00" stroke="#111" stroke-width="0.6" fill="none"/>
+<line x1="126.00" y1="160.00" x2="134.00" y2="160.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="126.00" y1="174.00" x2="134.00" y2="174.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="134.00" y1="160.00" x2="134.00" y2="174.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="135.50" y="167.00" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">3.50 thick</text>
+<text x="40.00" y="210.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">40 · tan 5° = 3.50 mm. Face 20 × 6.35, same family as the 2.10 mm option.</text>
+<text x="40.00" y="214.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Elbow: both stops. Knee: flexion only. Knee extension has no shim.</text>
+<text x="40.00" y="218.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Sits between the bumper and the block face. Not a hard-stop by itself.</text>
+<text x="40.00" y="222.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">The −3° / 2.10 mm elbow option is not adopted and is not modeled.</text>
+<rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
+<rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
+<text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
+<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">5° stop shim</text>
+<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">6061-T651 offcut</text>
+<text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
+<text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
+<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">HARD STOP stack.</text>
+<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">No IF-01 or IF-02.</text>
+</svg>
