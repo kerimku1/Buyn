@@ -22,10 +22,9 @@ constexpr uint8_t PIN_S1_HEARTBEAT = 5;  // S1 heartbeat out. Toggled from the 1
 constexpr uint8_t PIN_CUT_STATE = 6;     // Cut-state readback in. Logic-side latch (D-012).
 constexpr uint8_t PIN_LED = 13;          // onboard status LED, output
 
-// PROVISIONAL (D-012 does not name the level): IF-04 says pin 6 reads the
-// logic-side latch, which powers up off (bus cut asserted). It does not
-// say which pin level is "cut". HIGH = cut, with INPUT_PULLUP, so an open
-// wire refuses ARM. LOW = the latch reports power available.
+// Electrical confirmed HIGH = cut (PR #41). The latch powers up off, so
+// pin 6 must read HIGH at boot. INPUT_PULLUP makes an open wire look cut.
+// LOW = the hardware RESET/START has closed the latch (power available).
 constexpr bool kCutStateHighIsCut = true;
 
 constexpr bool cut_readback_is_cut(bool pin_high) {

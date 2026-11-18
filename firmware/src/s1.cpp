@@ -17,3 +17,11 @@ bool s1_cut_latches(DeviceState state, bool power_cut) {
   return state == STATE_ARMED || state == STATE_ASSIST || state == STATE_HOLD ||
          state == STATE_RETURN;
 }
+
+FaultCode s1_reported_fault(DeviceState state, bool power_cut, bool boot_cut_missing) {
+  // Stuck-available at boot never clears. RESET must not be able to
+  // pretend the latch powered up cut.
+  if (boot_cut_missing) return FAULT_POWER_CUT_BOOT;
+  if (s1_cut_latches(state, power_cut)) return FAULT_POWER_CUT;
+  return FAULT_NONE;
+}

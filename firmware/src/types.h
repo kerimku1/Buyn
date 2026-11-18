@@ -30,7 +30,11 @@ enum FaultCode : uint8_t {
   FAULT_TRACKING,
   FAULT_EMG_BAD,       // REQ-08
   FAULT_LOOP_OVERRUN,
-  FAULT_POWER_CUT      // pin 6 cut-state readback (D-012). Logged in the existing fault column.
+  FAULT_POWER_CUT,     // pin 6 cut while ARMED/ASSIST/HOLD/RETURN (D-012)
+  // Pin 6 read LOW at boot. The latch must power up cut (HIGH). A LOW
+  // read means the readback is stuck. Stays active until the next
+  // power cycle, so RESET cannot clear it and ARM stays refused.
+  FAULT_POWER_CUT_BOOT
 };
 
 // IF-03 / REQ-13. Only ELBOW and KNEE may move.

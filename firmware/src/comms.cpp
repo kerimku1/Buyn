@@ -164,6 +164,7 @@ const char* fault_name(FaultCode fault) {
     case FAULT_EMG_BAD: return "EMG_BAD";
     case FAULT_LOOP_OVERRUN: return "LOOP_OVERRUN";
     case FAULT_POWER_CUT: return "POWER_CUT";
+    case FAULT_POWER_CUT_BOOT: return "POWER_CUT_BOOT";
   }
   return "unknown";
 }

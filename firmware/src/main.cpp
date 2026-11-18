@@ -31,6 +31,9 @@ bool g_cal_request = false;
 bool g_inject_event = false;
 bool g_hb_level = false;
 bool g_hb_hold = false;
+// Pin 6 must read cut (HIGH) at power-up. A LOW read is latched for
+// the rest of the power cycle.
+bool g_boot_cut_missing = false;
 EmgOutput g_emg = {};
 KitId g_kit = KIT_UNKNOWN;
 ArmButton g_arm_button;
@@ -322,6 +325,7 @@ void setup() {
   hal_init();
   act_init();
   emg_init();
+  g_boot_cut_missing = !cut_readback_is_cut(hal_cut_pin_high());
   arm_button_reset(&g_arm_button);
   kit_watch_init(&g_kit_watch);
   status_led_init(&g_status_led);
@@ -396,14 +400,15 @@ void loop() {
   // other_fault input. safety.cpp is unchanged and still forces torque 0.
   // A rejected calibration is not a fault; ARM stays refused.
   const bool power_cut = cut_readback_is_cut(hal_cut_pin_high());
-  FaultCode other_fault = FAULT_NONE;
-  if (s1_cut_latches(g_state, power_cut) || (g_latched == FAULT_POWER_CUT && power_cut)) {
-    other_fault = FAULT_POWER_CUT;
-  } else if (watched.kit_changed) {
+  // A cut bus in FAULT is not an active cause. RESET is accepted while
+  // pin 6 still reads cut, so pin 5 can toggle before the person closes
+  // the hardware latch. E-stop (pin 2) still blocks RESET.
+  FaultCode other_fault = s1_reported_fault(g_state, power_cut, g_boot_cut_missing);
+  if (other_fault == FAULT_NONE && watched.kit_changed) {
     other_fault = FAULT_KIT_CHANGED;
-  } else if (g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok) {
+  } else if (other_fault == FAULT_NONE && g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok) {
     other_fault = FAULT_KIT_CHANGED;
-  } else if (emg_fault_is_active(g_state, g_latched, emg.quality_bad)) {
+  } else if (other_fault == FAULT_NONE && emg_fault_is_active(g_state, g_latched, emg.quality_bad)) {
     other_fault = FAULT_EMG_BAD;
   }
 
@@ -432,7 +437,7 @@ void loop() {
   }
 
   SmInput sm = {};
-  sm.self_test_ok = true;
+  sm.self_test_ok = !g_boot_cut_missing;
   sm.fault = sout.fault;
   sm.reset_accepted = sout.reset_accepted;
   sm.arm_request = arm_request;

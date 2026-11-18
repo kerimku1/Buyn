@@ -8,9 +8,17 @@
 // The hardware monostable (about 10 ms, RC TBD in E2) is retriggered by
 // each edge. This file does not pick that RC.
 //
-// Pin 6 is the logic-side latch (powers up off). Polarity is
-// kCutStateHighIsCut. PROVISIONAL: D-012 does not name the level.
-// A cut in ARMED/ASSIST/HOLD/RETURN latches POWER_CUT. A cut refuses ARM.
+// Pin 6 is the logic-side latch. HIGH = cut (Electrical, PR #41).
+// It powers up cut, never self-recloses, and can close only after pin 5
+// is toggling and a person presses hardware RESET/START.
+//
+// Firmware re-arm, in that order: e-stop released, RESET accepted (even
+// while pin 6 still reads cut) so the fault clears and pin 5 toggles,
+// then the person closes the latch. ARM stays refused while pin 6 is HIGH.
+// A cut in ARMED/ASSIST/HOLD/RETURN latches POWER_CUT. That cause is not
+// held after the state has left those four, so RESET in FAULT is not
+// deadlocked by the cut it just caused.
+// A LOW read at boot is POWER_CUT_BOOT and stays active until power cycle.
 
 #include "types.h"
 
@@ -35,3 +43,8 @@ S1Step s1_heartbeat_step(const S1Input& in);
 
 // True in the states where a cut readback must latch POWER_CUT.
 bool s1_cut_latches(DeviceState state, bool power_cut);
+
+// Fault this tick from pin 6 and a missed loop. POWER_CUT is reported
+// only in the four motion states, not while already in FAULT.
+// boot_cut_missing (pin 6 LOW at power-up) is always POWER_CUT_BOOT.
+FaultCode s1_reported_fault(DeviceState state, bool power_cut, bool boot_cut_missing);

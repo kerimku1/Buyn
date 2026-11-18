@@ -12,7 +12,7 @@ void hal_init(void) {
   pinMode(PIN_LED, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_S1_HEARTBEAT, OUTPUT);
-  pinMode(PIN_CUT_STATE, INPUT_PULLUP);  // open wire reads cut (PROVISIONAL polarity)
+  pinMode(PIN_CUT_STATE, INPUT_PULLUP);  // HIGH = cut (Electrical, PR #41)
   digitalWrite(PIN_LED, LOW);
   digitalWrite(PIN_BUZZER, LOW);
   digitalWrite(PIN_S1_HEARTBEAT, LOW);
