@@ -18,7 +18,19 @@ constexpr uint8_t PIN_EMG_RAW = 16;      // A2, optional MyoWare RAW, debug/plot
 constexpr uint8_t PIN_ESTOP = 2;         // E-stop sense, INPUT_PULLUP. See kEstopNcSense.
 constexpr uint8_t PIN_BUZZER = 3;        // buzzer, output
 constexpr uint8_t PIN_ARM_BUTTON = 4;    // START/ARM, INPUT_PULLUP, active LOW
+constexpr uint8_t PIN_S1_HEARTBEAT = 5;  // S1 heartbeat out. Toggled from the 1 kHz loop (D-012, QA S1).
+constexpr uint8_t PIN_CUT_STATE = 6;     // Cut-state readback in. Logic-side latch (D-012).
 constexpr uint8_t PIN_LED = 13;          // onboard status LED, output
+
+// PROVISIONAL (D-012 TBD): D-012 and the electronics text say pin 6 reads
+// the logic-side latch, which powers up off (bus cut asserted). They do
+// not say which level is "cut". HIGH = cut, with INPUT_PULLUP, so an open
+// or unconnected wire refuses ARM. LOW = the latch reports power available.
+constexpr bool kCutStateHighIsCut = true;
+
+constexpr bool cut_readback_is_cut(bool pin_high) {
+  return kCutStateHighIsCut ? pin_high : !pin_high;
+}
 
 // E-stop sense polarity. One constant. Final per D-007.
 //

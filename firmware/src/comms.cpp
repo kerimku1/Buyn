@@ -135,6 +135,7 @@ FaultInject parse_inject(const char* name, bool* ok) {
   if (same(name, "OVERSPEED")) return INJECT_OVERSPEED;
   if (same(name, "EMG_BAD")) return INJECT_EMG_BAD;
   if (same(name, "KIT")) return INJECT_KIT;
+  if (same(name, "HB_STOP")) return INJECT_HB_STOP;
   *ok = false;
   return INJECT_NONE;
 }
@@ -162,6 +163,7 @@ const char* fault_name(FaultCode fault) {
     case FAULT_TRACKING: return "TRACKING";
     case FAULT_EMG_BAD: return "EMG_BAD";
     case FAULT_LOOP_OVERRUN: return "LOOP_OVERRUN";
+    case FAULT_POWER_CUT: return "POWER_CUT";
   }
   return "unknown";
 }

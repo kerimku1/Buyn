@@ -11,8 +11,11 @@ void hal_init(void) {
   pinMode(PIN_ARM_BUTTON, INPUT_PULLUP);
   pinMode(PIN_LED, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
+  pinMode(PIN_S1_HEARTBEAT, OUTPUT);
+  pinMode(PIN_CUT_STATE, INPUT_PULLUP);  // open wire reads cut (PROVISIONAL polarity)
   digitalWrite(PIN_LED, LOW);
   digitalWrite(PIN_BUZZER, LOW);
+  digitalWrite(PIN_S1_HEARTBEAT, LOW);
   analogReadResolution(12);    // EMG and kit ID (IF-03, IF-04)
   analogReadAveraging(4);
   Serial.begin(kSerialBaud);
@@ -27,6 +30,10 @@ bool hal_estop_fault(void) {
 bool hal_arm_pressed(void) {
   return digitalRead(PIN_ARM_BUTTON) == LOW;
 }
+
+void hal_heartbeat_set(bool level) { digitalWrite(PIN_S1_HEARTBEAT, level ? HIGH : LOW); }
+
+bool hal_cut_pin_high(void) { return digitalRead(PIN_CUT_STATE) == HIGH; }
 
 void hal_led_set(bool on) { digitalWrite(PIN_LED, on ? HIGH : LOW); }
 

@@ -7,6 +7,7 @@
 #include "hal.h"
 #include "kit_params.h"
 #include "kit_watch.h"
+#include "s1.h"
 #include "safety.h"
 #include "stage.h"
 #include "state_machine.h"
@@ -28,6 +29,8 @@ bool g_reset_pulse = false;
 bool g_arm_pulse = false;
 bool g_cal_request = false;
 bool g_inject_event = false;
+bool g_hb_level = false;
+bool g_hb_hold = false;
 EmgOutput g_emg = {};
 KitId g_kit = KIT_UNKNOWN;
 ArmButton g_arm_button;
@@ -118,7 +121,7 @@ void handle_cmd(const ParsedCmd& cmd) {
           "HELP | STATUS | LOG ON | LOG OFF | CAL START | ARM | DISARM\n"
           "SET TARGET <deg> | SET TIME <s> | SET HOLD <s> | SET LIMIT TAU <nm>\n"
           "SET STAGE <RIG_BRINGUP|RIG_FULL|HUMAN_FIRST|HUMAN_VOLUNTEER>\n"
-          "RESET | FAULT_INJECT <CAN_TIMEOUT|ANGLE|OVERSPEED|EMG_BAD|KIT> | ZERO\n");
+          "RESET | FAULT_INJECT <CAN_TIMEOUT|ANGLE|OVERSPEED|EMG_BAD|KIT|HB_STOP> | ZERO\n");
       break;
     case CMD_STATUS:
       hal_serial_print("state=");
@@ -245,7 +248,9 @@ void handle_cmd(const ParsedCmd& cmd) {
 #ifdef BUYN_ENABLE_FAULT_INJECT
       if (cmd.ok) {
         // One rising edge on pin 13, consumed by the LED step. QA-T-S06.
+        // HB_STOP also holds pin 5 static until RESET.
         g_inject_event = true;
+        if (cmd.inject == INJECT_HB_STOP) g_hb_hold = true;
         hal_serial_print("INJECT\n");
       } else {
         reply_ok(false);
@@ -390,8 +395,11 @@ void loop() {
   // Kit change keeps the hook it already had. EMG_BAD uses that same
   // other_fault input. safety.cpp is unchanged and still forces torque 0.
   // A rejected calibration is not a fault; ARM stays refused.
+  const bool power_cut = cut_readback_is_cut(hal_cut_pin_high());
   FaultCode other_fault = FAULT_NONE;
-  if (watched.kit_changed) {
+  if (s1_cut_latches(g_state, power_cut) || (g_latched == FAULT_POWER_CUT && power_cut)) {
+    other_fault = FAULT_POWER_CUT;
+  } else if (watched.kit_changed) {
     other_fault = FAULT_KIT_CHANGED;
   } else if (g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok) {
     other_fault = FAULT_KIT_CHANGED;
@@ -420,6 +428,7 @@ void loop() {
   if (sout.reset_accepted) {
     arm_button_reset(&g_arm_button);
     kit_watch_release(&g_kit_watch);
+    g_hb_hold = false;
   }
 
   SmInput sm = {};
@@ -432,6 +441,7 @@ void loop() {
   sm.cal_request = cal_began;
   sm.cal_done = emg.cal_finished;
   sm.effort = emg.effort;
+  sm.power_cut = power_cut;
   const DeviceState prev_state = g_state;
   g_state = sm_step(g_state, sm);
   if (prev_state == STATE_CALIBRATE && g_state != STATE_CALIBRATE && !emg.cal_finished) {
@@ -455,6 +465,19 @@ void loop() {
 #endif
   status_led_step(&g_status_led, inject_enabled, g_inject_event, heartbeat_on);
   g_inject_event = false;
+
+  // Pin 5. Edges only while the supervisor is healthy. A fault, e-stop,
+  // missed loop, CAN timeout, or HB_STOP holds the last level.
+  S1Input hb = {};
+  hb.level = g_hb_level;
+  hb.estop_fault = hal_estop_fault();
+  hb.latched = g_latched;
+  hb.loop_overrun = overrun;
+  hb.can_timeout = act_link_lost();
+  hb.hb_hold = g_hb_hold;
+  const S1Step hb_step = s1_heartbeat_step(hb);
+  g_hb_level = hb_step.level;
+  hal_heartbeat_set(g_hb_level);
 
   ActState sensed;
   act_read(sensed);
