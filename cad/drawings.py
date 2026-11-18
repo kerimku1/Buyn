@@ -399,15 +399,21 @@ def draw_prox_hub(folder: Path, kit: str):
             f"Index Ø5 at r=40,",
             "10° pitch, plus the",
             "adopted pin angle.",
-            f"Slot r={SLOT_R} × {SLOT_WIDTH} wide",
-            "(45.25–49.75).",
-            "Pins:",
+            "Ø6 bolt holes only",
+            "at the adopted pair.",
+            "BOLT CALLOUT:",
         ]
-        + [f"  {r['name'][:3]} {r['pin_deg']:.2f}°" for r in recs]
         + [
-            f"Shim {recs[0]['shim']:.2f} / {recs[1]['shim']:.2f} mm.",
-            "Block, pin, bumper",
-            "are separate parts.",
+            (
+                f"  {r['name'][:3]} M4×{STOP_NUT_BOLT:.0f} + nut"
+                if r["shim"] > 0
+                else f"  {r['name'][:3]} M4×{M4_BOLT_LENGTH:.0f} into block"
+            )
+            for r in recs
+        ]
+        + [
+            f"Face offset {recs[0]['shim']:.2f} / {recs[1]['shim']:.2f} mm,",
+            "machined into the block.",
         ],
     )
     sh.titleblock([f"Ø{HUB_OD:.0f} disc + R{LOBE_R:.0f} sectors.", "Engrave the 0° arrow along the lever."])
@@ -505,12 +511,17 @@ def draw_block(folder: Path):
         sh.dim_h(180, 180 + 90, 38, "30")
         sh.dim_v(50, 50 + 36, 276, "12 axial")
         if shim > 0:
+            bolt_call = f"BOLT CALLOUT: M4×{STOP_NUT_BOLT:.0f} ONLY"
             clamp = (
-                f"M4×{STOP_NUT_BOLT:.0f} through Ø4.5, head in a Ø7.4 × 4 counterbore. "
-                "Nut and washer on the hub outer face. No thread in aluminium."
+                f"{bolt_call}. Head in a Ø7.4 × 4 counterbore, washer and ISO 4032 nut "
+                "on the hub outer face. An M4×16 does not fill the nut."
             )
         else:
-            clamp = "M4×16 threads into this block. The hub slot is clearance only. Head on the hub."
+            bolt_call = "BOLT CALLOUT: M4×16 ONLY"
+            clamp = (
+                f"{bolt_call}. Threads into this block, head on the hub. "
+                "An M4×20 bottoms before the head seats."
+            )
         sh.note(
             40,
             155,
@@ -526,7 +537,7 @@ def draw_block(folder: Path):
                 clamp,
             ],
         )
-        sh.titleblock([f"{pn} / {mark}.", "Hard stop. One solid. No shim."])
+        sh.titleblock([f"{pn} / {mark}.", bolt_call + "."])
         sh.save(folder)
 
 

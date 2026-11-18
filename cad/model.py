@@ -98,6 +98,7 @@ from params import (
     RING_Z0,
     STOP_BOLTS,
     STOP_HOLE_D,
+    STOP_TAP_DEPTH,
     NUT_M4_AF,
     NUT_M4_H,
     SHIM_5DEG,
@@ -500,7 +501,7 @@ def stop_block(kit: str, name: str) -> cq.Shape:
             block = _cut(block, _cyl(2.25, -BLOCK_AXIAL - 0.2, 0.4, x, y))
     else:
         for x, y in bolts:
-            block = _cut(block, _cyl(2.1, -11.0, 0.4, x, y))
+            block = _cut(block, _cyl(2.1, -STOP_TAP_DEPTH, 0.4, x, y))
     block = _engrave_mark(block, mark)
     return block.clean()
 

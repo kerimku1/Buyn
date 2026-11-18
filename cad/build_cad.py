@@ -169,7 +169,6 @@ def check_stop_clamp(failures: list[str]) -> None:
     """Head on the block or, for knee extension, thread in the block behind the slot."""
     from params import (
         BLOCK_AXIAL,
-        KEY_POCKET_D,
         M4_PITCH,
         NUT_M4_H,
         PROX_Z0,
@@ -279,87 +278,207 @@ def check_block_solids(parts: dict, failures: list[str]) -> None:
             failures.append(f"{pn} pin bore is shorter than 6 mm")
 
 
+def _bolt_offsets(block_id, mirror: bool) -> list[tuple[float, float]]:
+    """World offsets from the pin for this block's two bolts, in its own frame."""
+    from params import STOP_BOLTS
+
+    kit, name = block_id
+    rec = next(r for r in layout.stop_records(kit) if r["name"] == name)
+    pin, u, n_out = rec["pin"], rec["u"], rec["n_out"]
+    offsets = []
+    for x, y in STOP_BOLTS[block_id]:
+        if mirror:
+            y = -y
+        ox = x * u[0] - y * n_out[0]
+        oy = x * u[1] - y * n_out[1]
+        offsets.append((ox, oy))
+    return offsets
+
+
+def _bolts_match_holes(offsets, pin, holes, allow: float, theta: float) -> bool:
+    a = math.radians(theta)
+    c, s = math.cos(a), math.sin(a)
+    axes = []
+    for ox, oy in offsets:
+        axes.append((pin[0] + ox * c - oy * s, pin[1] + ox * s + oy * c))
+    for i in range(len(holes)):
+        for j in range(len(holes)):
+            if i == j:
+                continue
+            if (
+                math.hypot(axes[0][0] - holes[i][0], axes[0][1] - holes[i][1]) <= allow
+                and math.hypot(axes[1][0] - holes[j][0], axes[1][1] - holes[j][1]) <= allow
+            ):
+                return True
+    return False
+
+
 def check_keying(failures: list[str]) -> None:
-    """Pin plus both bolts, every block at every stop, including flips.
+    """Every block, every index hole, both ways up. Only four pairings may pass."""
+    from params import BLOCK_AXIAL, INDEX_R, KEYING_ALLOW_MM, STOP_PARTS
 
-    A pairing fits only when the Ø5 bore can take the hub pin and both Ø4
-    shanks pass through that stop's Ø6 holes. The bore is blind, so turning
-    the block over closes it to the pin.
-    """
-    from params import PROX_Z0, PROX_Z1, STOP_BOLTS, STOP_HOLE_D, STOP_PARTS
+    blocks = [(kit, name) for kit in ("elbow", "knee") for name in ("extension", "flexion")]
+    holes = []
+    hub_holes: dict[str, list[tuple[float, float]]] = {}
+    for kit in ("elbow", "knee"):
+        recs = layout.stop_records(kit)
+        hub_holes[kit] = [b for rec in recs for b in rec["bolts"]]
+        for ang in layout.index_holes(recs):
+            holes.append((kit, ang))
 
-    stops = [(kit, name) for kit in ("elbow", "knee") for name in ("extension", "flexion")]
-    hubs = {kit: model.hub_proximal(kit) for kit in ("elbow", "knee")}
-    mid_z = (PROX_Z0 + PROX_Z1) / 2.0
-    # Ø4 shank in a Ø6 hole: the axis may sit 1 mm off the hole centre.
-    allow = STOP_HOLE_D / 2.0 - 2.0
+    print(f"\nKeying matrix  allowance {KEYING_ALLOW_MM:.2f} mm  (rotation step 0.1°)")
+    labels = [f"{kit[0]}{ang:+.0f}" for kit, ang in holes]
+    print(f"  {'block':10} " + " ".join(f"{lab:>6}" for lab in labels))
 
-    def bolted(block_locals, stop_id, theta: float) -> bool:
-        kit, name = stop_id
-        rec = next(r for r in layout.stop_records(kit) if r["name"] == name)
-        pin, u, n_out = rec["pin"], rec["u"], rec["n_out"]
-        holes = rec["bolts"]
-        a = math.radians(theta)
-        c, s = math.cos(a), math.sin(a)
-        axes = []
-        for x, y in block_locals:
-            ox = x * u[0] - y * n_out[0]
-            oy = x * u[1] - y * n_out[1]
-            axes.append((pin[0] + ox * c - oy * s, pin[1] + ox * s + oy * c))
-        def near(axis, hole) -> bool:
-            return math.hypot(axis[0] - hole[0], axis[1] - hole[1]) <= allow + 1e-6
-        # Each screw has to land in a different hole, and the metal around
-        # the hole has to be the hub (the axis itself is the clearance).
-        for order in ((0, 1), (1, 0)):
-            if all(near(axes[i], holes[order[i]]) for i in (0, 1)):
-                if all(not _inside(hubs[kit], *axis, mid_z) for axis in axes):
-                    return True
-        return False
-
-    def any_rotation(block_locals, stop_id) -> bool:
-        return any(bolted(block_locals, stop_id, th) for th in range(0, 360, 1))
-
-    header = " ".join(f"{STOP_PARTS[s][1]:>8}" for s in stops)
-    print("\nKeying matrix, pin in the stop hole, block rotated about the pin")
-    print(f"  {'block':10} {header}")
     fits = []
-    for block_id in stops:
-        mark = STOP_PARTS[block_id][1]
-        row = []
-        for stop_id in stops:
-            ok = any_rotation(STOP_BOLTS[block_id], stop_id)
-            row.append("FIT" if ok else "no")
-            if ok:
-                fits.append((block_id, stop_id))
-        print(f"  {mark:10} " + " ".join(f"{c:>8}" for c in row))
+    for mirror, title in ((False, "base on the hub"), (True, "upside down")):
+        print(f"  {title}")
+        for block_id in blocks:
+            mark = STOP_PARTS[block_id][1]
+            part = model.stop_block(*block_id)
+            open_to_hub = not _inside(part, 0.0, 0.0, -0.4)
+            closed_distal = _inside(part, 0.0, 0.0, -BLOCK_AXIAL + 0.4)
+            pinned_ok = open_to_hub and closed_distal and not mirror
+            offsets = _bolt_offsets(block_id, mirror)
+            own = next(r for r in layout.stop_records(block_id[0]) if r["name"] == block_id[1])
+            row = []
+            for kit, ang in holes:
+                pin = (
+                    INDEX_R * math.cos(math.radians(ang)),
+                    INDEX_R * math.sin(math.radians(ang)),
+                )
+                bolted = any(
+                    _bolts_match_holes(offsets, pin, hub_holes[kit], KEYING_ALLOW_MM, th / 10.0)
+                    for th in range(0, 3600)
+                )
+                ok = pinned_ok and bolted
+                row.append("FIT" if ok else "no")
+                if ok:
+                    fits.append((block_id, kit, ang))
+                adopted = (
+                    not mirror
+                    and kit == block_id[0]
+                    and abs(layout.norm_deg(ang - own["pin_deg"])) < 0.2
+                )
+                if ok and not adopted:
+                    failures.append(f"{mark} fits {kit} hole {ang:.2f}°")
+                if adopted and not ok:
+                    failures.append(f"{mark} does not fit its own hole {ang:.2f}°")
+            print(f"  {mark:10} " + " ".join(f"{c:>6}" for c in row))
+            if mirror and not (open_to_hub and closed_distal):
+                failures.append(f"{mark} bore is not blind toward the hub")
 
-    print("  upside down (180° about the block's radial axis)")
-    from params import BLOCK_AXIAL
-    for block_id in stops:
-        mark = STOP_PARTS[block_id][1]
-        part = model.stop_block(*block_id)
-        # The bore is open on the hub face (local z = 0) and closed on the
-        # distal face. Upside down, the pin meets solid metal.
-        open_to_hub = not _inside(part, 0.0, 0.0, -0.4)
-        closed_distal = _inside(part, 0.0, 0.0, -BLOCK_AXIAL + 0.4)
-        pinned = False
-        row = []
-        mirrored = ((x, -y) for x, y in STOP_BOLTS[block_id])
-        mirrored = tuple(mirrored)
-        for stop_id in stops:
-            would_bolt = any_rotation(mirrored, stop_id)
-            row.append("FIT" if pinned and would_bolt else "no")
-        print(
-            f"  {mark:10} " + " ".join(f"{c:>8}" for c in row)
-            + f"   bore open to hub {open_to_hub}  distal face closed {closed_distal}"
+    print(f"  fits: {len(fits)} (expected 4)")
+    if len(fits) != 4:
+        failures.append(f"keying matrix has {len(fits)} fits, expected 4")
+
+
+def check_bolt_lengths(failures: list[str]) -> None:
+    """Every BOM M4 length except the one called out must fail to clamp."""
+    from params import (
+        BLOCK_AXIAL,
+        BOM_M4_LENGTHS,
+        M4_PITCH,
+        MIN_THREAD_MM,
+        MIN_TIP_CLEAR_MM,
+        NUT_M4_H,
+        PLATE_T,
+        STOP_CB_DEPTH,
+        STOP_PARTS,
+        STOP_TAP_DEPTH,
+        WASHER_M4_T,
+    )
+
+    grip = (BLOCK_AXIAL - STOP_CB_DEPTH) + PLATE_T + WASHER_M4_T
+    print(f"\nBolt length  nutted grip {grip:.2f} mm  knee tap {STOP_TAP_DEPTH:.1f} mm")
+    for (kit, name), (pn, mark) in STOP_PARTS.items():
+        shim = layout.stop_records(kit)
+        rec = next(r for r in shim if r["name"] == name)
+        nutted = rec["shim"] > 0
+        correct = 20.0 if nutted else 16.0
+        for length in BOM_M4_LENGTHS:
+            if nutted:
+                into_nut = length - grip
+                protrusion = into_nut - NUT_M4_H
+                valid = into_nut + 1e-9 >= NUT_M4_H and protrusion + 1e-9 >= M4_PITCH
+                if into_nut < 0:
+                    reason = f"short by {-into_nut:.2f} mm, does not reach the nut"
+                elif into_nut < NUT_M4_H:
+                    reason = f"nut engagement {into_nut:.2f} mm, not a full {NUT_M4_H:.1f} mm nut"
+                elif protrusion < M4_PITCH:
+                    reason = f"protrusion {protrusion:.2f} mm, under one {M4_PITCH:.1f} mm thread"
+                else:
+                    reason = f"full nut, protrusion {protrusion:.2f} mm"
+            else:
+                insertion = length - PLATE_T
+                if insertion > STOP_TAP_DEPTH:
+                    gap = insertion - STOP_TAP_DEPTH
+                    valid = False
+                    reason = f"bottoms, head {gap:.2f} mm off the hub"
+                else:
+                    engage = insertion
+                    tip = STOP_TAP_DEPTH - insertion
+                    valid = engage + 1e-9 >= MIN_THREAD_MM and tip + 1e-9 >= MIN_TIP_CLEAR_MM
+                    reason = f"seats, thread {engage:.2f} mm, tip clearance {tip:.2f} mm"
+                    if engage < MIN_THREAD_MM:
+                        reason += f"  (under the {MIN_THREAD_MM:.0f} mm minimum)"
+            expect = length == correct
+            status = "PASS" if valid else "FAIL"
+            print(f"  {mark:8} M4x{length:.0f}  {status}  {reason}")
+            if valid != expect:
+                failures.append(f"{pn} M4x{length:.0f} validity {valid}, expected {expect}")
+
+
+def check_nut_clearance(failures: list[str]) -> None:
+    """Nut, washer and bolt tip vs every moving part, 1° steps across the ROM."""
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+
+    from params import KITS
+
+    def gap(a, b) -> float:
+        tool = BRepExtrema_DistShapeShape(a.wrapped, b.wrapped)
+        tool.Perform()
+        return tool.Value()
+
+    print("\nNut-stack clearance across the ROM")
+    from params import PROX_Z1
+
+    slab = (
+        cq.Workplane("XY")
+        .box(400, 400, 40, centered=(True, True, False))
+        .translate((0, 0, PROX_Z1 - 0.01))
+        .val()
+    )
+    for kit, cfg in KITS.items():
+        items = {n: s for n, s, _c in model.iter_assembly(kit, 0.0)}
+        # Only the hardware proud of the hub outer face: nut, washer, bolt tip.
+        proud = []
+        for name, shape in items.items():
+            if name.startswith(("stop_nut_", "stop_washer_", "stop_bolt_")):
+                proud.append(shape.intersect(slab))
+        stack = proud[0]
+        for shape in proud[1:]:
+            stack = stack.fuse(shape)
+        moving_names = (
+            f"lever_{kit}_distal",
+            "hub_distal",
+            f"cuff_{kit}_distal",
+            f"foam_{kit}_distal",
         )
-        if not (open_to_hub and closed_distal):
-            failures.append(f"{mark} bore is not blind toward the hub, so a flip could be pinned")
-
-    print(f"  fits: {len(fits)} (expected 4, one per stop)")
-    expected = {(s, s) for s in stops}
-    if set(fits) != expected:
-        failures.append(f"keying matrix fits {fits}, expected only the four matching pairs")
+        moving = items[moving_names[0]]
+        for name in moving_names[1:]:
+            moving = moving.fuse(items[name])
+        best = None
+        lo = int(math.floor(cfg["hard_min"]))
+        hi = int(math.ceil(cfg["hard_max"]))
+        for ang in range(lo, hi + 1):
+            spun = moving.rotate((0, 0, 0), (0, 0, 1), ang)
+            dist = gap(stack, spun)
+            if best is None or dist < best[0]:
+                best = (dist, ang)
+        print(f"  {kit:5} minimum {best[0]:.2f} mm at {best[1]}°  ({lo}° to {hi}°, 1° steps)")
+        if best[0] < 1.0 - 1e-6:
+            failures.append(f"{kit} nut stack clearance {best[0]:.2f} mm at {best[1]}°")
 
 
 def check_if02_bolts(failures: list[str]) -> None:
@@ -442,6 +561,8 @@ def main() -> int:
     check_block_solids(parts, failures)
     check_stop_clamp(failures)
     check_keying(failures)
+    check_bolt_lengths(failures)
+    check_nut_clearance(failures)
 
     print("\nReopening")
     for name in parts:

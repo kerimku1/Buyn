@@ -51,12 +51,13 @@ WASHER_M4_T = 0.8  # ISO 7089
 WASHER_M4_OD = 9.0
 WASHER_M4_ID = 4.3
 M4_PITCH = 0.7
-# Ø2.6 boss, unique per stop, into a Ø3 pocket. The safe land beside the
-# slot is small, so the key is a dowel-sized boss rather than a Ø4 pin.
-KEY_BOSS_D = 2.6
-KEY_BOSS_H = 2.2
-KEY_POCKET_D = 3.0
-KEY_POCKET_DEPTH = 2.6
+# Hub Ø6 hole lets an Ø4 shank sit 1.0 mm off centre. The block's Ø4.5 hole
+# adds 0.25 mm. A wrong block still has to miss by more than this.
+KEYING_ALLOW_MM = 1.25
+# M4 lengths on the mechanical BOM (rows 3 and 3b). The stop check tries each one.
+BOM_M4_LENGTHS = (12.0, 16.0, 20.0)
+# Knee-extension tap, from the block base toward the distal face.
+STOP_TAP_DEPTH = 11.0
 # Insert engagement and tip clearance for IF-02 bolts (QA S3). The 6.35 mm
 # adapter alone cannot hold 6 mm of thread and still leave 0.5 mm before the
 # actuator face, so a spacer we machine takes the protruding tip.
