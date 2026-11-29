@@ -235,6 +235,7 @@
 <text class="d" x="1042" y="1143" text-anchor="end">120 Ω TBD</text>
 <text class="s" x="718" y="1158">GND2</text>
 <text class="n" x="1042" y="1158" text-anchor="end">PSU −V, not LGND</text>
+<text class="d" x="36" y="1280">DESIGN ONLY, Phase 2 after G6, TBD-P2. Latch release draft not accepted.</text>
 <text class="s" x="36" y="1295">No second 120 Ω at the Teensy. Rcan is omitted if the GDS68 terminator is built in.</text>
 <text class="s" x="36" y="1314">NC #2 closed (released) pulls ESTOP_SENSE low. Open, pressed, or a broken W28 reads high. Firmware treats high as e-stop or a fault.</text>
 <rect x="36" y="1332" width="1014" height="150" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>

@@ -366,7 +366,9 @@ Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row
 
 **MyoWare pin protection (QA-F-28).** Power the MyoWare 2.0 only from the Teensy 3.3 V rail. SparkFun’s loaded page for DEV-27924 says the supply is typically +3.3 V to +5 V, maximum +5.47 V. It does not say 3.1 V. At 5 V the ENV/RAW pins could exceed 3.3 V, and the Teensy pins are not 5 V tolerant, so 5 V power is not allowed. Label the ENV and RAW leads **MAX 3.3 V**. On A0 and on A2, after a **1 kΩ** series resistor, add a **BAT54S or similar Schottky pair** to 3.3 V and to GND. The 1 kΩ limits clamp current. PJRC does not publish a continuous clamp-diode current for the Teensy pin itself, so the external pair is the clamp that is counted, and it is still not permission to run the sensor from 5 V.
 
-Pins 5, 6, 18, and 19 are in the table above. They are approved IF-04 uses per D-012. They are not left unconnected.
+DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. The draft below has not been accepted.
+
+Pins 5, 6, 18, and 19 are in the table above. They are approved IF-04 uses per D-012. They are not built in Phase 1.
 
 **How the new pins stay on the logic side.** `HEARTBEAT`, `CUT_READ`, `I2C_SDA`, and `I2C_SCL` are all referenced to logic GND. Pin 6 is not tied to `24V_MOTOR`. Pin 5 drives the logic-side monostable. The latch output, `LATCH_Q`, drives the heartbeat optocoupler’s LED (Everlight 4N35, 5000 Vrms, not ordered), which is lit only while the latch has released the cut. That opto’s phototransistor drives `WATCHDOG_DRIVE` on the motor side. It is the only crossing from the heartbeat to Q1. Pin 6 is a separate sense. Its INPUT_PULLUP holds `CUT_READ` HIGH. A second Everlight 4N35, also not ordered, has its LED on the motor side of the barrier, fed from `24V_MOTOR` only while the relay is closed, and its output transistor on the logic side between `CUT_READ` and logic GND. That transistor is the only pull-down. Open the sense lead, remove power from the LED, or fail the opto open, and the pin stays HIGH. HIGH means cut. If a later sensor had to report some other 24 V-side node, that wire would need its own isolator or a divider plus a clamp to 3.3 V and logic GND. The I2C pull-ups are to 3.3 V, value TBD, not ordered. The angle-sensor part is still TBD (the name AS5600 was requested; its datasheet is not cited here).
 
@@ -454,6 +456,8 @@ Isolated transceiver choice (formerly an open question) is **closed**: MikroE CA
 ---
 
 ## 13. PROPOSAL — hardware heartbeat watchdog (QA S1, REQ-14)
+
+DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. The draft `LATCH_RELEASE` circuit has not been accepted.
 
 **Status: PROPOSAL, pending a D-number from PM.** Not a frozen design and not an authorization to buy the relay. It does not relax REQ-12 or REQ-16. The bus still opens in hardware, with no software, when NC #1 opens the coil. The NO contact (30–87) is what carries the bus, because the mushroom must not.
 

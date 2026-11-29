@@ -132,6 +132,8 @@ EE recommendation to PM (not a purchase): keep D-003 isolators as specified; pic
 
 ## D-012 add-on prices, checked 2026-11-18
 
+DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. This price table has not been accepted as a buy list.
+
 Not an order. PM’s remaining room under the $700 cap is **$15.05** after Mechanical added $0.84. Prices below are the unit price on the LCSC product page that loaded on that date. Shipping and tax are not included. Where LCSC will not sell a quantity of one, the minimum-buy cash is shown beside the circuit quantity. The AS5600 angle sensor is not in this table.
 
 The circuit-quantity subtotal of the lines with a verified unit price is **$1.35**. Filling each LCSC minimum on the lines that were in stock that day is about **$5.82**, still inside the $15.05. Two resistor reels were priced but showed stock 0, so they are not in the $5.82.

@@ -85,7 +85,9 @@ Bring-up at 24 V, motor disabled: IRL540N gate **< 0.5 V**, and dump-resistor cu
 
 ## Logic, IF-04 and IF-03
 
-IF-04 includes pins 5, 6, 18, and 19 as approved uses (D-012). They are connected. All four are logic-side nets referenced to `LGND`.
+DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. The draft below has not been accepted.
+
+IF-04 includes pins 5, 6, 18, and 19 as approved uses (D-012). They are connected on paper only. All four are logic-side nets referenced to `LGND`.
 
 ```
 U5  Adafruit #2107   host=USB_HOST  dev=USB_DEV
@@ -153,6 +155,8 @@ Rcan 120 Ω TBD       CAN_H to CAN_L at Jgds, only if the GDS68 has no terminato
 `3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042. `HEARTBEAT` reaches Q1 only inside Uopto_hb. That LED is on logic GND and follows `LATCH_Q`, not pin 6. Pin 6 is `CUT_READ` with the Teensy INPUT_PULLUP. HIGH means power cut and LOW means power on, matching `kCutStateHighIsCut = true` in PR #40. The only device that may pull `CUT_READ` low is Uopto_cut’s output transistor, and it conducts only while the relay is closed and its LED has `24V_MOTOR`. The pin itself never touches `24V_MOTOR`. An open sense lead, an unpowered LED, or a failed-open opto leaves the pull-up in charge, so the pin stays HIGH and firmware treats the bus as cut.
 
 ## Latch re-arm sequence
+
+DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. This draft has not been accepted.
 
 The latch powers up in the cut state (`LATCH_Q` low), because `HEALTH` is low until pin 5 has been toggling. `HEALTH` is `MONO_OK` AND the e-stop released. `MONO_OK` is high only while a heartbeat edge has arrived within about 10 ms. `LATCH_RELEASE` is an active-low pulse into 74HC74 pin 4. It is the RESET/START button (pin 4, `ARM_BTN`) after an inverter and a press-edge spike, NAND-gated by `HEALTH`. A level that is merely held does not keep the spike present, so a stuck button cannot arm the latch when the heartbeat later returns, and it cannot override a pressed e-stop.
 
