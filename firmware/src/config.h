@@ -1,6 +1,6 @@
 #pragma once
 // Pins, rates, and global limits.
-// IF-04 pinout confirmed by EE (docs/team/03_ELECTRONICS_ENGINEER.md §4).
+// IF-04 pinout confirmed by EE (D-012; docs/requirements.md).
 // IF-03 kit-ID thresholds and IF-06 numeric kit values live in kit_params.h.
 //
 // No Teensy 4.1 pin is 5 V tolerant. Do not drive any pin above 3.3 V.
@@ -18,7 +18,18 @@ constexpr uint8_t PIN_EMG_RAW = 16;      // A2, optional MyoWare RAW, debug/plot
 constexpr uint8_t PIN_ESTOP = 2;         // E-stop sense, INPUT_PULLUP. See kEstopNcSense.
 constexpr uint8_t PIN_BUZZER = 3;        // buzzer, output
 constexpr uint8_t PIN_ARM_BUTTON = 4;    // START/ARM, INPUT_PULLUP, active LOW
+constexpr uint8_t PIN_S1_HEARTBEAT = 5;  // S1 heartbeat out. Toggled from the 1 kHz loop (D-012, QA S1).
+constexpr uint8_t PIN_CUT_STATE = 6;     // Cut-state readback in. Logic-side latch (D-012).
 constexpr uint8_t PIN_LED = 13;          // onboard status LED, output
+
+// Electrical confirmed HIGH = cut (PR #41). The latch powers up off, so
+// pin 6 must read HIGH at boot. INPUT_PULLUP makes an open wire look cut.
+// LOW = the hardware RESET/START has closed the latch (power available).
+constexpr bool kCutStateHighIsCut = true;
+
+constexpr bool cut_readback_is_cut(bool pin_high) {
+  return kCutStateHighIsCut ? pin_high : !pin_high;
+}
 
 // E-stop sense polarity. One constant. Final per D-007.
 //

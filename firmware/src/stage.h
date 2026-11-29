@@ -1,6 +1,6 @@
 #pragma once
 // Provisional test-stage limits. Medical advice via PM, not frozen.
-// No D-number yet. Pending the QA Human-Test Gate (05_QUALITY_ASSURANCE.md §8).
+// No D-number yet. Pending the QA Human-Test Gate (docs/team/05_QUALITY.md).
 //
 // Effective torque = min(kit tau_max, stage cap, SET LIMIT value).
 // Effective speed  = min(kit omega_max, stage cap). SET LIMIT does not

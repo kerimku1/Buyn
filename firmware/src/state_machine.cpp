@@ -28,7 +28,10 @@ DeviceState sm_step(DeviceState current, const SmInput& in) {
   }
 
   // Only from IDLE, with a valid kit and an accepted calibration.
-  if (current == STATE_IDLE && in.arm_request && in.kit_valid && in.calibrated) {
+  // Pin 6 cut, or a missing readback, refuses ARM. Motion states are
+  // left by the latched POWER_CUT fault, not by this line.
+  if (current == STATE_IDLE && in.arm_request && in.kit_valid && in.calibrated &&
+      !in.power_cut) {
     return STATE_ARMED;
   }
 

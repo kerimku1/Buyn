@@ -2,9 +2,9 @@
 
 **Status:** W2 draft for review. Does not replace E2 (schematic) or E7 (human-test isolation plan and photos).
 
-**References:** REQ-05, REQ-08, REQ-12, REQ-13, REQ-14, REQ-16; IF-03, IF-04, IF-05; `docs/team/00_TEAM_OVERVIEW.md`; `docs/team/03_ELECTRONICS_ENGINEER.md`. PM decisions **D-003** (human tests need both the ADuM4160 USB isolator and an isolated CAN transceiver) and **D-004** (working assumption: proximal lever belongs to the kit).
+**References:** REQ-05, REQ-08, REQ-12, REQ-13, REQ-14, REQ-16; IF-03, IF-04, IF-05; `docs/requirements.md`. PM decisions **D-003** (human tests need both the ADuM4160 USB isolator and an isolated CAN transceiver) and **D-004** (working assumption: proximal lever belongs to the kit).
 
-**Safety:** Never relax the hardware e-stop (REQ-12) or the human-test isolation requirements (REQ-16 / D-003). This is good practice for a student prototype, not IEC 60601-1 / medical-grade compliance.
+**Safety:** Never relax the hardware e-stop (REQ-12) or the human-test isolation requirements (REQ-16 / D-003). This is good practice for a prototype, not IEC 60601-1 / medical-grade compliance.
 
 **E-stop sense — IF-04 pin 2 polarity / 2NC sense change, per D-007** (final; logged on PR #2, commit `5653764`, Mukhamed Kerimkul). Two independent NC contact blocks. **NC #1** is in series with the relay coil only: 1 A fuse → NC #1 → pin 86 → coil → pin 85 → low-side transistor. The relay **NO** contact (30–87) breaks 24 V motor power. NC #1 is not in the motor bus. **NC #2** is a separate block on the logic side only, so a pressed mushroom and a broken sense wire both look like a fault. Details in §3. REQ-12 is unchanged.
 
@@ -209,13 +209,13 @@ Two independent **NC** contact blocks in one 22 mm latching mushroom. There is *
 - **NC #2** (logic side only): Teensy pin 2 (`INPUT_PULLUP`) → NC #2 → **logic GND**. Released = contact closed = pin 2 **LOW**. Pressed **or** the sense wire open = pin 2 **HIGH**, and firmware latches `ESTOP`.
 - A sense wire **shorted to logic GND** while the mushroom is pressed reads **LOW** and looks released. Pin 2 cannot see that fault. The credited cover is NC #1 opening the coil so the NO contact drops the bus in hardware. The public protocol spec documents **no** driver comm-loss watchdog (QA-F-01), so a driver CAN timeout is **not** credited for this case. The §13 hardware watchdog is what covers CAN loss when the e-stop is not pressed.
 - Do not run a wire from either NC #1 terminal to NC #2, to logic GND, or to the Teensy. That would bridge the isolation barrier (REQ-16).
-- **IF-04 pin 2 polarity / 2NC sense change, per D-007.** D-007 is final on PR #2 (`5653764`). `docs/team/03_ELECTRONICS_ENGINEER.md` §4 and `docs/team/04_SOFTWARE_ENGINEER.md` §8 on `main` still say an NO contact and pin 2 LOW = pressed. Those role-guide lines are outdated and get fixed in a follow-up PR. Build and firmware follow D-007. When the bus returns, the GDS68 power-up behaviour is **TBD per the manual**. It must come up **idle** and must not execute a stale command. Firmware re-inits, then `RESET`, then START/ARM, before motion.
+- **IF-04 pin 2 polarity / 2NC sense change, per D-007.** D-007 is final on PR #2 (`5653764`). The v1 role guides (git history) said an NO contact and pin 2 LOW = pressed. IF-04 is in `docs/requirements.md`. Build and firmware follow D-007. When the bus returns, the GDS68 power-up behaviour is **TBD per the manual**. It must come up **idle** and must not execute a stale command. Firmware re-inits, then `RESET`, then START/ARM, before motion.
 - The e-stop is on the control box / table, not on the module (ME architecture). It must be within reach whenever the actuator has power. Acceptance if a mushroom were ever put in the bus itself: twist-to-release latching, and contact DC break **≥ 7.5 A at 24 V** (≥ 10 A preferred for the 22 Nm case). No 22 mm 2NC e-stop found states DC-13 ≥ 7.5 A at 24 V (IDEC HW, 5 A, was the best figure found), so the e-stop **must not** carry the bus directly.
 - **Baomain [NPBM22-R02R](https://baomain.com/products/baomain-emergency-stop-push-button-switch-2nc-npbm22-r02r) stays CANDIDATE - DO NOT ORDER.** The page states 22 mm, 2 NC, **10 A / 660 V**, UL/CSA/CE/TUV, $12.79. It does not say latching, Ith, or a 24 V DC breaking rating. That AC figure is not acceptance.
 - **Relay candidate — CANDIDATE – NOT ORDERED:** TE F4 **V23134-A0053-C643**, 20 A NO break at 28 V DC (resistive, or inductive with suppression), coil 24 V / 324 Ω / 1.8 W, 2 ms typical release **unsuppressed**, $16.76 at Newark. Coil suppression is a **diode plus a Littelfuse SMAJ33A** TVS ($0.52), not a plain diode alone. Release time **with** the diode and TVS is **TBD** and is measured in QA-T-S06. Song Chuan **303-1AH-C-R1-U04-24VDC** is **NOT ACCEPTABLE** for the e-stop or the S1 path: it has no inductive DC break rating. It is not a fallback.
 - The coil feed is on the **supply side of the Schottky**. Pressing the e-stop opens NC #1, the coil drops, and 30–87 opens. **Only 24V_MOTOR to the actuator is cut.** The D24V10F5 and ISO1042 VCC2 stay up, because that buck is upstream of the relay. The actuator itself loses 24 V, so its CAN node goes quiet. NC #2 opens at the same time, so pin 2 reads HIGH unless the sense wire is shorted to logic GND. Firmware logs `ESTOP`, zeros torque, and latches. **QA-T-H01 passes only if 24V_MOTOR is below 1 V within 50 ms of the press.**
 - Releasing / twisting the mushroom re-closes NC #1 (coil can pull in again, so the bus can return) and NC #2 (pin 2 returns LOW if the wire is intact). Firmware stays in `FAULT` until an explicit `RESET` and a START/ARM press (QA-T-S08 / QA-T-S09). Release with CAN idle must produce **no motion until RESET**.
-- QA-T-H01 cases, in addition to press during idle and during motion, 10× each: **sense wire open** (mushroom released, NC #2 conductor open, pin 2 HIGH, `ESTOP` latches; the bus is not required to fall); **sense short-to-GND** (e-stop pressed, pin 2 may read LOW, and the bus must still be < 1 V). The QA role doc does not list these cases yet.
+- QA-T-H01 cases, in addition to press during idle and during motion, 10× each: **sense wire open** (mushroom released, NC #2 conductor open, pin 2 HIGH, `ESTOP` latches; the bus is not required to fall); **sense short-to-GND** (e-stop pressed, pin 2 may read LOW, and the bus must still be < 1 V). `docs/team/05_QUALITY.md` does not list these cases yet.
 
 ```mermaid
 flowchart TB
@@ -249,7 +249,7 @@ flowchart TB
 
 - A non-isolated CAN transceiver (e.g. Adafruit CAN Pal, TJA1051T/3) is acceptable for early bring-up. In that configuration, actuator GND and logic GND meet at **one star point** only, and the transceiver GND is tied to actuator GND.
 - The isolated stack (D-003 parts, §10) may also be used on the rig; that is preferred once the parts are in hand, so bring-up matches the human-test layout.
-- Laptop on battery, or USB isolator in place, is still good practice during EMG work even on the bench (EE role doc §5).
+- Laptop on battery, or USB isolator in place, is still good practice during EMG work even on the bench (v1 EE guide §5, git history).
 
 ### Human-test configuration (required — REQ-16, D-003)
 
@@ -347,7 +347,7 @@ From the same TI ISO1042 Rev F table, VCC2 must be **4.5–5.5 V**. ICC2 is typ 
 
 ## 8. IF-04 — Teensy pinout
 
-Copied from `docs/team/03_ELECTRONICS_ENGINEER.md` §4, except the **pin 2** row, which is **per D-007**, the MyoWare series resistors, and pins **5, 6, 18, and 19**, which are approved IF-04 uses **per D-012** (not proposals). The role doc on `main` may still be catching up in PR #39. Teensy pins are **not 5 V tolerant** ([PJRC](https://www.pjrc.com/store/teensy41.html): do not drive a digital or analog pin above 3.3 V). MikroE VCC SEL must stay on **3.3 V**.
+The pin table below follows the v1 EE guide (git history), except the **pin 2** row, which is **per D-007**, the MyoWare series resistors, and pins **5, 6, 18, and 19**, which are approved IF-04 uses **per D-012** (not proposals). IF-04 is in `docs/requirements.md`. Teensy pins are **not 5 V tolerant** ([PJRC](https://www.pjrc.com/store/teensy41.html): do not drive a digital or analog pin above 3.3 V). MikroE VCC SEL must stay on **3.3 V**.
 
 | Teensy pin | Signal | Direction | Notes |
 |---|---|---|---|
@@ -392,7 +392,7 @@ Operator order: (1) release the e-stop; (2) firmware RESET clears the fault and 
 
 ## 9. IF-03 — Kit ID
 
-Copied faithfully from `docs/team/03_ELECTRONICS_ENGINEER.md` §4 and IF-03 in the team overview.
+Copied faithfully from the v1 EE guide (git history) and from IF-03 in `docs/requirements.md`.
 
 ```
 3.3 V ── 10 kΩ ──┬── A1
@@ -419,7 +419,7 @@ Human tests require **both** of the following. Neither may be omitted.
 
 | Role | Pick | Price / source | Why |
 |---|---|---|---|
-| USB isolator (laptop ↔ Teensy) | **Adafruit USB Isolator #2107**, ADuM4160 plus ADuM5000 | $34.95; [Adafruit 2107](https://www.adafruit.com/product/2107) | Data path for electrode sessions. The ADuM5000’s 100 mA rail is not the Teensy supply in that session |
+| USB isolator (laptop ↔ Teensy) | **Adafruit USB Isolator #2107**, ADuM4160 plus ADuM5000 | $34.95; [Adafruit 2107](https://www.adafruit.com/product/2107) | Data path for electrode sessions. The ADuM5000’s 100 mA rail is not the Teensy supply in that session. REQ-16 is in `docs/requirements.md` |
 | Isolated CAN (Teensy ↔ actuator) | **MikroE CAN Isolator 2 Click**, ISO1042 | $23; [mikroe.com/can-isolator-2-click](https://www.mikroe.com/can-isolator-2-click) | Isolated transceiver. Bus side is the motor-side buck, not the logic 5 V rail |
 
 Ratings below are from the datasheets loaded 2026-11-29. The 2107 schematic puts an [ADuM4160 and an ADuM5000](https://github.com/adafruit/Adafruit-USB-Isolator-PCB) on one board, so the board withstand is the ADuM5000’s **2500 V rms**, not the ADuM4160’s 5000 V rms.
@@ -533,7 +533,7 @@ The hung-firmware case is the one this hardware has to meet. Firmware that is st
 
 Driver bus-capacitor hold-up is still **UNKNOWN** and is inside the same scope measurement (heartbeat-stop or CAN unplug to zero phase current). It is not a reason to drop the relay term from the sum.
 
-**Verification.** QA-T-S06 measures heartbeat-stop to zero phase current on a scope. The QA role doc today says “unplug CAN while moving; torque 0 within 50 ms” and does not yet say “phase current on a scope”. That procedure text is QA’s to add.
+**Verification.** QA-T-S06 measures heartbeat-stop to zero phase current on a scope. The v1 QA role guide (git history) said “unplug CAN while moving; torque 0 within 50 ms” and did not say “phase current on a scope”. That procedure text is QA’s to add.
 
 ### REQ-20 / R-10 — independent torque limit (provisional, D-009)
 

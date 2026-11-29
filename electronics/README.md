@@ -2,7 +2,7 @@
 
 Power, emergency stop, wiring, EMG front end, CAN, and isolation for the Buyn v1 joint module.
 
-This folder is owned by the Electronics Engineer (EE). The v3 guides are `docs/team_v2/00_TEAM_OVERVIEW.md` and `docs/team_v2/03_ELECTRICAL.md`. **Do not relax REQ-12 (hardware latching e-stop) or REQ-16 (isolation for human tests).** Nothing in this file is an order.
+This folder is owned by the Electronics Engineer (EE). The v3 guides are `docs/team/00_TEAM_OVERVIEW.md` and `docs/team/03_ELECTRICAL.md`. Requirements and interfaces are in `docs/requirements.md`. **Do not relax REQ-12 (hardware latching e-stop) or REQ-16 (isolation for human tests).** Nothing in this file is an order.
 
 ## Phase split (v3, E-A2)
 
@@ -114,7 +114,7 @@ P1 still uses Q1 in series with NC #1. The heartbeat optocoupler is omitted in P
 | [block_diagram.md](block_diagram.md) | **E1** — system block diagram and power architecture |
 | [estop_isolation_wiring.md](estop_isolation_wiring.md) | **E2 start** — e-stop and isolation wiring (REQ-12, REQ-16). Proposal, nothing ordered |
 | [bom_electronics.md](bom_electronics.md) | **E1** — electronics BOM draft (prices 10 Nov 2026). E-stop row is a candidate; do not order |
-| [schematic/](schematic/) | **E2** in the role guide — system schematic (clean drawing). Nothing ordered |
+| [schematic/](schematic/) | **E2** in the v1 role guide (git history) — system schematic (clean drawing). Nothing ordered |
 | `harness.md` | **E5** — harness drawing and pinout table (IF-04), due W5 |
 | `bringup.md` | **E6** — bring-up report (voltages, CAN link, e-stop test), due W6 |
 | `isolation.md` | **E7** — isolation plan for human testing (REQ-16), due W7 |
@@ -135,7 +135,7 @@ Lab-only deliverables (no repo file required until results are written up): **E3
 
 ## Related interfaces and requirements
 
-- **REQ-12** — hardware latching e-stop. The motor bus is the F4 NO contact (30–87), so the bus opens when the coil loses power. NC #1 switches that coil from the PSU side of the contact, not from 24V_MOTOR. The mushroom does not carry the bus. NC #2 is the logic-side sense. **Per D-007 and D-012:** pin 2 LOW = released, HIGH = pressed or the sense wire is open. Baomain stays **CANDIDATE - DO NOT ORDER** until a 24 V DC rating is on a page. TE F4 is the P1 relay and is not ordered.
+- **REQ-12** — hardware latching e-stop. The motor bus is the F4 NO contact (30–87), so the bus opens when the coil loses power. NC #1 switches that coil from the PSU side of the contact, not from 24V_MOTOR. The mushroom does not carry the bus. NC #2 is the logic-side sense. **Per D-007 and D-012:** pin 2 LOW = released, HIGH = pressed or the sense wire is open. IF-04 is in `docs/requirements.md`. Baomain stays **CANDIDATE - DO NOT ORDER** until a 24 V DC rating is on a page. TE F4 is the P1 relay and is not ordered.
 - **REQ-13** — kit identification (IF-03; QA-T-H04 / QA-T-S05). The kit resistor is on the logic side, insulated leads, and is in the H03 check.
 - **REQ-14 / QA S1** — DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. A draft `LATCH_RELEASE` circuit is in the merged record and has not been accepted. The protocol spec documents no comm-loss watchdog (QA-F-01), so the hardware watchdog in `block_diagram.md` §13 is **required**. The relay and the optocoupler are still not ordered. The watchdog drops the relay coil through a low-side transistor in series with NC #1 (the transistor can only open). Budget: 20 ms CAN detect + 1 ms + 10 ms monostable + measured relay release ≤ 50 ms. Pin 5 is the approved heartbeat. Pin 6 is the approved cut-state readback: INPUT_PULLUP, HIGH = power cut, LOW = power on. A sense optocoupler pulls it LOW only while the relay is closed. It is never tied to `24V_MOTOR`. The latch powers up off. It does not use a TPS3823. Pololu #2815 is rig only and is not the Human-Test Gate cut.
 - **REQ-16** — no conductive path between mains and skin electrodes during human tests (QA-T-H03); PM decision **D-003** requires both the USB isolator and the isolated CAN transceiver. The pin 5 heartbeat crosses that barrier only through an optocoupler.
@@ -143,4 +143,4 @@ Lab-only deliverables (no repo file required until results are written up): **E3
 - **QA, isolated 5 V (S2).** One Phase-1 scheme. Electrode sessions: Anker A1229 into VIN, VUSB–VIN pads cut, Adafruit #2107 data only, laptop on battery with the charger unplugged. Do not plug the Teensy USB plug into the laptop. A rig-only run with no electrodes may use the 2107’s 100 mA rail instead, bank disconnected and pads not cut. Do not connect both supplies at once. Details in `block_diagram.md` §7.
 - **QA, MyoWare pins.** Power MyoWare 2.0 from the Teensy 3.3 V rail only, never from 5 V. Leads marked **MAX 3.3 V**. 1 kΩ, then a BAT54S or similar Schottky pair to 3.3 V and GND, on A0 and A2.
 - **QA-F-29 (S2, open until the scope test passes).** Primary clamp is the TL431 shunt (2s2p HSA5022RJ). A 1 kΩ 0.5 W resistor limits Zener current to about 16 mA. The coil and D24V10F5 have a separate 1 A fuse. Pass: bus ≤ 34 V on one 2 rad/s stop, on 10 back-to-back stops, and during 60 s at 1.6 rad/s. Limit switches are out of v1.
-- **IF-03** kit ID. **IF-04** pin 2 is **per D-007:** LOW = released, HIGH = pressed or sense wire open. Pins 5 (`HEARTBEAT`), 6 (`CUT_READ`), 18 (`I2C_SDA`), and 19 (`I2C_SCL`) are approved uses **per D-012**, all on logic GND. **IF-05** CAN 1 Mbps / termination
+- **IF-03** kit ID. **IF-04** pin 2 is **per D-007:** LOW = released, HIGH = pressed or sense wire open. Pins 5 (`HEARTBEAT`), 6 (`CUT_READ`), 18 (`I2C_SDA`), and 19 (`I2C_SCL`) are approved uses **per D-012**, all on logic GND. Tables: `docs/requirements.md`. **IF-05** CAN 1 Mbps / termination
