@@ -3,8 +3,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # ---- change these ----
-body_mass = 86.0   # kg
-height = 1.92      # m
+body_mass = 100.0   # kg
+height = 1.85      # m
 kit_mass = 0.3     # kg (lever + cuff)
 kit_dist = 0.20    # m
 safety = 1.5
