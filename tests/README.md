@@ -1,6 +1,6 @@
 # tests/
 
-QA-owned test folder for plan v3. See `docs/team_v2/05_QUALITY.md`.
+QA-owned test folder for plan v3. See `docs/team/05_QUALITY.md`.
 
 | Path | What | Due |
 |---|---|---|
