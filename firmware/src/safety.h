@@ -26,7 +26,8 @@ struct SafetyInput {
                           // stub driver, which reports link-lost = false.
   FaultCode other_fault;  // a non-ESTOP cause from a later check. NONE here.
   bool reset_request;     // one-shot from RESET (IF-08)
-  bool loop_overrun;      // gap > 2 periods. Not latched until safety W6.
+  bool loop_overrun;      // gap > 2 periods. Latched as LOOP_OVERRUN so
+                          // the S1 heartbeat stays frozen after one miss.
   FaultCode latched_fault;
   float tau_request_nm;    // controller request. Ignored until safety W6.
   float overspeed_rad_s;  // 1.3x effective omega (stage cap). Check 8, W6.

@@ -29,7 +29,12 @@ enum FaultCode : uint8_t {
   FAULT_MOTOR_ERR,
   FAULT_TRACKING,
   FAULT_EMG_BAD,       // REQ-08
-  FAULT_LOOP_OVERRUN
+  FAULT_LOOP_OVERRUN,
+  FAULT_POWER_CUT,     // pin 6 cut while ARMED/ASSIST/HOLD/RETURN (D-012)
+  // Pin 6 read LOW at boot. The latch must power up cut (HIGH). A LOW
+  // read means the readback is stuck. Stays active until the next
+  // power cycle, so RESET cannot clear it and ARM stays refused.
+  FAULT_POWER_CUT_BOOT
 };
 
 // IF-03 / REQ-13. Only ELBOW and KNEE may move.
@@ -48,7 +53,8 @@ enum FaultInject : uint8_t {
   INJECT_ANGLE,
   INJECT_OVERSPEED,
   INJECT_EMG_BAD,
-  INJECT_KIT
+  INJECT_KIT,
+  INJECT_HB_STOP       // hold the S1 heartbeat static (IF-08 test hook)
 };
 
 enum CmdId : uint8_t {

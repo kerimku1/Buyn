@@ -8,22 +8,41 @@
 namespace {
 bool g_led_on = false;
 int g_led_rising = 0;
+bool g_hb_level = false;
+int g_hb_toggles = 0;
+bool g_cut_pin_high = false;
 }  // namespace
 
 void hal_test_reset(void) {
   g_led_on = false;
   g_led_rising = 0;
+  g_hb_level = false;
+  g_hb_toggles = 0;
+  g_cut_pin_high = false;
 }
 
 bool hal_test_led_on(void) { return g_led_on; }
 
 int hal_test_led_rising_edges(void) { return g_led_rising; }
 
+bool hal_test_heartbeat_level(void) { return g_hb_level; }
+
+int hal_test_heartbeat_toggles(void) { return g_hb_toggles; }
+
+void hal_test_set_cut_pin_high(bool high) { g_cut_pin_high = high; }
+
 void hal_init(void) {}
 
 bool hal_estop_fault(void) { return false; }
 
 bool hal_arm_pressed(void) { return false; }
+
+void hal_heartbeat_set(bool level) {
+  if (level != g_hb_level) ++g_hb_toggles;
+  g_hb_level = level;
+}
+
+bool hal_cut_pin_high(void) { return g_cut_pin_high; }
 
 void hal_led_set(bool on) {
   if (on && !g_led_on) ++g_led_rising;

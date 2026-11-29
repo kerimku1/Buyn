@@ -21,7 +21,9 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Rcan | 120 Ω at the actuator end | Unpriced. Omit if the GDS68 terminator is built in |
 | Jgds | GDS68 power and CAN housing | TBD |
 | Ubank | Logic-side 5 V power bank | TBD |
-| Q1 drive | Optocoupler into Q1 | TBD. Proposal only. It can only open |
+| Q1 drive | Heartbeat optocoupler from `LATCH_Q` into Q1 | TBD. LED on logic GND. Output is `WATCHDOG_DRIVE` on `PSU_NV`. It can only open |
+| Usense6 | Sense optocoupler for pin 6, plus its motor-side LED resistor | TBD. LED from `24V_MOTOR` to `PSU_NV` only while the relay is closed. Output transistor pulls `CUT_READ` to `LGND`. Pin 6 is never on `24V_MOTOR` |
+| Ri2c, Usense | I2C pull-ups and the distal-hub angle sensor | TBD. Nets `I2C_SDA` and `I2C_SCL` stay on logic GND |
 
 ## Power and e-stop
 
@@ -46,7 +48,9 @@ Jgds GDS68 TBD           V+=24V_ACT  GND=GND_MOT  CANH=CAN_H  CANL=CAN_L
 
 Splices, same names as the wire list: S1 joins `24V_PSU`, `24V_PSU_SW`, and `24V_PSU_AUX`. S2 joins `24V_AUX`, `24V_BUCK`, and `COIL_FEED`.
 
-One coil path: `24V_AUX` → F2 → S2 → `COIL_FEED` → NC #1 → `COIL_86` → winding → `COIL_85` → Q1 → `COIL_LO` → `PSU_NV`. D2 and D3 are across the winding only (anodes on `CLAMP_MID`).
+The 1 A slow-blow fuse is first. `24V_PSU` → S1 → `24V_PSU_AUX` → F2 → `24V_AUX` → S2. S2 then feeds both the coil and the buck: `COIL_FEED` and `24V_BUCK` (D24V10F5).
+
+One coil path from that fused node: `COIL_FEED` → NC #1 → `COIL_86` → winding → `COIL_85` → Q1 → `COIL_LO` → `PSU_NV`. D2 and D3 are across the winding only (anodes on `CLAMP_MID`). NC #1 is not in the 24 V motor bus. The bus opens at the F4 NO contact, pin 87 to pin 30.
 
 One bus path: `24V_PSU` → S1 → `24V_PSU_SW` → D1 → `24V_SW` → F1 → `24V_FUSED` → pin 87 → pin 30 → `24V_MOTOR` → `24V_ACT` → Jgds. `BLEED_87A` reaches `24V_MOTOR` only while the coil is off. `PE` stays on the mains earth pin. It is not `LGND`.
 
@@ -81,7 +85,7 @@ Bring-up at 24 V, motor disabled: IRL540N gate **< 0.5 V**, and dump-resistor cu
 
 ## Logic, IF-04 and IF-03
 
-Frozen IF-04 pins only. Pin 5, pin 6, pin 18, and pin 19 are not connected.
+IF-04 includes pins 5, 6, 18, and 19 as approved uses (D-012). They are connected. All four are logic-side nets referenced to `LGND`.
 
 ```
 U5  Adafruit #2107   host=USB_HOST  dev=USB_DEV
@@ -92,6 +96,9 @@ U3  Teensy 4.1       USB=USB_DEV (data only, VUSB–VIN cut)
                      A0=A0_PIN  A2=A2_PIN  A1=KIT_ID
                      2=ESTOP_SENSE (INPUT_PULLUP, no pull-down)
                      4=ARM_BTN (INPUT_PULLUP)  3=BUZZER  13=TP13 scope trigger (onboard LED)
+                     5=HEARTBEAT
+                     6=CUT_READ (INPUT_PULLUP to 3V3; HIGH = power cut, LOW = power on)
+                     18=I2C_SDA  19=I2C_SCL
 Ubank TBD            +5V=VIN_5V  GND=LGND_BANK
 U4  MyoWare          V+=3V3_MYO  GND=LGND_MYO  ENV=EMG_ENV  RAW=EMG_RAW
 Renv 1 kΩ            EMG_ENV to A0_PIN
@@ -102,12 +109,78 @@ Rpu 10 kΩ 1% TBD     3V3 to KIT_ID
 Rkit IF-03 TBD       KIT_ID to LGND through Jkit (elbow 10 kΩ, knee 22 kΩ, one fitted)
 Cid 100 nF           KIT_ID to LGND
 Sbtn START/ARM       ARM_BTN to LGND
+Umono SN74HC123N          1A=LGND  1B=HEARTBEAT  1Q=MONO_RISE
+                          2B=3V3  2A=HEARTBEAT  2Q=MONO_FALL
+                          each Rx=220 kΩ  Cx=100 nF  (about 10 ms)
+                          both /CLR: 4.7 kΩ to 3V3, 100 nF to LGND, so Q=0 at power-up
+Uor  74HC00 gate          MONO_OK = MONO_RISE OR MONO_FALL
+                          (two inverters and one NAND)
+Unest 74HC00 gate         nESTOP = NOT ESTOP_SENSE
+                          high only while the e-stop is released
+Uhealth 74HC00 gates      HEALTH = MONO_OK AND nESTOP
+                          this net is 74HC74 pin 1 (1/CLR)
+                          low forces LATCH_Q to 0 (cut)
+Ubtn 74HC00 gate          nBTN = NOT ARM_BTN
+                          rises when the RESET/START button is pressed
+Cedge Redge               1 nF from nBTN to BTN_PULSE, 100 kΩ to LGND
+                          BTN_PULSE is a spike on the press, not a level
+Urel 74HC00 gate          LATCH_RELEASE = NOT (BTN_PULSE AND HEALTH)
+                          wired to 74HC74 pin 4 (1/PRE), active low
+Ulatch SN74HC74N          1D=LGND  1CLK=LGND  (unused)
+                          1Q=LATCH_Q
+                          powers up cut because HEALTH is low until the monostable runs
+Uopto_hb Everlight 4N35   LED anode from LATCH_Q through 560 Ω to the LED
+                          LED cathode=LGND
+                          LED lit only while LATCH_Q is high (cut released)
+                          phototransistor drives WATCHDOG_DRIVE on PSU_NV
+                          Q1 conducts only while that LED is on
+                          Q1 still cannot bypass NC #1
+                          Viso 5000 Vrms, UL file E214129
+Uopto_cut Everlight 4N35  LED anode from 24V_MOTOR through two 4.7 kΩ in series
+                          LED cathode=PSU_NV
+                          the LED is not a Teensy pin
+                          output transistor C=CUT_READ  E=LGND
+                          it is the only pull-down on pin 6
+                          Viso 5000 Vrms, UL file E214129
+Ri2c TBD                  3V3 to I2C_SDA and 3V3 to I2C_SCL
+Usense TBD                SDA=I2C_SDA  SCL=I2C_SCL  GND=LGND  V+=3V3
 U6  ISO1042 Click    VCC1=VCC1  GND1=LGND_CAN  TXD=CAN_TX  RXD=CAN_RX
                      VCC2=VCC2  GND2=GND2  CANH=CAN_H  CANL=CAN_L
                      on-Click split 60.4 Ω + 60.4 Ω and 4.7 nF (about 121 Ω)
 Rcan 120 Ω TBD       CAN_H to CAN_L at Jgds, only if the GDS68 has no terminator
 ```
 
-`3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042.
+`3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042. `HEARTBEAT` reaches Q1 only inside Uopto_hb. That LED is on logic GND and follows `LATCH_Q`, not pin 6. Pin 6 is `CUT_READ` with the Teensy INPUT_PULLUP. HIGH means power cut and LOW means power on, matching `kCutStateHighIsCut = true` in PR #40. The only device that may pull `CUT_READ` low is Uopto_cut’s output transistor, and it conducts only while the relay is closed and its LED has `24V_MOTOR`. The pin itself never touches `24V_MOTOR`. An open sense lead, an unpowered LED, or a failed-open opto leaves the pull-up in charge, so the pin stays HIGH and firmware treats the bus as cut.
+
+## Latch re-arm sequence
+
+The latch powers up in the cut state (`LATCH_Q` low), because `HEALTH` is low until pin 5 has been toggling. `HEALTH` is `MONO_OK` AND the e-stop released. `MONO_OK` is high only while a heartbeat edge has arrived within about 10 ms. `LATCH_RELEASE` is an active-low pulse into 74HC74 pin 4. It is the RESET/START button (pin 4, `ARM_BTN`) after an inverter and a press-edge spike, NAND-gated by `HEALTH`. A level that is merely held does not keep the spike present, so a stuck button cannot arm the latch when the heartbeat later returns, and it cannot override a pressed e-stop.
+
+A cut from a lost heartbeat or from the e-stop drives `HEALTH` low, which holds pin 1 (/CLR) low. That forces `LATCH_Q` low and keeps it there. The latch does not set itself again.
+
+Operator order:
+
+1. Release the e-stop. NC #1 can conduct again, and pin 2 is LOW. The latch is still cut, so the relay stays open.
+2. Firmware RESET clears the fault and pin 5 `HEARTBEAT` toggles again. `MONO_OK` goes high. The latch is still cut.
+3. Press RESET/START once. `LATCH_RELEASE` pulses only because the heartbeat is healthy and the e-stop is released. `LATCH_Q` goes high, Q1 can conduct, and the relay closes.
+4. Pin 6 reads LOW.
+5. Then ARM.
+
+Bring-up:
+
+- Press RESET/START with the heartbeat stopped. The relay stays open and pin 6 stays HIGH.
+- Press RESET/START with the e-stop pressed. The relay stays open and pin 6 stays HIGH.
+- Hold the button, then stop the heartbeat. The bus cuts within about 10 ms and pin 6 goes HIGH. It stays cut when the heartbeat resumes, until RESET/START is pressed again.
+- With the e-stop released and the heartbeat running, press RESET/START. The relay closes and pin 6 goes LOW.
+- Stop the heartbeat. Within about 10 ms the relay opens and pin 6 goes HIGH. Resume the heartbeat without RESET/START: it stays cut.
 
 `USB_HOST` is the laptop side of #2107 (VBUS, D+, D−, GND, and the shield). It does not power the Teensy.
+
+Bring-up for the new pins, all measured against `LGND`:
+
+- Pin 5 running: `HEARTBEAT` toggles between about 0 V and 3.3 V. Stop the toggle and Q1 opens through the opto. `24V_MOTOR` falls below 1 V within 50 ms. NC #1 open still kills the coil even if Q1 is on.
+- Pin 6, relay open: `CUT_READ` is HIGH, about 3.3 V.
+- Pin 6, relay closed: `CUT_READ` is LOW, about 0 V.
+- Pin 6, sense lead unplugged: `CUT_READ` is HIGH.
+- A pin 6 reading near 24 V means it was tied to the motor bus. That is a wrong build.
+- Pins 18 and 19 idle at about 3.3 V. Neither is continuous to `PSU_NV` or `24V_MOTOR`.
