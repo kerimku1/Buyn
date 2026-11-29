@@ -4,7 +4,7 @@
 
 **PROPOSAL, pending the owner’s decision (no D-number yet):** the F4 relay and the S1 watchdog transistor. Until that decision, do not build the coil circuit as if it were accepted, and do not put the mushroom in the motor bus.
 
-**Follows PR #3** (`electronics/block_diagram.md`), including D-007. The role guide on `main` still shows an NO sense contact and the mushroom in series with 24 V. This drawing does not. It does not relax REQ-12 or REQ-16.
+**Follows PR #3** (`electronics/block_diagram.md`), including D-007. The v1 role guide showed an NO sense contact and the mushroom in series with 24 V. Current EE role: `docs/team/03_ELECTRICAL.md`. This drawing does not. It does not relax REQ-12 or REQ-16.
 
 The laptop isolator is the **Adafruit #2107 (ADuM4160)** already in PR #3, data only. An Olimex USB-ISO is not in that design, so it is not used here.
 

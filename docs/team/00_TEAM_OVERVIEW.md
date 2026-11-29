@@ -1,154 +1,120 @@
-# Buyn Robotics — Team Overview (read this first)
+# Buyn Robotics — Team Overview v3 (supersedes v1 and v2)
 
 > **One sentence:** Buyn is one motorized joint module with swappable kits (elbow, knee) that moves the joint **only when skin EMG sensors detect the patient trying to move**, adding only the missing force. No current is ever sent into the body.
 
-This file is shared by everyone. Each role has its own file:
+**Owner:** Mukhamed. Buyn is an **independent startup project**. Goal: build a working prototype, then expand toward a product for Kazakhstan and Central Asia with a medical partner (neurosurgeon).
 
-| File | Role | Owns |
-|---|---|---|
-| `01_PRODUCT_MANAGER.md` | Product Manager (PM) | Scope, schedule, budget, decisions, stakeholders |
-| `02_MECHANICAL_ENGINEER.md` | Mechanical Engineer (ME) | Module housing, kits, hard stops, test rig |
-| `03_ELECTRONICS_ENGINEER.md` | Electronics Engineer (EE) | Power, e-stop, wiring, EMG front end, CAN, isolation |
-| `04_SOFTWARE_ENGINEER.md` | Computer Scientist (CS) | Firmware, control, safety supervisor, tools |
-| `05_QUALITY_ASSURANCE.md` | Quality Assurance (QA) | Requirements traceability, tests, risk, gates |
+Every bot reads this file first, then its own role file. Decisions D-001…D-012 in `docs/decision_log.md` stay valid unless this file says otherwise.
 
 ---
 
-## 1. Scope of version 1 (class prototype)
+## 0. What changed in v3
 
-**In scope**
-- One core module + **elbow kit** + **knee kit**
-- Seated exercises only: elbow flexion/extension, seated knee extension/flexion
-- EMG-triggered, assist-as-needed motion
-- Tested on a **dummy-limb test rig**; human testing only after the QA human-test gate and instructor approval
-
-**Out of scope (version 2+)**
-- Standing / sit-to-stand, walking
-- Ankle, wrist, pediatric kits
-- Battery operation, wireless app, remote monitoring
-- Control Barrier Function safety filter (separate Motion Planning project; integrate later)
-- Medical certification
+1. **Shenzhen trip in January (1–2 weeks).** The owner buys most parts there, meets suppliers and factories, and studies Chinese competitors. Before the trip the team prepares a **China Trip Package (CTP)**.
+2. **Build in Boston** (Feb–Mar 2027) after the trip.
+3. **Rig first** (unchanged from v2): human-test hardware is designed but bought only after Gate G6.
+4. **Expansion track added:** after the rig works, design version 2 for manufacturing with Chinese suppliers, and prepare a Kazakhstan pilot.
+5. **Credit rules** (v2 §8) still apply: one PR per role per week, one review round, no version bumps, idle when your package is done.
 
 ---
 
-## 2. System requirements (the single source of truth)
+## 1. Team (bots)
 
-Every requirement has an ID. Design docs, code comments, tests and the report reference these IDs. **Only the PM changes this table** (after a team decision, logged in the decision log).
-
-| ID | Requirement | Value | Owner | Verified by |
-|---|---|---|---|---|
-| REQ-01 | Elbow range of motion | 0°–120° flexion (provisional v1, pending medical-partner confirmation) | ME | QA-T-M02 |
-| REQ-02 | Knee range of motion (seated) | 0°–90° flexion (provisional v1, pending medical-partner confirmation) | ME | QA-T-M02 |
-| REQ-03 | Elbow torque limit | ≤ 8 Nm (software), need ≈ 7 Nm worst case | CS | QA-T-S03 |
-| REQ-04 | Knee torque limit (motor share) | ≤ 16 Nm (software); motor gives ≤ 60% of required torque | CS | QA-T-S03 |
-| REQ-05 | Actuator peak torque | 22 Nm (hardware absolute limit) | EE/ME | datasheet |
-| REQ-06 | Speed | 90° in ≥ 1.5 s; peak ≤ 2.0 rad/s (≈115°/s) | CS | QA-T-S04 |
-| REQ-07 | Position accuracy | ±2° at steady state | CS | QA-T-C01 |
-| REQ-08 | EMG detection | 20/20 deliberate attempts detected; 0 false triggers in 60 s rest | CS/EE | QA-T-E01 |
-| REQ-09 | EMG-to-motion latency | ≤ 200 ms from EMG crossing threshold to motion start | CS | QA-T-E02 |
-| REQ-10 | Software angle limit | Stop ≥ 5° before each hard stop; knee extension stop 0° (provisional, D-008) | CS | QA-T-S01 |
-| REQ-11 | Hard stops | Mechanical stops at each kit's range ends, survive 25 Nm; knee extension stop 0° (provisional, D-008) | ME | QA-T-M03 |
-| REQ-12 | Emergency stop | Cuts actuator power directly in hardware, latching | EE | QA-T-H01 |
-| REQ-13 | Kit identification | Module reads kit ID; mismatch or unknown = no motion | EE/CS | QA-T-S05 |
-| REQ-14 | Sensor/comm loss | Motor torque → 0 within 50 ms of CAN timeout or invalid sensor | CS | QA-T-S06 |
-| REQ-15 | Backdrivable | Joint can be moved by hand when unpowered | ME | QA-T-M04 |
-| REQ-16 | Electrical isolation | No conductive path between mains and skin electrodes during human tests | EE | QA-T-H03 |
-| REQ-17 | Total mass on limb | Elbow kit + module ≤ 1.2 kg; knee kit + module ≤ 1.6 kg (targets) | ME | QA-T-M05 |
-| REQ-18 | Budget | ≤ $700 parts total (D-010) | PM | BOM |
-| REQ-19 | Data logging | Angle, torque, EMG, state logged at ≥ 100 Hz | CS | QA-T-C03 |
-| REQ-20 | Hardware torque limit | For any human test, an output-torque limit independent of firmware, so a firmware fault cannot deliver the 22 Nm peak (provisional, D-009) | EE/ME | bench, before Human-Test Gate |
-
-Torque basis: Winter anthropometrics, ×1.5 safety factor. Elbow ≈ 5–7 Nm. Seated knee full load 22–26 Nm → exceeds actuator peak → motor share capped at 60% (≈ 15–16 Nm).
-
-REQ-01 and REQ-02 numeric values are unchanged from the v1 table; they are marked provisional until the medical partner confirms them (D-006). Human-test isolation for REQ-16 is implemented per D-003: a USB isolator (ADuM4160) **and** an isolated CAN transceiver (ISO1042 or ADM3053).
-
----
-
-## 3. Architecture at a glance
-
-```
- PERSON SIDE (isolated)                 DEVICE SIDE
- ┌──────────────────┐   ENV (0-3.3V)   ┌─────────────────────────────┐
- │ Skin electrodes  │──► MyoWare 2.0 ──►│ Teensy 4.1                  │
- └──────────────────┘                  │  - EMG processing           │
-                                       │  - State machine            │
- Laptop ── ADuM4160, data only ──────►│  - Controller + safety      │
- Power bank ── VIN (VUSB–VIN cut)     │  - Logger                   │
-                                       └──────┬───────────┬──────────┘
-                         Isolated CAN (ISO1042/ADM3053, 1 Mbps; D-003)
-                                              │           │
- 24 V PSU ─► Fuse ─► F4 NO (87–30) ──► Actuator     Kit ID (ADC)
-             NC #1 breaks the F4 coil, not this 24 V line (D-012)
-                                    GIM8108-8 (driver+encoder)
-                                              │
-                                    Module housing ─► Kit (levers, cuffs, hard stops)
-```
-
----
-
-## 4. Interfaces between roles (contracts)
-
-These are the places where one person's work plugs into another's. **Changing a contract requires agreement from both sides + a PM decision-log entry.**
-
-| ID | Interface | Between | Contract (v1) |
+| Bot | Role file | Works | Owns |
 |---|---|---|---|
-| IF-01 | Actuator mount | ME ↔ EE | Use seller STEP model; module plate holds actuator by its stator bolt pattern; cable exit clearance ≥ 15 mm |
-| IF-02 | Kit mechanical interface | ME (internal) | Each kit has two IF-02 plates (stator side + output side); the proximal lever belongs to the kit (D-004; see also https://github.com/kerimku1/Buyn/pull/1). Output flange adapter → kit lever: **4× M4 bolts on 40 mm square + 2× Ø4 mm dowel pins**; same pattern on every kit |
-| IF-03 | Kit ID electrical | ME ↔ EE ↔ CS | 2-pin JST-XH on the kit carrying one resistor to GND; module side: 10 kΩ pull-up to 3.3 V → Teensy A1. **Elbow = 10 kΩ (≈1.65 V), Knee = 22 kΩ (≈2.27 V), open (≈3.3 V) = no kit, short (≈0 V) = fault** |
-| IF-04 | Teensy pinout | EE ↔ CS | See table in `03_ELECTRONICS_ENGINEER.md` §4 (D-012). CAN1 pins 22/23; EMG A0 (`A0_PIN`) and A2 (`A2_PIN`) each through 1 kΩ then a BAT54S clamp to 3.3 V and logic GND; Kit ID A1; e-stop sense pin 2 (`ESTOP_SENSE`) per D-007: NC #2 to `ESTOP_LGND`, INPUT_PULLUP, LOW = released, HIGH = pressed or open wire; LED pin 13; buzzer pin 3. Pins 5 (S1 heartbeat, out, 1 kHz), 6 (cut-state readback of the logic-side latch), 18 (I2C SDA) and 19 (I2C SCL, distal-hub angle sensor, part TBD) are approved IF-04 uses (D-012). Net names are assigned by Electrical in `electronics/`. |
-| IF-05 | Actuator protocol | EE ↔ CS | CAN 1 Mbps, IDs and frame format per seller manual; EE confirms bit rate + termination, CS writes driver |
-| IF-06 | Kit parameter set | ME ↔ CS | ME provides per kit: range (min/max °), hard-stop angles, lever length, kit mass + COM; CS stores them in `kit_params` |
-| IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz (D-005): `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault` |
-| IF-08 | Test hooks | CS ↔ QA | Serial commands: `FAULT_INJECT <name>`, `SET_LIMIT`, `LOG ON/OFF`, `CAL START` (see CS file §9) |
+| **Boss** | — | Owner's channel | Priorities, money, decisions |
+| **Buyn PM** | `01_PM.md` | Weekly | Schedule, decisions, budget, carts, trip plan, supplier & competitor research, weekly status |
+| **Buyn Mechanical** | `02_MECHANICAL.md` | Weekly until CTP done | Module, kits, rig, fabrication + RFQ package |
+| **Buyn Electrical** | `03_ELECTRICAL.md` | Weekly until CTP done | Power, e-stop, EMG, CAN, isolation, build guide, Shenzhen parts list |
+| **Buyn Software** | `04_SOFTWARE.md` | Weekly until CTP done | Firmware, simulator, tools |
+| **Buyn Quality Check** | `05_QUALITY.md` | Weekly until CTP done | RTM, test procedures, incoming inspection, supplier checklist |
+| **Buyn Medical** | `06_MEDICAL.md` | Only when asked | Clinical ranges, human-test review |
+| **Buyn team** (group) | — | Announcements only | Boss + PM weekly status |
+
+Retired: Buyn Strategy, Buyn Budget, Buyn Summarizer (merged into PM).
 
 ---
 
-## 5. Timeline (10 weeks)
+## 2. Calendar
 
-| Week | Milestone (gate) | Main owners |
-|---|---|---|
-| 1 | Scope approved, requirements frozen v1 | PM, QA |
-| 2 | All parts ordered; CAD concept review | PM, ME, EE |
-| 3–4 | EMG detection works on bench (REQ-08) | EE, CS |
-| 3–5 | CAD done, parts printed/cut, kits assemble | ME |
-| 5–6 | Motor moves under control (REQ-07) | EE, CS |
-| 6 | Safety layer passes all fault tests | CS, QA |
-| 7–8 | Integration: EMG moves joint on rig, both kits | All |
-| 9 | Verification testing complete | QA |
-| 10 | Report + demo | PM, all |
+| Phase | Dates | Goal | Exit criteria |
+|---|---|---|---|
+| **A. Close & freeze** | Nov 23 – Dec 6 | Close open questions, freeze designs, set trip dates | Seller manual/STEP requested, partner questions sent, `freeze-v1.0` tag |
+| **B. Packages** | Dec 7 – Dec 20 | Ready-to-Build Package (RBP) + China Trip Package (CTP) | All RBP and CTP items merged (§5) |
+| **Pause** | Dec 21 – trip | No bot work | — |
+| **C. Shenzhen trip** | January, 1–2 weeks | Buy Phase-1 parts, get machined parts quoted/made, meet suppliers, see competitors | Trip report (§6) |
+| **D. Boston build (rig)** | Feb – Mar 2027 | Assemble, pass G3–G7 on the rig | G7 |
+| **E. Human-test hardware** | After G6 | Phase-2 parts, Human-Test Gate | Gate signed |
+| **F. Expansion (v2)** | Spring–summer 2027 | Design for manufacture, custom PCB, supplier selection, Kazakhstan pilot plan, funding | v2 plan approved by Boss |
 
-**Critical path:** actuator shipping (1–3 weeks) → motor bring-up → safety → integration. Anything that does not need the actuator (EMG, CAD, rig, software architecture, test plan) must be done **before** it arrives.
+**US-only items** (MyoWare, electrodes, Teensy 4.1, USB isolator) are ordered online to Boston **before or during the trip** so they are waiting when the owner returns. Everything else is bought in Shenzhen.
 
 ---
 
-## 6. How we work
+## 3. Scope
 
-- **Repo:** GitHub `Buyn` (private). Folders:
-  ```
-  cad/        ME: native CAD, STEP exports, drawings (PDF)
-  electronics/ EE: schematics, wiring diagrams, harness, photos
-  firmware/   CS: Teensy code (PlatformIO)
-  tools/      CS: Python calibration, plotting, log analysis
-  tests/      QA: test plan, procedures, results, raw logs
-  docs/       PM: requirements, decision log, risk register, report
-  data/       raw data and plots (named YYYYMMDD_test-id_run.csv)
-  ```
-- **Branches:** `main` = always working; feature branches `me/…`, `ee/…`, `cs/…`; merge by pull request reviewed by one other person.
-- **Issues:** every bug or task is a GitHub Issue with labels `mech`, `elec`, `sw`, `qa`, `safety`, `blocker`.
-- **Weekly:** 30-min stand-up (Mon), 1-hour integration session (Wed or Fri), PM sends a 5-line status on Sunday.
-- **Engineering notebook:** each person logs date, what was done, results, next step in `docs/notebook/<name>.md`.
+**Phase 1 — rig (buy in Shenzhen / US):** core module, elbow kit, knee kit, test rig with adjustable dummy masses, 24 V supply, fuses, relay e-stop path (D-012), Teensy 4.1, isolated CAN (D-003), MyoWare + electrodes, USB isolator (D-003). Electrodes on a person only while the actuator drives the rig, never the person, and only with both isolation barriers.
 
-## 7. Safety rules (everyone, always)
+**Phase 2 — human test (after G6):** independent hardware torque limit (REQ-20, D-009), distal angle sensor (pins 18/19), heartbeat + latch (pins 5/6), logic power bank (D-012), human-test fixtures.
 
-1. Nobody wears the device with the motor powered until QA signs the **Human-Test Gate** (`05_QUALITY_ASSURANCE.md` §8) and the instructor approves.
-2. Emergency stop must be within reach whenever the actuator has power.
-3. Never connect skin electrodes while any mains-powered equipment is connected unless both the USB isolator (ADuM4160) and the isolated CAN transceiver (ISO1042/ADM3053) are in place. (D-003)
-4. First power-on of any new code: low torque limit (≤ 2 Nm), rig only, hand on the e-stop.
-5. Any unexpected motion = stop, open a `safety` issue, and do not resume until it is understood.
+**Phase 3 — expansion (v2 product):** custom PCB (Teensy-class MCU + isolation + CAN + EMG front end on one board), molded or CNC housing, supplier-made cuffs, pediatric/ankle kits, therapist app, cost target for Kazakhstan clinics.
 
-## 8. Definition of done (project)
+**Not now:** walking/standing, wireless app, CBF integration, certification work.
 
-- Both kits mount on one module; kit is auto-detected.
-- On the rig: EMG from a person's arm triggers assisted motion with both kits; no motion at rest.
-- All safety tests pass (zero limit violations in 20 trials per kit).
-- Report, demo video and final presentation delivered.
+---
+
+## 4. Requirements
+
+REQ-01…REQ-20 as in v2 (PM owns the table in `docs/requirements.md`). Budget REQ-18: **Phase 1 ≤ $550 total** (Shenzhen + US), **Phase 1+2 ≤ $700** (D-010). Add for the expansion track (not verified yet):
+
+| ID | Requirement (v2 product, draft) | Value | Owner |
+|---|---|---|---|
+| REQ-21 | Target bill of materials at 100 units | to be set by PM after the trip | PM |
+| REQ-22 | Kit swap without tools | ≤ 30 s | ME |
+| REQ-23 | Single custom electronics board | replaces Teensy + modules | EE |
+
+---
+
+## 5. Packages due Dec 20
+
+### Ready-to-Build Package (RBP) — for the Boston build
+| # | Item | Owner | File |
+|---|---|---|---|
+| RBP-3 | Fabrication package (cut list, templates, print settings) | ME | `cad/FAB_PACKAGE.md` |
+| RBP-4 | Assembly guide with hand checks | ME | `cad/ASSEMBLY.md` |
+| RBP-5 | Wiring build guide with checks | EE | `electronics/BUILD_GUIDE.md` |
+| RBP-6 | Bring-up checklist | EE | `electronics/bringup.md` |
+| RBP-7 | Firmware + simulator, CI green | SW | `firmware/`, `firmware/SIM.md` |
+| RBP-8 | Flash-and-run guide | SW | `firmware/QUICKSTART.md` |
+| RBP-9 | RTM + Phase-1 procedures | QA | `tests/` |
+| RBP-10 | Feb–Mar build plan | PM | `docs/build_plan_feb_mar.md` |
+
+### China Trip Package (CTP) — for Shenzhen
+| # | Item | Owner | File |
+|---|---|---|---|
+| CTP-1 | **Shenzhen shopping list**: what to buy, specs, Chinese search terms, target price (CNY), US fallback | PM + EE + ME | `docs/china/shopping_list.md` |
+| CTP-2 | **US order list** (MyoWare, electrodes, Teensy, USB isolator) | PM + EE | `docs/china/us_order.md` |
+| CTP-3 | **RFQ package**: STEP + 2D drawings + quantities for machined plates/levers/stop blocks, for quotes from Shenzhen CNC shops | ME | `cad/RFQ/` |
+| CTP-4 | **Supplier visit list**: actuator makers, CNC/PCB, exoskeleton/rehab companies — name, city, what to ask, verified contact | PM | `docs/china/suppliers.md` |
+| CTP-5 | **Competitor visit/research list**: Chinese rehab robots, prices, what to observe | PM + Medical | `docs/china/competitors.md` |
+| CTP-6 | **Questions to ask suppliers** (actuator, CNC, PCB, EMG) in English + Chinese | EE + ME + PM | `docs/china/questions.md` |
+| CTP-7 | **Incoming inspection checklist** for parts bought in China (counterfeits, ratings, damage) | QA | `tests/incoming_inspection.md` |
+| CTP-8 | **Travel logistics**: payments (Alipay/WeChat Pay with a foreign card), translation, carrying parts back (batteries carry-on only, declare at customs, keep receipts), US import duties | PM | `docs/china/logistics.md` |
+
+---
+
+## 6. Trip report (owner + PM, within 1 week after return)
+
+`docs/china/trip_report.md`: what was bought (price, receipt photo), quotes received, supplier contacts and impressions, competitor observations, decisions needed. PM turns it into decision-log entries and updates the Feb–Mar plan.
+
+---
+
+## 7. Build gates in Boston (dates set by PM after the trip)
+
+G3 EMG bench → G4 mechanics → G5 motion → G6 safety (unlocks Phase 2) → G7 integration. Definitions unchanged from v1/v2.
+
+## 8. Bot operating rules
+Same as v2 §8: role tasks only; one PR per role per week; one review round; no changelogs/version bumps; Boss gets only yes/no or A/B questions with a recommendation; **stop when your packages are merged**; never spend money or contact outside parties without Boss approval (approved exception: EE emails the actuator seller; PM may email suppliers on the CTP-4 list to request quotes/visits **after** Boss approves the list).
+
+## 9. Safety rules
+Unchanged: nobody wears the powered device before the Human-Test Gate; e-stop within reach; electrodes only with both isolation barriers; new code ≤ 2 Nm on the rig first; unexpected motion → stop and open a `safety` issue.
