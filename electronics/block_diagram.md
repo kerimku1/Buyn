@@ -29,7 +29,7 @@ flowchart TB
   end
 
   subgraph barrier["Isolation barrier — REQ-16 / D-003"]
-    ISOUSB["Adafruit USB Isolator #2107<br/>ADuM4160 signal + isolated 5 V"]
+    ISOUSB["Adafruit USB Isolator #2107<br/>data only on electrode runs"]
     ISOCAN["MikroE CAN Isolator 2 Click<br/>ISO1042"]
   end
 
@@ -64,13 +64,15 @@ The kit resistor is on the **logic** side. Its return is logic GND. The leads ar
 
 **E6 bring-up step:** configure the GDS68 from its default **500 kbps** to **1 Mbps** before bring-up.
 
-Rig-only tests (no electrodes on a person while the motor is powered) may temporarily omit the USB isolator if the laptop is on battery, and may use a non-isolated CAN transceiver with a star ground (see §4). **Any human test** uses the configuration above: both isolators, barrier intact, QA-T-H03 passed in the exact setup.
+Do not plug the Teensy USB plug into the laptop. The laptop cable stops at the 2107.
+
+A rig-only run with no electrodes may power the Teensy from the 2107’s isolated 5 V, with the bank disconnected and the VUSB–VIN pads left uncut. That is not the scheme drawn above, and it is not used with electrodes on a person. Early CAN bring-up may still use a non-isolated transceiver with a star ground (see §4). **Any electrode session** uses both isolators, the bank into VIN, the pads cut, the laptop on battery with the charger unplugged, and QA-T-H03 passed in that exact setup.
 
 ---
 
 ## 2. Power architecture
 
-Logic is **not** powered from 24 V in v1. The Teensy runs from USB 5 V (onboard regulator to 3.3 V). For human tests the USB path goes through the ADuM4160 isolator (D-003). The ISO1042 bus side (VCC2) is powered by the D24V10F5 from the **PSU side of the series Schottky**, referenced to motor/PSU GND, so the isolation barrier stays intact. That buck is **not** on 24V_MOTOR. Pressing the e-stop cuts only the actuator rail. It does **not** remove VCC2.
+Logic is **not** powered from 24 V in v1. One Phase-1 scheme: the Teensy runs from the logic-side power bank into VIN, and the VUSB–VIN pads are cut. The 2107 carries data only. The ISO1042 bus side (VCC2) is powered by the D24V10F5 from the **PSU side of the series Schottky**, referenced to motor/PSU GND, so the isolation barrier stays intact. That buck is **not** on 24V_MOTOR. Pressing the e-stop cuts only the actuator rail. It does **not** remove VCC2. Q1’s base is biased from pin 86, downstream of NC #1. The heartbeat optocoupler is not in this build.
 
 ```mermaid
 flowchart LR
@@ -93,11 +95,10 @@ flowchart LR
   BUCK -->|"5 V"| VCC2["ISO1042 VCC2 / VEXT"]
   MGND --> GND2["ISO1042 GND2"]
 
-  LAP["Laptop USB"] --> ADUM["ADuM4160 isolator<br/>human tests, data only"]
-  ADUM -->|"USB data"| VUSB["Teensy USB"]
-  BANK["Logic-side USB power bank<br/>part TBD, §7"] -->|"5 V to VIN<br/>VUSB-VIN pads cut"| VIN["Teensy VIN"]
+  LAP["Laptop on battery<br/>charger unplugged"] --> ADUM["#2107<br/>data only"]
+  ADUM -->|"D+ D− GND<br/>not the 5 V source"| USB["Teensy USB"]
+  BANK["Anker A1229<br/>not on a charger"] -->|"5 V to VIN<br/>VUSB-VIN pads cut"| VIN["Teensy VIN"]
   VIN --> REG["Teensy 3.3 V regulator"]
-  VUSB -.->|"rig only, pads not cut"| REG
   REG --> V33["3.3 V logic"]
   V33 --> MYO["MyoWare V+"]
   V33 --> PU["Kit-ID 10 kΩ pull-up"]
@@ -259,7 +260,7 @@ flowchart TB
   - Kit-ID pins are on the logic side: Teensy **A1 (15)** and the kit **JST-XH** connector, including the insulated kit resistor, must also be **> 10 MΩ** to 24 V-side GND and PSU earth.
   - **NC #1 terminals ↔ NC #2 terminals ↔ mushroom body > 10 MΩ at 500 V DC.** The contact blocks must have a **stated isolation rating between poles**. One housing is not that rating.
   - Both D-003 barriers (USB isolator and isolated CAN) are fitted. QA will also measure **powered leakage**, not only unpowered continuity (QA-F-09).
-- Logic side for human tests: the ADuM4160 carries USB **data only**. Teensy 5 V comes from a separate power bank on the logic side into VIN (§7). Not from 24 V, and not from the isolator’s 100 mA rail. The bank is **never on a charger or on mains while the device is worn**.
+- Logic side for electrode sessions: the 2107 carries USB **data only**. Teensy 5 V comes from the Anker A1229 into VIN, with the VUSB–VIN pads cut (§7). Not from 24 V, and not from the isolator’s 100 mA rail. The bank is **not on a charger**. The laptop is on battery and its charger is unplugged. Do not plug the Teensy USB plug into the laptop.
 - ISO1042 VCC2 comes only from the motor-side 24→5 V buck, referenced to motor GND.
 
 ---
@@ -328,11 +329,13 @@ This is a separate budget from the 3.3 V pin. For human tests the Adafruit isola
 | ISO1042 VCC1 | ≤ 3.5 mA | TI ISO1042 Rev F, drawn from Teensy 3.3 V, therefore also from the 5 V regulator input |
 | MyoWare + other 3.3 V loads | TBD | See above |
 
-**QA S2, isolated 5 V budget (answered here; still measure before E7).** The [Adafruit #2107](https://www.adafruit.com/product/2107) isolated output is **100 mA**. [PJRC](https://www.pjrc.com/store/teensy41.html) says a Teensy 4.0 at 600 MHz draws about **100 mA**, and tells us to use that figure for the 4.1 until we measure one. Peripherals sit on top of that, so the isolator cannot power the board.
+**QA S2, isolated 5 V budget.** The [Adafruit #2107](https://www.adafruit.com/product/2107) isolated output is **100 mA**. [PJRC](https://www.pjrc.com/store/teensy41.html) says a Teensy 4.0 at 600 MHz draws about **100 mA**, and tells us to use that figure for the 4.1 until we measure one. Peripherals sit on top of that, so the isolator cannot power an electrode session.
 
-Human-test fix: power the Teensy from a **separate USB power bank on the logic side, into VIN**. The bank is **never on a charger or on mains while the device is worn**. Run **QA-T-H03 with the bank installed**.
+The Phase-1 electrode scheme is one path. The [Anker 313 Power Bank, model A1229](https://www.anker.com/products/a1229), feeds **VIN**. The VUSB–VIN pads are **cut**. The 2107 is data only. The page loaded 2026-11-29 lists **$25.99**, a USB-A port, PowerIQ up to 2.4 A, and USB-C at 15 W max. It also shows “$6 OFF” and “Save $6.15”; checkout was not completed. The bank is not on a charger during a session. The laptop is on battery with the charger unplugged. Do not plug the Teensy USB plug into the laptop.
 
-Back-feed: [PJRC](https://www.pjrc.com/store/teensy41.html) says not to apply VIN while USB power is connected unless the **VUSB–VIN pads are cut**. QA (QA-F-25) also notes PJRC’s **diode-OR** of VIN and VUSB as the alternative that avoids cutting the pads. Either method is acceptable. Both must keep the isolator from being back-fed. The drawing uses the cut pads. The bank stays on the logic side of the barrier. The bank’s part number and price are **TBD** (no product page loaded). Alternative, also **TBD**: a higher-current isolated USB part, cited only after a datasheet is in hand.
+[PJRC](https://www.pjrc.com/store/teensy41.html) says not to apply VIN while USB power is connected unless the **VUSB–VIN pads are cut**. The cut is the method used here. Do not also tie the 2107’s 5 V into the regulator. A rig-only run with no electrodes may use that 100 mA rail, with the bank unplugged and the pads left uncut. That run is not this drawing.
+
+**Measure before any electrode session** with a meter on the bank lead, in **ARMED** and in **ASSIST**. A brown-out reset is a safety event (QA-F-25), because Phase 1 does not drop the relay on a Teensy hang: Q1 stays on as long as NC #1 is closed. Record the current. This does not relax REQ-16.
 
 **Measure before E7** with a USB meter on the logic-side supply, in **ARMED** and in **ASSIST**. Require **≥ 30% margin** under the source limit that is actually in use. Any isolator brown-out reset during a session is a **safety event** (QA-F-25, QA-F-01), because there is no credited actuator watchdog in the protocol spec. Record the current in `electronics/isolation.md`. This does not relax REQ-16.
 
@@ -416,8 +419,18 @@ Human tests require **both** of the following. Neither may be omitted.
 
 | Role | Pick | Price / source | Why |
 |---|---|---|---|
-| USB isolator (laptop ↔ Teensy) | **Adafruit USB Isolator #2107**, ADuM4160, isolated 5 V | $34.95; Digi-Key [1528-1784-ND](https://www.digikey.com/en/products/detail/adafruit-industries-llc/2107/6827114) | Specified ADuM4160-based isolator (EE role doc / REQ-16) |
-| Isolated CAN (Teensy ↔ actuator) | **MikroE CAN Isolator 2 Click**, ISO1042 | $23; [mikroe.com/can-isolator-2-click](https://www.mikroe.com/can-isolator-2-click) | Isolated transceiver without drawing isolated bus power from the logic 5 V rail |
+| USB isolator (laptop ↔ Teensy) | **Adafruit USB Isolator #2107**, ADuM4160 plus ADuM5000 | $34.95; [Adafruit 2107](https://www.adafruit.com/product/2107) | Data path for electrode sessions. The ADuM5000’s 100 mA rail is not the Teensy supply in that session |
+| Isolated CAN (Teensy ↔ actuator) | **MikroE CAN Isolator 2 Click**, ISO1042 | $23; [mikroe.com/can-isolator-2-click](https://www.mikroe.com/can-isolator-2-click) | Isolated transceiver. Bus side is the motor-side buck, not the logic 5 V rail |
+
+Ratings below are from the datasheets loaded 2026-11-29. The 2107 schematic puts an [ADuM4160 and an ADuM5000](https://github.com/adafruit/Adafruit-USB-Isolator-PCB) on one board, so the board withstand is the ADuM5000’s **2500 V rms**, not the ADuM4160’s 5000 V rms.
+
+| Barrier | Withstand | Working voltage | Datasheet |
+|---|---|---|---|
+| ADuM4160 | 5000 V rms, 1 minute, UL 1577 | VIORM 645 V peak, VIOWM 456 V rms | [ADuM4160](https://www.analog.com/media/en/technical-documentation/data-sheets/ADuM4160.pdf) |
+| ADuM5000 | 2500 V rms, 1 minute, UL 1577 | VIORM 560 V peak | [ADuM5000](https://www.analog.com/media/en/technical-documentation/data-sheets/ADuM5000.pdf) |
+| ISO1042 | 5000 V rms, 1 minute, UL 1577 | 1060 V rms, 1500 V peak, 2121 V DC | [ISO1042](https://www.ti.com/lit/ds/symlink/iso1042.pdf) |
+
+H03 applies 500 V DC across each barrier. That is under the ADuM5000 peak figure and under the ISO1042 working voltage. During an electrode session the laptop stays on battery with the charger unplugged.
 
 **Rejected:** ADM3053 Click ($59). It draws isoPower from logic 5 V, which would load the already tight isolated 5 V budget and pull isolated-side CAN power from the person-side rail.
 
@@ -445,7 +458,7 @@ PM’s **D-004** working assumption is that the **proximal lever belongs to the 
 1. **Seller CAN manual, STEP, and 2D.** QA says the GIM8108-8 STEP, 2D drawings, and GIM driver protocol spec are on the OpenELAB product page under Reference Documents. **No URL for those files is in this repo, so the source is TBD** until someone pastes the link. Default CAN rate used here is **500 kbps**; E6 sets **1 Mbps** before bring-up. Whether the GDS68 terminator is built-in and switchable is **TBD per that manual**. The protocol spec documents **no comm-loss watchdog** (QA-F-01), so the §13 hardware watchdog is **required**, not optional.
 2. **Actuator connector type** for 24 V and CAN (XT30 vs seller-specific; JST-GH/XH vs 4-pin JST-XH). Needed to freeze E5.
 3. **QA-F-29 clamp and rails.** The D24V10F5 stays, on the PSU side of the Schottky (sees at most 33.6 V OVP vs 36 V). QA closed the 50 V-input buck item. The primary clamp is the TL431 / IRL540N / 2s2p HSA5022RJ shunt on the driver side of the relay (§2), not ordered. #3777 is a pulse fallback only. Scope tests: one stop at 2 rad/s, 10 back-to-back stops, and 60 s at 1.6 rad/s. Peak ≤ 34 V.
-4. **5 V measurement before E7.** The human-test arrangement is fixed in §7 (isolator = data only; logic-side power bank into VIN; VUSB–VIN pads cut). The bank part is still **TBD**. Measure Teensy 4.1 current at 600 MHz with the real peripherals. Also confirm USB full-speed through #2107 (§10).
+4. **5 V measurement before any electrode session.** The arrangement is fixed in §7 (Anker A1229 into VIN, pads cut, 2107 data only, laptop on battery). Measure Teensy 4.1 current at 600 MHz with the real peripherals, in ARMED and in ASSIST. Also confirm USB full-speed through #2107 (§10), and confirm the Teensy USB plug is not in the laptop.
 5. **MyoWare 2.0 supply current** and **buzzer current**: TBD. Supply voltage is cited in §7 (typically +3.3 V to +5 V on the SparkFun page; we use 3.3 V only). BOM buzzer candidate is Adafruit 160; the loaded page does not give current. Measure or cite a datasheet.
 6. **IF-01 cable-exit clearance ≥ 15 mm** to be confirmed against the GIM8108-8 STEP model (D-004 does not change this requirement).
 7. **E-stop relay, PROPOSAL, no D-number yet.** The mushroom must not carry the bus (§3). Baomain stays **CANDIDATE - DO NOT ORDER**. TE F4 is **CANDIDATE – NOT ORDERED**. Song Chuan 303-1AH-C-R1-U04-24VDC is **NOT ACCEPTABLE** for the e-stop or the S1 path (no inductive DC break rating). H01 requires 24V_MOTOR **below 1 V within 50 ms** of the press, including the sense short-to-GND case. The ISO1042 buck is not on that rail. Release time with diode + SMAJ33A is still measured in QA-T-S06.
@@ -459,7 +472,7 @@ Isolated transceiver choice (formerly an open question) is **closed**: MikroE CA
 
 DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. The draft `LATCH_RELEASE` circuit has not been accepted.
 
-**Status: PROPOSAL, pending a D-number from PM.** Not a frozen design and not an authorization to buy the relay. It does not relax REQ-12 or REQ-16. The bus still opens in hardware, with no software, when NC #1 opens the coil. The NO contact (30–87) is what carries the bus, because the mushroom must not.
+**Status: PROPOSAL, pending a D-number from PM.** Not a frozen design and not an authorization to buy the relay. It does not relax REQ-12 or REQ-16. Phase 1 does not build this circuit. In Phase 1, Q1’s base is biased from pin 86 and this optocoupler is omitted. The bus still opens in hardware, with no software, when NC #1 opens the coil. The NO contact (30–87) is what carries the bus, because the mushroom must not.
 
 **QA S1.** REQ-14 requires motor torque to reach 0 within 50 ms of CAN loss or an invalid sensor. Today that path is firmware (`CAN_TIMEOUT` after 20 ms). If the firmware is hung, it cannot run that timeout. This proposal is a non-CAN hardware fallback.
 

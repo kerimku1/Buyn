@@ -8,7 +8,7 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 
 | Ref | What | Why it is open |
 |---|---|---|
-| Q1 | Low-side coil transistor, V_DS or V_CE ≥ 100 V | Part not chosen |
+| Q1 | ST 2N5551, 160 V, 600 mA | Chosen. The 3.3 kΩ base resistor and the 10 kΩ base–emitter resistor have no catalog page loaded |
 | Rbleed | 87a bleed resistor | C of the GDS68 is TBD. Example only: 11 Ω, 0.58 J pulse, about 105 W peak |
 | D2 | Series diode, cathode toward pin 86 | No part number priced |
 | Cbuck | ≥ 33 µF, ≥ 50 V, at the buck input | Unpriced |
@@ -20,8 +20,8 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Rpu, Rkit | IF-03 1% resistors | Unpriced. Values are still the IF-03 values |
 | Rcan | 120 Ω at the actuator end | Unpriced. Omit if the GDS68 terminator is built in |
 | Jgds | GDS68 power and CAN housing | TBD |
-| Ubank | Logic-side 5 V power bank | TBD |
-| Q1 drive | Heartbeat optocoupler from `LATCH_Q` into Q1 | TBD. LED on logic GND. Output is `WATCHDOG_DRIVE` on `PSU_NV`. It can only open |
+| Rq1, Rq1be | 3.3 kΩ 0.5 W from `COIL_86` to the Q1 base, and 10 kΩ from that base to `COIL_LO` | Values set for the 74 mA coil. Catalog numbers not loaded |
+| Q1 drive | Heartbeat optocoupler from `LATCH_Q` into Q1 | Phase 2 only. Omitted in Phase 1. Q1 is not on `WATCHDOG_DRIVE` |
 | Usense6 | Sense optocoupler for pin 6, plus its motor-side LED resistor | TBD. LED from `24V_MOTOR` to `PSU_NV` only while the relay is closed. Output transistor pulls `CUT_READ` to `LGND`. Pin 6 is never on `24V_MOTOR` |
 | Ri2c, Usense | I2C pull-ups and the distal-hub angle sensor | TBD. Nets `I2C_SDA` and `I2C_SCL` stay on logic GND |
 
@@ -37,7 +37,9 @@ Snc1 e-stop NC #1        A=COIL_FEED  B=COIL_86
 Snc2 e-stop NC #2        A=ESTOP_SENSE  B=ESTOP_LGND
 D2   diode TBD           K=COIL_86  A=CLAMP_MID
 D3   SMAJ33A             A=CLAMP_MID  K=COIL_85
-Q1   transistor TBD      D/C=COIL_85  S/E=COIL_LO  G/B=WATCHDOG_DRIVE
+Q1   2N5551              C=COIL_85  E=COIL_LO  B=Q1_BASE
+Rq1  3.3 kΩ TBD          COIL_86 to Q1_BASE
+Rq1be 10 kΩ TBD          Q1_BASE to COIL_LO
 Rbleed TBD               A=BLEED_87A  B=BLEED_0V
 U1   D24V10F5            VIN=24V_BUCK  GND=BUCK_0V  +5V=VCC2
 Cbuck TBD                +=24V_BUCK  -=BUCK_0V
@@ -51,6 +53,8 @@ Splices, same names as the wire list: S1 joins `24V_PSU`, `24V_PSU_SW`, and `24V
 The 1 A slow-blow fuse is first. `24V_PSU` → S1 → `24V_PSU_AUX` → F2 → `24V_AUX` → S2. S2 then feeds both the coil and the buck: `COIL_FEED` and `24V_BUCK` (D24V10F5).
 
 One coil path from that fused node: `COIL_FEED` → NC #1 → `COIL_86` → winding → `COIL_85` → Q1 → `COIL_LO` → `PSU_NV`. D2 and D3 are across the winding only (anodes on `CLAMP_MID`). NC #1 is not in the 24 V motor bus. The bus opens at the F4 NO contact, pin 87 to pin 30.
+
+Phase 1 does not use the heartbeat optocoupler. `Q1_BASE` comes from `COIL_86` through Rq1, so the base is high only while NC #1 is closed. Rq1be holds the base low when that contact is open. At 24 V the coil is 24 / 324 Ω ≈ 74 mA. Rq1 at 3.3 kΩ gives (24 − 0.7) / 3300 ≈ 7 mA of base current, a forced beta near 10. Opening the e-stop removes that drive. Pin 5 cannot hold the coil on.
 
 One bus path: `24V_PSU` → S1 → `24V_PSU_SW` → D1 → `24V_SW` → F1 → `24V_FUSED` → pin 87 → pin 30 → `24V_MOTOR` → `24V_ACT` → Jgds. `BLEED_87A` reaches `24V_MOTOR` only while the coil is off. `PE` stays on the mains earth pin. It is not `LGND`.
 
@@ -83,14 +87,15 @@ Rbe sits from Q3 base to emitter. At 0.6 V it already carries 0.6 / 560 ≈ **1.
 
 Bring-up at 24 V, motor disabled: IRL540N gate **< 0.5 V**, and dump-resistor current about **0**. The daily idle-current check (supply under 0.3 A) catches the same fault.
 
-## Logic, IF-04 and IF-03
+## Logic power, Phase 1
 
-DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. The draft below has not been accepted.
+One scheme. The Teensy 5 V is the power bank on `VIN_5V`. The VUSB–VIN pads are cut. `#2107` is data only: `USB_DEV` does not feed the regulator. Do not plug the Teensy USB plug into the laptop. The laptop cable ends at `USB_HOST`. During an electrode session the laptop is on battery and its charger is unplugged, and the bank is not on a charger.
 
-IF-04 includes pins 5, 6, 18, and 19 as approved uses (D-012). They are connected on paper only. All four are logic-side nets referenced to `LGND`.
+A rig-only run with no electrodes may power the Teensy from the 2107 isolated 5 V instead. In that run the bank is disconnected and the pads are not cut. Do not draw or build both feeds at once. Do not use that run with electrodes on a person.
 
 ```
 U5  Adafruit #2107   host=USB_HOST  dev=USB_DEV
+                     device port is data only in the electrode scheme
 U3  Teensy 4.1       USB=USB_DEV (data only, VUSB–VIN cut)
                      VIN=VIN_5V  GND=LGND
                      3V3=3V3
@@ -98,10 +103,9 @@ U3  Teensy 4.1       USB=USB_DEV (data only, VUSB–VIN cut)
                      A0=A0_PIN  A2=A2_PIN  A1=KIT_ID
                      2=ESTOP_SENSE (INPUT_PULLUP, no pull-down)
                      4=ARM_BTN (INPUT_PULLUP)  3=BUZZER  13=TP13 scope trigger (onboard LED)
-                     5=HEARTBEAT
-                     6=CUT_READ (INPUT_PULLUP to 3V3; HIGH = power cut, LOW = power on)
-                     18=I2C_SDA  19=I2C_SCL
-Ubank TBD            +5V=VIN_5V  GND=LGND_BANK
+                     pins 5, 6, 18, 19 are not wired in Phase 1
+Ubank Anker A1229    +5V=VIN_5V  GND=LGND_BANK
+                     $25.99 on the Anker page loaded 2026-11-29
 U4  MyoWare          V+=3V3_MYO  GND=LGND_MYO  ENV=EMG_ENV  RAW=EMG_RAW
 Renv 1 kΩ            EMG_ENV to A0_PIN
 Draw path            BAT54S TBD: A0_PIN to 3V3 and A0_PIN to LGND, after Renv
@@ -111,6 +115,32 @@ Rpu 10 kΩ 1% TBD     3V3 to KIT_ID
 Rkit IF-03 TBD       KIT_ID to LGND through Jkit (elbow 10 kΩ, knee 22 kΩ, one fitted)
 Cid 100 nF           KIT_ID to LGND
 Sbtn START/ARM       ARM_BTN to LGND
+U6  ISO1042 Click    VCC1=VCC1  GND1=LGND_CAN  TXD=CAN_TX  RXD=CAN_RX
+                     VCC2=VCC2  GND2=GND2  CANH=CAN_H  CANL=CAN_L
+                     on-Click split 60.4 Ω + 60.4 Ω and 4.7 nF (about 121 Ω)
+Rcan 120 Ω TBD       CAN_H to CAN_L at Jgds, only if the GDS68 has no terminator
+```
+
+`3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042.
+
+Bring-up for this scheme:
+
+- The Teensy USB plug is not in the laptop. Unplug it if it is. The only host cable is the laptop into the 2107.
+- After the pad cut, the VUSB pad and the VIN pad are open to each other.
+- Bank on, 2107 connected: the Teensy runs. Unplug the bank: it stops, even though the 2107 host still has laptop VBUS.
+- Press the e-stop. `Q1_BASE` falls and the relay opens. Pin 5 is not in that path.
+
+## Pins 5, 6, 18, 19 and the latch — Phase 2 draft
+
+DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. The draft below has not been accepted.
+
+IF-04 includes pins 5, 6, 18, and 19 as approved uses (D-012). They are connected on paper only. All four are logic-side nets referenced to `LGND`. Phase 1 leaves them open. The optocoupler in this draft is not the Phase 1 drive for Q1.
+
+```
+U3 pins, not fitted in Phase 1
+                     5=HEARTBEAT
+                     6=CUT_READ (INPUT_PULLUP to 3V3; HIGH = power cut, LOW = power on)
+                     18=I2C_SDA  19=I2C_SCL
 Umono SN74HC123N          1A=LGND  1B=HEARTBEAT  1Q=MONO_RISE
                           2B=3V3  2A=HEARTBEAT  2Q=MONO_FALL
                           each Rx=220 kΩ  Cx=100 nF  (about 10 ms)
@@ -135,8 +165,8 @@ Uopto_hb Everlight 4N35   LED anode from LATCH_Q through 560 Ω to the LED
                           LED cathode=LGND
                           LED lit only while LATCH_Q is high (cut released)
                           phototransistor drives WATCHDOG_DRIVE on PSU_NV
-                          Q1 conducts only while that LED is on
-                          Q1 still cannot bypass NC #1
+                          not fitted in Phase 1
+                          Phase 1 base is Q1_BASE from COIL_86, not this net
                           Viso 5000 Vrms, UL file E214129
 Uopto_cut Everlight 4N35  LED anode from 24V_MOTOR through two 4.7 kΩ in series
                           LED cathode=PSU_NV
@@ -146,13 +176,9 @@ Uopto_cut Everlight 4N35  LED anode from 24V_MOTOR through two 4.7 kΩ in series
                           Viso 5000 Vrms, UL file E214129
 Ri2c TBD                  3V3 to I2C_SDA and 3V3 to I2C_SCL
 Usense TBD                SDA=I2C_SDA  SCL=I2C_SCL  GND=LGND  V+=3V3
-U6  ISO1042 Click    VCC1=VCC1  GND1=LGND_CAN  TXD=CAN_TX  RXD=CAN_RX
-                     VCC2=VCC2  GND2=GND2  CANH=CAN_H  CANL=CAN_L
-                     on-Click split 60.4 Ω + 60.4 Ω and 4.7 nF (about 121 Ω)
-Rcan 120 Ω TBD       CAN_H to CAN_L at Jgds, only if the GDS68 has no terminator
 ```
 
-`3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042. `HEARTBEAT` reaches Q1 only inside Uopto_hb. That LED is on logic GND and follows `LATCH_Q`, not pin 6. Pin 6 is `CUT_READ` with the Teensy INPUT_PULLUP. HIGH means power cut and LOW means power on, matching `kCutStateHighIsCut = true` in PR #40. The only device that may pull `CUT_READ` low is Uopto_cut’s output transistor, and it conducts only while the relay is closed and its LED has `24V_MOTOR`. The pin itself never touches `24V_MOTOR`. An open sense lead, an unpowered LED, or a failed-open opto leaves the pull-up in charge, so the pin stays HIGH and firmware treats the bus as cut.
+In this draft, and not in the Phase 1 build, `HEARTBEAT` would reach Q1 only inside Uopto_hb. That LED is on logic GND and follows `LATCH_Q`, not pin 6. Pin 6 is `CUT_READ` with the Teensy INPUT_PULLUP. HIGH means power cut and LOW means power on, matching `kCutStateHighIsCut = true` in PR #40. The only device that may pull `CUT_READ` low is Uopto_cut’s output transistor, and it conducts only while the relay is closed and its LED has `24V_MOTOR`. The pin itself never touches `24V_MOTOR`. An open sense lead, an unpowered LED, or a failed-open opto leaves the pull-up in charge, so the pin stays HIGH and firmware treats the bus as cut.
 
 ## Latch re-arm sequence
 
@@ -182,7 +208,7 @@ Bring-up:
 
 Bring-up for the new pins, all measured against `LGND`:
 
-- Pin 5 running: `HEARTBEAT` toggles between about 0 V and 3.3 V. Stop the toggle and Q1 opens through the opto. `24V_MOTOR` falls below 1 V within 50 ms. NC #1 open still kills the coil even if Q1 is on.
+- Phase 2 draft only. Pin 5 running: `HEARTBEAT` toggles between about 0 V and 3.3 V. This draft is not what drops the coil in Phase 1. NC #1 open still kills the coil.
 - Pin 6, relay open: `CUT_READ` is HIGH, about 3.3 V.
 - Pin 6, relay closed: `CUT_READ` is LOW, about 0 V.
 - Pin 6, sense lead unplugged: `CUT_READ` is HIGH.

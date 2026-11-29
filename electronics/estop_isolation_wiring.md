@@ -34,7 +34,7 @@ flowchart TB
     P86["F4 pin 86"]
     COIL["F4 coil, pin 86 to pin 85"]
     P85["F4 pin 85"]
-    QW["Low-side transistor, at least 100 V, part TBD"]
+    QW["2N5551, base from pin 86"]
     NEG["PSU return"]
     BUCK["D24V10F5"]
     PSU --> F1
@@ -61,8 +61,8 @@ flowchart TB
   end
 
   subgraph logic["Logic side"]
-    LAP["Laptop USB"]
-    BANK["Power bank, part TBD"]
+    LAP["Laptop on battery, not into the Teensy"]
+    BANK["Anker A1229 into VIN, pads cut"]
     TEEN["Teensy 4.1"]
     NC2["E-stop NC #2"]
     MYO["MyoWare, 3.3 V, clamps"]
@@ -150,7 +150,7 @@ The shunt (TL431, IRL540N, four HSA5022RJ as 2s2p) is wired at the W16/W19 node,
 |---|---|---|---|---|---|---|
 | W24 | USB_HOST | Laptop USB | Adafruit #2107 host port | as supplied | — | Data and host power into the isolator only. Was W22; same ends |
 | W25 | USB_DEV | #2107 device port | Teensy USB | as supplied | — | **Data only.** VUSB–VIN pads cut so this cable does not power the Teensy. Was W23; same ends |
-| W26 | VIN_5V | Power bank +5 V, part TBD | Teensy VIN | 22 AWG | Red | Logic side. Bank never on a charger or mains while worn. Was W24; same ends |
+| W26 | VIN_5V | Anker A1229 USB-A +5 V | Teensy VIN | 22 AWG | Red | Logic side. Pads cut. Bank not on a charger. Do not plug the Teensy USB plug into the laptop. Was W24; same ends |
 | W27 | LGND_BANK | Power bank GND | Teensy GND | 22 AWG | Black, tagged LGND | Same. Was W25; same ends |
 | W28 | ESTOP_SENSE | Teensy pin 2 | E-stop NC #2, terminal A | 24 AWG | Violet | INPUT_PULLUP to 3.3 V. No pull-down. Per D-007. Was W26; same ends |
 | W29 | ESTOP_LGND | NC #2, terminal B | Logic GND | 24 AWG | Black, tagged LGND | Released and intact = pin 2 LOW. Pressed, or this wire open, = pin 2 HIGH. Was W27; same ends |
@@ -165,11 +165,13 @@ The shunt (TL431, IRL540N, four HSA5022RJ as 2s2p) is wired at the W16/W19 node,
 
 ## Isolation barrier
 
-The barrier is the Adafruit #2107 and the ISO1042. Logic GND and motor / PSU GND are not tied.
+The barrier is the Adafruit #2107 and the ISO1042. Logic GND and motor / PSU GND are not tied. Do not plug the Teensy USB plug into the laptop. During an electrode session the laptop is on battery and its charger is unplugged.
+
+The 2107 board carries an ADuM4160 and an ADuM5000. Datasheets loaded 2026-11-29: ADuM4160 is 5000 V rms for 1 minute (UL 1577), working voltage 645 V peak / 456 V rms ([ADuM4160](https://www.analog.com/media/en/technical-documentation/data-sheets/ADuM4160.pdf)). ADuM5000 is 2500 V rms for 1 minute (UL 1577), VIORM 560 V peak ([ADuM5000](https://www.analog.com/media/en/technical-documentation/data-sheets/ADuM5000.pdf)). The board is limited by the ADuM5000. ISO1042 is 5000 V rms for 1 minute (UL 1577), working voltage 1060 V rms / 1500 V peak / 2121 V DC ([ISO1042](https://www.ti.com/lit/ds/symlink/iso1042.pdf)). H03’s 500 V DC test sits under those working figures.
 
 DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. The pin 5 / pin 6 draft below has not been accepted.
 
-**No net crosses the barrier galvanically** except inside an isolator. W25 is USB data through the isolator. W22 and W23 are CAN through the ISO1042. W07 and W08 stay on the motor side of the Click. Pin 5 (`HEARTBEAT`, approved IF-04, D-012) stays on logic GND and crosses to the coil transistor only through an optocoupler (part TBD, not ordered). Pin 6 (`CUT_READ`) is an INPUT_PULLUP. HIGH = power cut, LOW = power on. Only a sense optocoupler’s logic-side output transistor pulls it LOW, and only while the relay is closed. The pin is never wired to `24V_MOTOR`. An open sense lead reads HIGH. Pins 18 and 19 (`I2C_SDA`, `I2C_SCL`) stay on logic GND.
+**No net crosses the barrier galvanically** except inside an isolator. W25 is USB data through the isolator. W22 and W23 are CAN through the ISO1042. W07 and W08 stay on the motor side of the Click. Pin 5 (`HEARTBEAT`) is a Phase 2 draft and is not wired in Phase 1. Phase 1 biases Q1 from pin 86. The draft, if it is built later, crosses to the coil transistor only through an optocoupler. Pin 6 (`CUT_READ`) is an INPUT_PULLUP. HIGH = power cut, LOW = power on. Only a sense optocoupler’s logic-side output transistor pulls it LOW, and only while the relay is closed. The pin is never wired to `24V_MOTOR`. An open sense lead reads HIGH. Pins 18 and 19 (`I2C_SDA`, `I2C_SCL`) stay on logic GND.
 
 Nets that must stay on the motor / PSU side: W01–W23, including both fuse branches, the coil, the 87a bleed, VCC2, GND2, CAN_H, and CAN_L at the driver.
 

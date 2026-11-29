@@ -51,7 +51,7 @@ PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Te
 | Holder for that 1 A fuse | — | 1 | TBD | TBD | No confirmed unit price | **No** | No |
 | **CANDIDATE – NOT ORDERED.** Optional bus bulk capacitor. **50 V only; no 35 V parts** on this bus | Panasonic EEUFC1H222 | 1 | $4.02 | $4.02 | 2200 µF, 50 V. QA price | **No** | No |
 | BAT54S or similar Schottky clamp, A0 and A2, after 1 kΩ | BAT54S | 2 | TBD | TBD | Leads marked MAX 3.3 V | **No** | Yes |
-| USB power bank for logic-side 5 V (human-test Teensy supply; #2107 stays data-only, 100 mA) | — | 1 | TBD | TBD | Amazon pages were blocked; no official Anker page was loaded with a price | **No** | Yes (QA S2 fix: feed VIN and cut the Teensy VUSB–VIN pads so the isolator is not back-fed. Part still TBD. Measure before E7) |
+| USB power bank. Electrode sessions feed Teensy VIN. #2107 stays data-only. VUSB–VIN pads are cut. Not on a charger during a session | Anker 313 Power Bank (PowerCore 10K), model A1229 | 1 | $25.99 | $25.99 | https://www.anker.com/products/a1229 loaded 2026-11-29. Page lists $25.99, and also “$6 OFF” / “Save $6.15”; checkout was not completed. USB-A port, PowerIQ up to 2.4 A, USB-C 15 W max, 10,000 mAh. The spec block does not print a separate 5 V line for USB-A | **No** | No. This is the Phase-1 logic supply for electrode sessions |
 | 24 V_MOTOR power LED (sold as a 25-pack of 5 mm red) | Adafruit 299 | 1 pack | $4.00 | $4.00 | https://www.adafruit.com/product/299 | **No** | Yes (need one LED; pack is the listed sell quantity) |
 | Series resistor for the 24 V LED (≈2.2 kΩ, ≥1/2 W) | — | 1 | TBD | TBD | No 1/2 W 2.2 kΩ page loaded | **No** | Yes |
 | Buzzer (Teensy pin 3) | Adafruit 160, piezo | 1 | $1.50 | $1.50 | https://www.adafruit.com/product/160 | **No** | Yes |
@@ -105,16 +105,17 @@ Clearly not a PM line (must be bought, printed, or taken from lab stock / the $7
 - START/ARM button **$0.95**, buzzer **$1.50**, power-LED pack **$4.00**, perfboard **$4.50**
 - 100 nF cap **$0.64** for two
 - JST-XH kit **$24.95**, XT30 pair **$3.99**, 22 AWG signal-wire set **$15.95**, heat shrink **$4.95** (OOS at Adafruit)
-- 18 AWG motor wire, 1% 10 kΩ / 22 kΩ, 7.5 A fuse, inline holder, LED series resistor, buck input cap, mains cable + gland, enclosure, power bank (part TBD) — **TBD**
+- 18 AWG motor wire, 1% 10 kΩ / 22 kΩ, 7.5 A fuse, inline holder, LED series resistor, buck input cap, mains cable + gland, enclosure — **TBD**
+- Power bank is no longer TBD: Anker A1229 at **$25.99** (page loaded 2026-11-29). The VUSB–VIN pad cut is $0
 - E-stop candidate is Baomain NPBM22-R02R at **$12.79**, marked **CANDIDATE - DO NOT ORDER** until the 24 V DC breaking rating is confirmed (BOM line above). PM still carries **$15.00**. Cap figures below keep that $15
 
 **Added cost if these verified extras are all bought new** (buck, MyoWare cable + shield, button, buzzer, LED pack, caps, JST-XH kit, XT30, 22 AWG wire, perfboard, heat shrink):
 
 $13.95 + $5.95 + $8.75 + $0.95 + $1.50 + $4.00 + $0.64 + $24.95 + $3.99 + $15.95 + $4.50 + $4.95 = **$90.08**
 
-That is on top of PM’s $456.95, and it does not yet include TBD lines (18 AWG, 1% resistors, fuse + holder, mains + gland, enclosure, buck cap, LED resistor, power bank). The e-stop stays at the PM $15 in that total; the $12.79 row is do-not-order. If the JST-XH kit, XT30, fuse holder, and some wire were meant to come out of the $70 lot, do not double-count them; the lot would still have to also cover ME aluminum, hardware, dowels, straps, and foam.
+That is on top of PM’s $456.95, and it does not yet include TBD lines (18 AWG, 1% resistors, fuse + holder, mains + gland, enclosure, buck cap, LED resistor). The power bank is now priced and is added in section D. The e-stop stays at the PM $15 in that total; the $12.79 row is do-not-order. If the JST-XH kit, XT30, fuse holder, and some wire were meant to come out of the $70 lot, do not double-count them; the lot would still have to also cover ME aluminum, hardware, dowels, straps, and foam.
 
-**Added cost if lab stock covers the flagged passives/connectors/wire/box hardware** (fuse + holder, 18 AWG and signal wire, JST-XH, XT30, 1% resistors, 100 nF, perfboard, LED + resistor, buzzer, button, heat shrink, power bank) and the box is printed:
+**Added cost if lab stock covers the flagged passives/connectors/wire/box hardware** (fuse + holder, 18 AWG and signal wire, JST-XH, XT30, 1% resistors, 100 nF, perfboard, LED + resistor, buzzer, button, heat shrink) and the box is printed. The power bank is not lab stock:
 
 Only the parts we should not expect in a junk box: buck **$13.95** + MyoWare cable shield **$5.95** + electrode cable **$8.75** = **$28.65**, plus TBD mains cable/gland if the lab has no earthed flex and gland. That path is the realistic way to stay near the $450 cap.
 
@@ -126,9 +127,17 @@ Starting from PM’s $456.95:
 - Drop the spare Teensy (PM option 1, −$36.00) → under the cap even after the $28.65 lab-stock-minimized extras (≈ $456.95 − $36 − $5.85 + $28.65 ≈ **$443.75**, before TBD mains / 18 AWG). The e-stop stays at the PM $15 here; the candidate is do-not-order.
 - Buying all verified extras new (**+$90.08**) and keeping the spare Teensy would land at **$547.03** on top of PM’s $456.95, or about **$541** after the −$5.85 live-price adjustments — well over the cap, before TBD items.
 
-EE recommendation to PM (not a purchase): keep D-003 isolators as specified; pick the in-stock Teensy + header kit; use Bravo Electro’s $18.80 PSU price; add the Pololu buck and the MyoWare cable/shield; treat connectors, wire, fuse holder, passives, buzzer, button, LED, perfboard, heat shrink, and the power bank as lab-stock first; decide the spare Teensy and the $70 lot split with ME. Do not order an e-stop until its 24 V DC breaking rating is confirmed against actuator peak current; if that rating is not available, pick a part that states one, or switch 24V_MOTOR with a DC-rated contactor driven by e-stop NC #1. Re-price the 7.5 A fuse + holder, 18 AWG, 1% resistors, mains lead, and enclosure on a human-loaded distributor page before ordering. No spending in this draft.
+EE recommendation to PM (not a purchase): keep D-003 isolators as specified; pick the in-stock Teensy + header kit; use Bravo Electro’s $18.80 PSU price; add the Pololu buck and the MyoWare cable/shield; treat connectors, wire, fuse holder, passives, buzzer, button, LED, perfboard, and heat shrink as lab-stock first. The Anker A1229 is a Phase-1 buy at $25.99, not lab stock; decide the spare Teensy and the $70 lot split with ME. Do not order an e-stop until its 24 V DC breaking rating is confirmed against actuator peak current; if that rating is not available, pick a part that states one, or switch 24V_MOTOR with a DC-rated contactor driven by e-stop NC #1. Re-price the 7.5 A fuse + holder, 18 AWG, 1% resistors, mains lead, and enclosure on a human-loaded distributor page before ordering. No spending in this draft.
 
 ---
+
+## D. Phase-1 total against the $550 cap
+
+v3 REQ-18 for Phase 1 is **$550** (Shenzhen + US), in `docs/team_v2/00_TEAM_OVERVIEW.md`. The only full project total already written down is the week-1 snapshot, **$456.95**. The new Phase-1 part is the Anker A1229 at **$25.99**. The pad cut costs nothing.
+
+**$456.95 + $25.99 = $482.94.** That is under $550 by **$67.06**. Unpriced lines are still outside this sum. Nothing is ordered.
+
+The “buy every verified extra” path in section B is $547.03 before the bank. Adding the bank makes that path **$573.02**, which is over $550. Those extras overlap the snapshot’s $70 lot, so they are not added into the $482.94.
 
 ## D-012 add-on prices, checked 2026-11-18
 

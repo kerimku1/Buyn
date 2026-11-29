@@ -37,28 +37,51 @@ P2 is not built in Phase 1. Those rows stay **TBD-P2**. P1 is the rig.
 | buzzer | pin 3 | P1 |
 | U6, Rcan | ISO1042 Click and actuator-end 120 Ω | P1 |
 | wire | 18 AWG motor, 24 AWG signals | P1 |
-| Ubank | logic-side power bank | P2, TBD-P2 |
-| pad cut | VUSB–VIN cut | P2, TBD-P2 |
+| Ubank | logic-side power bank, electrode sessions | P1 |
+| pad cut | VUSB–VIN cut, so the bank cannot back-feed the 2107 | P1 |
 | pin 5 opto | heartbeat optocoupler | P2, TBD-P2 |
 | pin 6 | logic latch, release/re-arm, and the cut-sense optocoupler | P2, TBD-P2 |
 | pins 18/19 | I2C angle sensor and its pull-ups | P2, TBD-P2 |
 | REQ-20 | clutch or other torque-limit electronics | P2, TBD-P2 |
 
-**27** rows are P1 and **6** rows are P2. A P1 row that names several refs is one buy-group. Fuse holders, the relay socket, and the wire are P1 and are not separate netlist symbols.
+**29** rows are P1 and **4** rows are P2. A P1 row that names several refs is one buy-group. Fuse holders, the relay socket, and the wire are P1 and are not separate netlist symbols. The pad cut is a cut on the Teensy, not a bought part.
 
 ## Phase-1 logic power (E-A3)
 
-In Phase 1 the laptop’s USB VBUS feeds the host mini-USB of the Adafruit 2107. On that board an ADuM5000 takes the host 5 V and makes an isolated 5 V rail, up to 100 mA, on the device-side USB connector. That device-side 5 V powers the Teensy through VUSB. VIN is not used, and the VUSB–VIN pads are not cut. The power bank and the pad cut are Phase 2.
+One scheme. Electrode sessions power the Teensy from a logic-side USB power bank into **VIN**, with the **VUSB–VIN pads cut**. The Adafruit 2107 carries USB data only. Its isolated 5 V rail is 100 mA, and a Teensy 4.0 at 600 MHz is already about 100 mA before MyoWare, the ISO1042 logic side, and the buzzer, so that rail is not the electrode supply. The bank is not on a charger. The laptop stays on battery with its charger unplugged.
 
-Electrodes may be placed on a person only when both isolation barriers are in the setup (this USB isolator and the isolated CAN transceiver, D-003), and only while the actuator drives the rig, never the person.
+Do not plug the Teensy’s USB plug into the laptop. The laptop cable stops at the 2107 host port. Connecting the bank to VIN while the pads are still intact, and while the 2107 is also putting 5 V on VUSB, back-feeds the isolator. The cut is what keeps those two 5 V sources apart.
+
+A rig-only run with no electrodes may instead take 5 V from the 2107 and leave the bank disconnected. That run does not use the cut pads. It is not drawn here, and it is not used with electrodes on a person.
+
+Electrodes may be on a person only when both barriers are in the setup (this USB isolator and the isolated CAN transceiver, D-003), and only while the actuator drives the rig, never the person.
 
 ```mermaid
 flowchart LR
-  LAP["Laptop USB VBUS"] --> HOST["2107 host mini-USB"]
-  HOST --> ISO["ADuM5000 isolated 5 V, 100 mA"]
-  ISO --> DEV["2107 device USB 5 V"]
-  DEV --> TEEN["Teensy VUSB"]
+  LAP["Laptop on battery, charger unplugged"] --> HOST["2107 host port, data"]
+  HOST --> DEV["2107 device port, data only"]
+  DEV --> USB["Teensy USB, not the 5 V source"]
+  BANK["Power bank, not charging"] --> VIN["Teensy VIN"]
+  CUT["VUSB–VIN pads cut"] --- VIN
 ```
+
+Barrier ratings, from the datasheets loaded 2026-11-29. The 2107 board ([Adafruit schematic](https://github.com/adafruit/Adafruit-USB-Isolator-PCB)) has both an ADuM4160 and an ADuM5000, so the board is limited by the ADuM5000.
+
+| Part | Withstand | Working voltage | Link |
+|---|---|---|---|
+| ADuM4160 | 5000 V rms for 1 minute, UL 1577 | VIORM 645 V peak, VIOWM 456 V rms | [ADuM4160 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ADuM4160.pdf) |
+| ADuM5000, on the same 2107 | 2500 V rms for 1 minute, UL 1577 | VIORM 560 V peak | [ADuM5000 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ADuM5000.pdf) |
+| ISO1042 | 5000 V rms for 1 minute, UL 1577 | 1060 V rms (TDDB), 1500 V peak repetitive, 2121 V DC | [ISO1042 datasheet](https://www.ti.com/lit/ds/symlink/iso1042.pdf) |
+
+H03 is 500 V DC. That is under the ADuM5000’s 560 V peak figure and under the ISO1042 working voltage. It does not raise the 2107 above the ADuM5000 rating.
+
+## Phase-1 cost against the $550 cap
+
+The week-1 project snapshot in `docs/budget.md` is **$456.95**. It does not include a power bank. The bank priced below is **$25.99**. The pad cut is $0.
+
+**P1 total = $456.95 + $25.99 = $482.94.** That is **under $550** by $67.06. Nothing is ordered. Lines that are still unpriced (18 AWG, fuse holders, the 2NC e-stop’s final part, and the Q1 base resistor) are not in the $482.94.
+
+Buying every verified extra in `bom_electronics.md` on top of that snapshot is already $547.03 before the bank, and **$573.02** with it, which is over $550. Those extras overlap the snapshot’s $70 hardware lot, so they are not added into the $482.94.
 
 ## Phase-1 part numbers (E-A4)
 
@@ -79,8 +102,10 @@ Nothing here is ordered. A row is unverified when this pass did not load a page 
 | Kit, EMG, CAN housings | Adafruit 4423 JST-XH kit | 2.5 mm XH housings | [Adafruit 4423](https://www.adafruit.com/product/4423) | Link is from the E1 BOM. **Not re-loaded 2026-11-29** |
 | Motor wire | 18 AWG | Team minimum for the 7.5 A fuse | — | **Unverified.** No product page loaded |
 | Signal wire | 22–24 AWG | Signals, not the motor bus | [Adafruit 1311](https://www.adafruit.com/product/1311) is 22 AWG | Link is from the E1 BOM. **Not re-loaded 2026-11-29** |
+| Power bank | Anker 313 Power Bank, PowerCore 10K, model A1229 | 10,000 mAh. Page lists a USB-A port and says PowerIQ charges up to 2.4 A. USB-C is listed at 15 W max. The spec block does not print a separate “5 V” on the USB-A line | [Anker A1229](https://www.anker.com/products/a1229) | Page loaded 2026-11-29. Listed price **$25.99**. The same page shows “$6 OFF” and “Save $6.15”; checkout was not completed |
+| VUSB–VIN cut | cut the pads on the Teensy | Separates the bank on VIN from VUSB | [PJRC Teensy 4.1](https://www.pjrc.com/store/teensy41.html) | No purchase. $0 |
 
-P1 still uses Q1 in series with NC #1. The heartbeat optocoupler that can turn Q1 off is TBD-P2. In Phase 1 the base is fed from pin 86, which is already downstream of NC #1, so opening the e-stop still removes base drive. That bias resistor’s catalog number was not loaded, so it stays unverified. It is not a second e-stop path.
+P1 still uses Q1 in series with NC #1. The heartbeat optocoupler is omitted in Phase 1. The base is fed from pin 86 through a 3.3 kΩ, 0.5 W resistor (about 7 mA at 24 V, so the 74 mA coil is a forced beta near 10). A 10 kΩ from base to emitter holds the base off when NC #1 is open. Neither resistor has a catalog page loaded, so both stay unverified. Opening the e-stop still removes base drive. This is not a second e-stop path.
 
 ## Contents
 
@@ -115,7 +140,7 @@ Lab-only deliverables (no repo file required until results are written up): **E3
 - **REQ-14 / QA S1** — DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. A draft `LATCH_RELEASE` circuit is in the merged record and has not been accepted. The protocol spec documents no comm-loss watchdog (QA-F-01), so the hardware watchdog in `block_diagram.md` §13 is **required**. The relay and the optocoupler are still not ordered. The watchdog drops the relay coil through a low-side transistor in series with NC #1 (the transistor can only open). Budget: 20 ms CAN detect + 1 ms + 10 ms monostable + measured relay release ≤ 50 ms. Pin 5 is the approved heartbeat. Pin 6 is the approved cut-state readback: INPUT_PULLUP, HIGH = power cut, LOW = power on. A sense optocoupler pulls it LOW only while the relay is closed. It is never tied to `24V_MOTOR`. The latch powers up off. It does not use a TPS3823. Pololu #2815 is rig only and is not the Human-Test Gate cut.
 - **REQ-16** — no conductive path between mains and skin electrodes during human tests (QA-T-H03); PM decision **D-003** requires both the USB isolator and the isolated CAN transceiver. The pin 5 heartbeat crosses that barrier only through an optocoupler.
 - **REQ-20 / R-10** — provisional independent hardware torque limit (D-009). A supply-side trip alone does not satisfy it. Route TBD after the GDS68 manual.
-- **QA, isolated 5 V (S2).** Adafruit #2107 is 100 mA. Human tests power the Teensy from a logic-side USB power bank into VIN, with the VUSB–VIN pads cut, so the isolator carries data only. Bench-measure before E7. Details in `block_diagram.md` §7.
+- **QA, isolated 5 V (S2).** One Phase-1 scheme. Electrode sessions: Anker A1229 into VIN, VUSB–VIN pads cut, Adafruit #2107 data only, laptop on battery with the charger unplugged. Do not plug the Teensy USB plug into the laptop. A rig-only run with no electrodes may use the 2107’s 100 mA rail instead, bank disconnected and pads not cut. Do not connect both supplies at once. Details in `block_diagram.md` §7.
 - **QA, MyoWare pins.** Power MyoWare 2.0 from the Teensy 3.3 V rail only, never from 5 V. Leads marked **MAX 3.3 V**. 1 kΩ, then a BAT54S or similar Schottky pair to 3.3 V and GND, on A0 and A2.
 - **QA-F-29 (S2, open until the scope test passes).** Primary clamp is the TL431 shunt (2s2p HSA5022RJ). A 1 kΩ 0.5 W resistor limits Zener current to about 16 mA. The coil and D24V10F5 have a separate 1 A fuse. Pass: bus ≤ 34 V on one 2 rad/s stop, on 10 back-to-back stops, and during 60 s at 1.6 rad/s. Limit switches are out of v1.
 - **IF-03** kit ID. **IF-04** pin 2 is **per D-007:** LOW = released, HIGH = pressed or sense wire open. Pins 5 (`HEARTBEAT`), 6 (`CUT_READ`), 18 (`I2C_SDA`), and 19 (`I2C_SCL`) are approved uses **per D-012**, all on logic GND. **IF-05** CAN 1 Mbps / termination
