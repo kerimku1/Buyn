@@ -26,6 +26,7 @@ struct SmInput {
   bool cal_request;      // CAL START. Honored from IDLE.
   bool cal_done;         // routine ended this tick, accepted or rejected
   bool effort;           // debounced onset. Does not start motion here.
+  bool power_cut;        // pin 6 reports the bus is cut. Refuses ARM.
 };
 
 DeviceState sm_step(DeviceState current, const SmInput& in);

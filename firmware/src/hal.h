@@ -19,6 +19,12 @@ bool hal_estop_fault(void);
 // IF-04 pin 4, START/ARM, active LOW.
 bool hal_arm_pressed(void);
 
+// D-012 pin 5. The caller decides the level; this only drives the pin.
+void hal_heartbeat_set(bool level);
+
+// D-012 pin 6, raw level. cut_readback_is_cut() is the polarity.
+bool hal_cut_pin_high(void);
+
 void hal_led_set(bool on);
 void hal_buzzer_set(bool on);
 

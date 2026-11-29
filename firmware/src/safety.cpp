@@ -47,13 +47,16 @@ SafetyOutput safety_evaluate(const SafetyInput& in) {
   SafetyOutput out;
   out.tau_final_nm = 0.0f;
   out.motor_disable = true;
-  (void)in.loop_overrun;
   (void)in.tau_request_nm;
+  // One missed loop latches. The flag is only true on the late tick;
+  // the latch is what keeps pin 5 static afterwards.
+  FaultCode other = in.other_fault;
+  if (in.loop_overrun && other == FAULT_NONE) other = FAULT_LOOP_OVERRUN;
   // Check 8 (W6) trips above this. It is 1.3x the stage effective omega,
   // not 1.3x the kit's 2 rad/s cap. Not enforced in the skeleton.
   (void)in.overspeed_rad_s;
 
-  const FaultCode active = fault_cause(in.estop_fault, in.can_timeout, in.other_fault);
+  const FaultCode active = fault_cause(in.estop_fault, in.can_timeout, other);
   const FaultLatch latch = fault_latch(active, in.latched_fault, in.reset_request);
   out.fault = latch.latched;
   out.reset_accepted = latch.reset_accepted;
