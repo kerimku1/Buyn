@@ -2,7 +2,85 @@
 
 Power, emergency stop, wiring, EMG front end, CAN, and isolation for the Buyn v1 joint module.
 
-This folder is owned by the Electronics Engineer (EE). Design contracts live in `docs/team/00_TEAM_OVERVIEW.md` (requirements and interfaces) and `docs/team/03_ELECTRONICS_ENGINEER.md` (EE role). **Do not relax REQ-12 (hardware latching e-stop) or REQ-16 (isolation for human tests).**
+This folder is owned by the Electronics Engineer (EE). The v3 guides are `docs/team_v2/00_TEAM_OVERVIEW.md` and `docs/team_v2/03_ELECTRICAL.md`. **Do not relax REQ-12 (hardware latching e-stop) or REQ-16 (isolation for human tests).** Nothing in this file is an order.
+
+## Phase split (v3, E-A2)
+
+P2 is not built in Phase 1. Those rows stay **TBD-P2**. P1 is the rig.
+
+| Ref | What | Phase |
+|---|---|---|
+| PS1 | Mean Well LRS-150-24 | P1 |
+| D1 | onsemi MBR1645G Schottky | P1 |
+| F1 | 7.5 A blade fuse | P1 |
+| F1 holder | ATO blade holder | P1 |
+| F2 | 1 A slow-blow fuse, coil and buck | P1 |
+| F2 holder | holder for that fuse | P1 |
+| K1 | TE F4 relay, NO contact breaks the motor bus | P1 |
+| socket | Mini-ISO socket for K1 | P1 |
+| Snc1, Snc2 | 22 mm 2NC e-stop, one mushroom, two blocks | P1 |
+| D2 | series diode across the coil, with D3 | P1 |
+| D3 | Littelfuse SMAJ33A | P1 |
+| Q1 | coil low-side transistor, ≥ 100 V | P1 |
+| Rbleed | 87a bleed resistor. Value waits on measured C | P1 |
+| U1 | Pololu D24V10F5 | P1 |
+| Cbuck | ≥ 33 µF, ≥ 50 V at the buck input | P1 |
+| Dled, Rled | 24V_MOTOR LED and series resistor | P1 |
+| Jgds | actuator power and CAN connector | P1 |
+| U2, Q2, Q3, Rdump, R1, R2, Rbase, Rbe, Rcol, Rgate, Dz, Rpd, Rcomp, Ccomp | TL431 shunt | P1 |
+| heatsinks | one for Q2, one for D1 | P1 |
+| U5 | Adafruit 2107 USB isolator | P1 |
+| U3 | Teensy 4.1 | P1 |
+| U4, Renv, Rraw, Denv, Draw | MyoWare at 3.3 V with clamps | P1 |
+| Rpu, Rkit, Cid | kit ID, IF-03 | P1 |
+| Sbtn | pin 4 START/ARM button | P1 |
+| buzzer | pin 3 | P1 |
+| U6, Rcan | ISO1042 Click and actuator-end 120 Ω | P1 |
+| wire | 18 AWG motor, 24 AWG signals | P1 |
+| Ubank | logic-side power bank | P2, TBD-P2 |
+| pad cut | VUSB–VIN cut | P2, TBD-P2 |
+| pin 5 opto | heartbeat optocoupler | P2, TBD-P2 |
+| pin 6 | logic latch, release/re-arm, and the cut-sense optocoupler | P2, TBD-P2 |
+| pins 18/19 | I2C angle sensor and its pull-ups | P2, TBD-P2 |
+| REQ-20 | clutch or other torque-limit electronics | P2, TBD-P2 |
+
+**27** rows are P1 and **6** rows are P2. A P1 row that names several refs is one buy-group. Fuse holders, the relay socket, and the wire are P1 and are not separate netlist symbols.
+
+## Phase-1 logic power (E-A3)
+
+In Phase 1 the laptop’s USB VBUS feeds the host mini-USB of the Adafruit 2107. On that board an ADuM5000 takes the host 5 V and makes an isolated 5 V rail, up to 100 mA, on the device-side USB connector. That device-side 5 V powers the Teensy through VUSB. VIN is not used, and the VUSB–VIN pads are not cut. The power bank and the pad cut are Phase 2.
+
+Electrodes may be placed on a person only when both isolation barriers are in the setup (this USB isolator and the isolated CAN transceiver, D-003), and only while the actuator drives the rig, never the person.
+
+```mermaid
+flowchart LR
+  LAP["Laptop USB VBUS"] --> HOST["2107 host mini-USB"]
+  HOST --> ISO["ADuM5000 isolated 5 V, 100 mA"]
+  ISO --> DEV["2107 device USB 5 V"]
+  DEV --> TEEN["Teensy VUSB"]
+```
+
+## Phase-1 part numbers (E-A4)
+
+Nothing here is ordered. A row is unverified when this pass did not load a page that states the number and the rating.
+
+| Item | Part | Rating that matters | Link | Check |
+|---|---|---|---|---|
+| Relay | TE V23134-A0053-C643 (5-1393302-1) | 1 Form C, 24 V coil, 324 Ω. NO break 20 A at 28 V DC | [TE F4 datasheet, 24 V coil table](https://www.mouser.com/datasheet/2/418/9/ENG_DS_V23134X0000A001_2303-3451170.pdf) | Rating loaded 2026-11-29. Shop price not re-loaded |
+| Q1 | ST 2N5551, LCSC C596306 | NPN, 160 V, 600 mA, TO-92. Coil current is about 74 mA | [LCSC C596306](https://www.lcsc.com/product-detail/C596306.html) | Page loaded 2026-11-29, stock 380. Price not copied |
+| Schottky | onsemi MBR1645G | 16 A, 45 V, TO-220 | [onsemi MBR1645](https://www.onsemi.com/products/discrete-power-modules/schottky-diodes-schottky-rectifiers/mbr1645) and [datasheet](https://www.onsemi.com/pdf/datasheet/mbr1635-d.pdf) | Ratings loaded 2026-11-29. LCSC C232403 also lists it |
+| 7.5 A fuse | Littelfuse 028707.5U | 7.5 A, 32 V DC, interrupt 1000 A at 32 V DC | [Littelfuse 028707.5U](https://www.littelfuse.com/products/fuses-overcurrent-protection/fuses/automotive-fuses/blade-fuses-shunt/atof/287/028707-5u) | Page loaded 2026-11-29 |
+| 7.5 A holder | — | ATO blade, leads sized for 18 AWG | — | **Unverified.** No holder page loaded |
+| 1 A fuse | Multicomp Pro MST 1A 250V | 1 A, 250 V, radial slow-blow | [Newark 95M6780](https://www.newark.com/multicomp-pro/mst-1a-250v/fuse-radial-slow-blow-1a/dp/95M6780) | Link is the one already in the BOM. **Not re-loaded 2026-11-29** |
+| 1 A holder | — | fits the radial fuse | — | **Unverified.** No page loaded |
+| 2NC e-stop | — | Two NC blocks. Coil current is about 74 mA at 24 V. The mushroom does not carry the motor bus | — | **Unverified.** Schneider XB5AS8442 states DC-13 0.5 A at 24 V, but that complete unit is **1 NC**, so it is not this part ([datasheet](https://media.distrelec.com/Web/Downloads/_t/ds/Schneider-XB5AS8442_eng_tds.pdf)). Baomain NPBM22-R02R is 2 NC and its page does not state a 24 V DC break. No 2NC unit with a printed 24 V DC rating, and no contactor alternative, was loaded |
+| Relay socket | TE VCF4-1000 | Mini-ISO plug-in. Current rating was not stated on the page used for the BOM | [Newark 17M3156](https://www.newark.com/te-connectivity/vcf4-1000/relay-socket/dp/17M3156) | **Current rating unverified** |
+| Actuator connector | AMASS XT30U-M / XT30U-F | 15 A with 18 AWG, 500 V DC, 2 poles | [XT30U notes](https://www.rotorama.com/assets/docs/bae76e5fdfd79e5ff9e41b743533a9f2/47768-1/amass-xt30u-konektor-manual-en.pdf) | **Partial.** The GDS68 manual names an XT30 2+2 (power and CAN). This link is the 2-pole XT30U, not the 2+2 |
+| Kit, EMG, CAN housings | Adafruit 4423 JST-XH kit | 2.5 mm XH housings | [Adafruit 4423](https://www.adafruit.com/product/4423) | Link is from the E1 BOM. **Not re-loaded 2026-11-29** |
+| Motor wire | 18 AWG | Team minimum for the 7.5 A fuse | — | **Unverified.** No product page loaded |
+| Signal wire | 22–24 AWG | Signals, not the motor bus | [Adafruit 1311](https://www.adafruit.com/product/1311) is 22 AWG | Link is from the E1 BOM. **Not re-loaded 2026-11-29** |
+
+P1 still uses Q1 in series with NC #1. The heartbeat optocoupler that can turn Q1 off is TBD-P2. In Phase 1 the base is fed from pin 86, which is already downstream of NC #1, so opening the e-stop still removes base drive. That bias resistor’s catalog number was not loaded, so it stays unverified. It is not a second e-stop path.
 
 ## Contents
 
@@ -32,9 +110,9 @@ Lab-only deliverables (no repo file required until results are written up): **E3
 
 ## Related interfaces and requirements
 
-- **REQ-12** — hardware latching e-stop. The motor bus is the F4 NO contact (30–87), so the bus opens when the coil loses power. NC #1 switches that coil from the PSU side of the contact, not from 24V_MOTOR. The mushroom does not carry the bus. NC #2 is the logic-side sense. **IF-04 pin 2, per D-007:** LOW = released, HIGH = pressed or the sense wire is open. D-012 on `main` (`1c04107`) is the same polarity. Baomain stays **CANDIDATE - DO NOT ORDER**. TE F4 and the other relay parts are **CANDIDATE – NOT ORDERED**.
+- **REQ-12** — hardware latching e-stop. The motor bus is the F4 NO contact (30–87), so the bus opens when the coil loses power. NC #1 switches that coil from the PSU side of the contact, not from 24V_MOTOR. The mushroom does not carry the bus. NC #2 is the logic-side sense. **Per D-007 and D-012:** pin 2 LOW = released, HIGH = pressed or the sense wire is open. Baomain stays **CANDIDATE - DO NOT ORDER** until a 24 V DC rating is on a page. TE F4 is the P1 relay and is not ordered.
 - **REQ-13** — kit identification (IF-03; QA-T-H04 / QA-T-S05). The kit resistor is on the logic side, insulated leads, and is in the H03 check.
-- **REQ-14 / QA S1** — the protocol spec documents no comm-loss watchdog (QA-F-01), so the hardware watchdog in `block_diagram.md` §13 is **required**. The relay and the optocoupler are still not ordered. The watchdog drops the relay coil through a low-side transistor in series with NC #1 (the transistor can only open). Budget: 20 ms CAN detect + 1 ms + 10 ms monostable + measured relay release ≤ 50 ms. Pin 5 is the approved heartbeat. Pin 6 is the approved cut-state readback: INPUT_PULLUP, HIGH = power cut, LOW = power on. A sense optocoupler pulls it LOW only while the relay is closed. It is never tied to `24V_MOTOR`. The latch powers up off. It does not use a TPS3823. Pololu #2815 is rig only and is not the Human-Test Gate cut.
+- **REQ-14 / QA S1** — DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. A draft `LATCH_RELEASE` circuit is in the merged record and has not been accepted. The protocol spec documents no comm-loss watchdog (QA-F-01), so the hardware watchdog in `block_diagram.md` §13 is **required**. The relay and the optocoupler are still not ordered. The watchdog drops the relay coil through a low-side transistor in series with NC #1 (the transistor can only open). Budget: 20 ms CAN detect + 1 ms + 10 ms monostable + measured relay release ≤ 50 ms. Pin 5 is the approved heartbeat. Pin 6 is the approved cut-state readback: INPUT_PULLUP, HIGH = power cut, LOW = power on. A sense optocoupler pulls it LOW only while the relay is closed. It is never tied to `24V_MOTOR`. The latch powers up off. It does not use a TPS3823. Pololu #2815 is rig only and is not the Human-Test Gate cut.
 - **REQ-16** — no conductive path between mains and skin electrodes during human tests (QA-T-H03); PM decision **D-003** requires both the USB isolator and the isolated CAN transceiver. The pin 5 heartbeat crosses that barrier only through an optocoupler.
 - **REQ-20 / R-10** — provisional independent hardware torque limit (D-009). A supply-side trip alone does not satisfy it. Route TBD after the GDS68 manual.
 - **QA, isolated 5 V (S2).** Adafruit #2107 is 100 mA. Human tests power the Teensy from a logic-side USB power bank into VIN, with the VUSB–VIN pads cut, so the isolator carries data only. Bench-measure before E7. Details in `block_diagram.md` §7.
