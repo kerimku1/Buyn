@@ -90,14 +90,14 @@
 <text class="s" x="488" y="509">85</text>
 <text class="n" x="672" y="509" text-anchor="end">COIL_85</text>
 <rect x="720" y="446" width="250" height="116" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
-<text class="t" x="728" y="462" font-weight="700">Q1  transistor TBD</text>
-<text class="d" x="728" y="478">≥ 100 V, not ordered</text>
+<text class="t" x="728" y="462" font-weight="700">Q1  2N5551</text>
+<text class="d" x="728" y="478">base from pin 86, opto omitted</text>
 <text class="s" x="728" y="494">drain / collector</text>
 <text class="n" x="962" y="494" text-anchor="end">COIL_85</text>
 <text class="s" x="728" y="509">source / emitter</text>
 <text class="n" x="962" y="509" text-anchor="end">COIL_LO</text>
 <text class="s" x="728" y="524">gate / base</text>
-<text class="d" x="962" y="524" text-anchor="end">WATCHDOG_DRIVE</text>
+<text class="d" x="962" y="524" text-anchor="end">Q1_BASE from COIL_86</text>
 <rect x="1010" y="446" width="200" height="70" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
 <text class="t" x="1018" y="462" font-weight="700">PSU return</text>
 <text class="s" x="1018" y="480"></text>
@@ -169,7 +169,7 @@
 <text class="s" x="728" y="883">Cbuck TBD</text>
 <text class="d" x="1012" y="883" text-anchor="end">24V_BUCK to BUCK_0V</text>
 <text class="s" x="36" y="970">S2 is 24V_AUX, 24V_BUCK, and COIL_FEED. The buck is on the PSU side of D1, so regen on 24V_MOTOR does not reach it. Setpoint 32.44 V. The shunt does not bleed 24 V down to 1 V.</text>
-<text class="sec" x="36" y="1004">Logic side — Teensy IF-04, kit ID IF-03, MyoWare at 3.3 V, #2107, ISO1042</text>
+<text class="sec" x="36" y="1004">Logic. Never plug the Teensy USB into the laptop. Bank to VIN, pads cut, #2107 data only.</text>
 <rect x="36" y="1020" width="300" height="250" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
 <text class="t" x="44" y="1036" font-weight="700">U5 #2107 and U3 Teensy 4.1</text>
 <text class="d" x="44" y="1052">VUSB–VIN pads cut</text>
@@ -177,7 +177,7 @@
 <text class="n" x="328" y="1068" text-anchor="end">USB_HOST</text>
 <text class="s" x="44" y="1083">#2107 device, data only</text>
 <text class="n" x="328" y="1083" text-anchor="end">USB_DEV</text>
-<text class="s" x="44" y="1098">Ubank TBD +5 V</text>
+<text class="s" x="44" y="1098">Ubank A1229 +5 V</text>
 <text class="d" x="328" y="1098" text-anchor="end">VIN_5V</text>
 <text class="s" x="44" y="1113">bank return</text>
 <text class="n" x="328" y="1113" text-anchor="end">LGND_BANK → LGND</text>
@@ -235,6 +235,7 @@
 <text class="d" x="1042" y="1143" text-anchor="end">120 Ω TBD</text>
 <text class="s" x="718" y="1158">GND2</text>
 <text class="n" x="1042" y="1158" text-anchor="end">PSU −V, not LGND</text>
+<text class="d" x="36" y="1280">DESIGN ONLY, Phase 2 after G6, TBD-P2. Latch release draft not accepted.</text>
 <text class="s" x="36" y="1295">No second 120 Ω at the Teensy. Rcan is omitted if the GDS68 terminator is built in.</text>
 <text class="s" x="36" y="1314">NC #2 closed (released) pulls ESTOP_SENSE low. Open, pressed, or a broken W28 reads high. Firmware treats high as e-stop or a fault.</text>
 <rect x="36" y="1332" width="1014" height="150" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
@@ -244,7 +245,7 @@
 <text class="s" x="44" y="1384">Uopto TBD</text>
 <text class="d" x="360" y="1384" text-anchor="end">LED on LGND, lit only if cut is released</text>
 <text class="s" x="44" y="1400">opto output</text>
-<text class="n" x="360" y="1400" text-anchor="end">WATCHDOG_DRIVE to Q1, PSU −V</text>
+<text class="n" x="360" y="1400" text-anchor="end">P2 draft only, not the P1 base</text>
 <text class="s" x="44" y="1416">pin 6 CUT_READ</text>
 <text class="n" x="360" y="1416" text-anchor="end">pull-up, opto pulls LOW, never 24V_MOTOR</text>
 <text class="s" x="520" y="1368">pin 18 I2C_SDA</text>
