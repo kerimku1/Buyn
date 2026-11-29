@@ -65,13 +65,7 @@ Retired: Buyn Strategy, Buyn Budget, Buyn Summarizer (merged into PM).
 
 ## 4. Requirements
 
-REQ-01…REQ-20 as in v2 (PM owns the table in `docs/requirements.md`). Budget REQ-18: **Phase 1 ≤ $550 total** (Shenzhen + US), **Phase 1+2 ≤ $700** (D-010). Add for the expansion track (not verified yet):
-
-| ID | Requirement (v2 product, draft) | Value | Owner |
-|---|---|---|---|
-| REQ-21 | Target bill of materials at 100 units | to be set by PM after the trip | PM |
-| REQ-22 | Kit swap without tools | ≤ 30 s | ME |
-| REQ-23 | Single custom electronics board | replaces Teensy + modules | EE |
+REQ-01…REQ-23 and IF-01…IF-08 are in `docs/requirements.md`. The PM owns that table and changes it only after a logged decision. Budget REQ-18: **Phase 1 ≤ $550 total** (Shenzhen + US), **Phase 1+2 ≤ $700** (D-010). REQ-21…REQ-23 are DRAFT and are not verified.
 
 ---
 

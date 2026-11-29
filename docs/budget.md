@@ -10,7 +10,7 @@ Unpriced floors (not in the $684.11): plate finish, G10 standoffs, M4 screws, re
 
 **Spent to date:** $0.00.
 
-The line items below are the Week 1 snapshot (priced 2026-11-10, America/New_York), not the current estimate. Isolation items use live vendor prices (D-003); all other unit prices in that snapshot are from the v1 PM guide §3 (role file now `docs/team/01_PM.md`). Shipping and tax are not included. Order / arrival / received-by columns stay blank until a purchase is placed (owner approval required before spending).
+The line items below are the Week 1 snapshot (priced 2026-11-10, America/New_York), not the current estimate. Isolation items use live vendor prices (D-003); all other unit prices in that snapshot are from the v1 PM guide §3 (git history). Shipping and tax are not included. Order / arrival / received-by columns stay blank until a purchase is placed (owner approval required before spending).
 
 **Qty assumption (isolated CAN):** order **1** isolated transceiver on the Teensy / logic side. The GIM8108-8 already has its own driver-side CAN transceiver, so a second isolated board is not required for v1. The overview originally listed qty 2 for non-isolated Adafruit CAN Pal boards; that qty is not carried over here.
 
@@ -19,14 +19,14 @@ The line items below are the Week 1 snapshot (priced 2026-11-10, America/New_Yor
 | Item | Qty | Unit price | Line total | Link | Order date | Arrival date | Received by |
 |---|---:|---:|---:|---|---|---|---|
 | SteadyWin GIM8108-8 (GDS68 / Dual Encoder) | 1 | $159.00 | $159.00 | Seller (OpenELAB / SteadyWin); confirm before order | — | — | — |
-| Teensy 4.1 with headers | 1 | $36.00 | $36.00 | `docs/team/01_PM.md` (v1 §3) | — | — | — |
-| Teensy 4.1 with headers (spare) | 1 | $36.00 | $36.00 | `docs/team/01_PM.md` (v1 §3) (spare listed separately) | — | — | — |
+| Teensy 4.1 with headers | 1 | $36.00 | $36.00 | v1 PM guide §3 (git history) | — | — | — |
+| Teensy 4.1 with headers (spare) | 1 | $36.00 | $36.00 | v1 PM guide §3 (git history) (spare listed separately) | — | — | — |
 | Isolated CAN transceiver, ISO1042 board (MikroE CAN Isolator 2 Click) | 1 | $23.00 | $23.00 | https://www.mikroe.com/can-isolator-2-click | — | — | — |
-| MyoWare 2.0 + electrodes (2× 10-pack) | 1 | $63.00 | $63.00 | `docs/team/01_PM.md` (v1 §3) | — | — | — |
-| Mean Well LRS-150-24 (24 V 6.5 A) | 1 | $20.00 | $20.00 | `docs/team/01_PM.md` (v1 §3) | — | — | — |
-| Latching e-stop (NC + NO, ≥ 10 A) | 1 | $15.00 | $15.00 | `docs/team/01_PM.md` (v1 §3) (high end of $10–15 range) | — | — | — |
+| MyoWare 2.0 + electrodes (2× 10-pack) | 1 | $63.00 | $63.00 | v1 PM guide §3 (git history) | — | — | — |
+| Mean Well LRS-150-24 (24 V 6.5 A) | 1 | $20.00 | $20.00 | v1 PM guide §3 (git history) | — | — | — |
+| Latching e-stop (NC + NO, ≥ 10 A) | 1 | $15.00 | $15.00 | v1 PM guide §3 (git history) (high end of $10–15 range) | — | — | — |
 | USB isolator, ADuM4160-based (Adafruit 2107) | 1 | $34.95 | $34.95 | https://www.adafruit.com/product/2107 | — | — | — |
-| Aluminum flat bar 1"×1/4", M3/M4 hardware, dowel pins, straps, foam, connectors, fuse holder | 1 lot | $70.00 | $70.00 | `docs/team/01_PM.md` (v1 §3) (midpoint of $60–80 range) | — | — | — |
+| Aluminum flat bar 1"×1/4", M3/M4 hardware, dowel pins, straps, foam, connectors, fuse holder | 1 lot | $70.00 | $70.00 | v1 PM guide §3 (git history) (midpoint of $60–80 range) | — | — | — |
 | **Total** |  |  | **$456.95** |  |  |  |  |
 
 **Week 1 snapshot total:** $456.95. Superseded by the v6.1 estimate above ($684.11 with the clutch, cap $700 per D-010).

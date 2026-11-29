@@ -1,6 +1,6 @@
 #pragma once
 // Pins, rates, and global limits.
-// IF-04 pinout confirmed by EE (D-012; role file docs/team/03_ELECTRICAL.md).
+// IF-04 pinout confirmed by EE (D-012; docs/requirements.md).
 // IF-03 kit-ID thresholds and IF-06 numeric kit values live in kit_params.h.
 //
 // No Teensy 4.1 pin is 5 V tolerant. Do not drive any pin above 3.3 V.
