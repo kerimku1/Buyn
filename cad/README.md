@@ -65,7 +65,7 @@ REQ or IF tables was changed to make the model close.
 | A13 | Insert drill | Ø4.2 for the steel M4 insert | The docs call for a steel insert and do not give the tap drill. |
 | A14 | Tab clocking | Centreline 60° clockwise from the distal lever | Keeps both stop sectors off the proximal lever (world 180°) and off the column bay. One distal hub then fits both kits. |
 | A15 | Integrated stops | Four solids, SB-ELB-EXT / SB-ELB-FLX / SB-KNE-EXT / SB-KNE-FLX. The 3.50 mm offset is the face of the three off-grid parts. Each block's two bolts are a different distance apart: 9.8, 13.2, 16.2 and 19.2 mm | There is no shim. The face and the Ø5 bore are the same solid. The hub is drilled Ø6 only at that pair. A Ø4 shank can be 1 mm off centre in a Ø6 hole, and the spacings differ by more than 2 mm, so the wrong block cannot be pinned and bolted. Turning the block over closes the blind bore. |
-| A16 | Block bolts | Each pair is on the r = 47.5 circle. Offset stops: M4×20, head in a 4 mm counterbore, ISO 4032 nut and ISO 7089 washer on the outer face. Knee extension: M4×16 into the block, through its own Ø6 holes | The holes are on the old slot radius, so there is no hub web to tap. A nut on the far side is steel, and the washer bridges the Ø6 hole. M4×20 fills the 3.2 mm nut and leaves 1.65 mm past it. Knee extension's thread is in the block, behind the hole. |
+| A16 | Block bolts | Each pair is on the r = 47.5 circle. Offset stops: M4×20 only, head in a 4 mm counterbore, ISO 4032 nut and ISO 7089 washer on the outer face. Knee extension: M4×16 only, into the block | The grip under an M4×20 head is 15.15 mm, so the nut is full and 1.65 mm of thread shows. An M4×16 leaves 0.85 mm in the nut. An M4×20 in the knee tap bottoms with the head 2.65 mm off the hub. An M4×12 there seats with 5.65 mm of thread, 0.35 mm under the 6 mm minimum, so it is not a valid torque. No extra fastener is added. |
 | A17 | Adopted pin angles | Elbow −97.51° and +97.51°. Knee −86.74° and +67.51°. Plus the 10° grid beside them | Contact angle is the hard-stop angle. The 10° holes are the adjustment grid. A grid hole that would leave less than the 1.98 mm ligament next to the adopted pin is omitted. |
 | A18 | Face offset | 3.50 mm (40·tan 5°) machined into SB-ELB-EXT, SB-ELB-FLX and SB-KNE-FLX. SB-KNE-EXT is on the grid. No shim part | Elbow −5°/125° and knee 95° are the 5° offsets. Knee 0° is on a 10° station. The 2.10 mm elbow −3° option is not adopted and is not modeled. |
 | A19 | Bumper placement | 20 × 6.35 × 4 mm, shifted 2 mm out along the tab so it clears the R4 fillet, and lifted 0.25 mm off the lug face | The block's 21 mm radial face backs about 14–18 mm of that 20 mm pad (see `layout.py`). The rest is the fillet clearance. |
@@ -114,9 +114,10 @@ and measures the gap from that bumper to the distal hub. The matching bumper
 is coplanar with the 16 mm tab face. The other bumper stays clear. Index
 holes are Ø5 at r = 40. The lobe outer radius is 53 mm. Each stop block is
 one 30 × 21 × 12 mm solid. The pin is Ø5 × 16. The build checks that each
-block is a single solid, that only the matching block seats at each stop,
-and that every clamp either threads into a steel nut or, for knee extension,
-into the block behind the slot.
+block is a single solid, that only the matching block seats in any index
+hole (allowance `KEYING_ALLOW_MM` = 1.25 mm), that the other M4 lengths on
+the BOM do not clamp, and that the nut stacks stay at least 1 mm off the
+moving parts from stop to stop.
 
 ## IF-02
 

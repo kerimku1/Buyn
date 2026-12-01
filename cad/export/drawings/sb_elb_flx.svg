@@ -34,7 +34,7 @@
 <text x="40.00" y="175.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No separate shim. Load goes face → section → pin, with no friction joint.</text>
 <text x="40.00" y="179.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Bolt spacing 13.2 mm, unique to this stop. The hub has Ø6 holes</text>
 <text x="40.00" y="183.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">only at this pair, so another block cannot be pinned and bolted.</text>
-<text x="40.00" y="187.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">M4×20 through Ø4.5, head in a Ø7.4 × 4 counterbore. Nut and washer on the hub outer face. No thread in aluminium.</text>
+<text x="40.00" y="187.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">BOLT CALLOUT: M4×20 ONLY. Head in a Ø7.4 × 4 counterbore, washer and ISO 4032 nut on the hub outer face. An M4×16 does not fill the nut.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
@@ -43,5 +43,5 @@
 <text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
 <text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
 <text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">SB-ELB-FLX / ELB-FLX.</text>
-<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Hard stop. One solid. No shim.</text>
+<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">BOLT CALLOUT: M4×20 ONLY.</text>
 </svg>
