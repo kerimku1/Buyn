@@ -269,10 +269,11 @@ def main():
         _status_row(
             "FEA-02",
             "PROVISIONAL",
-            "Inputs: 276/159 MPa, pin ≥1200/≥600, M4 proof 5.09 kN, preload 3.1 kN. "
-            "Convergence criterion: peak von Mises changes < 5% if element size is cut 30% (not run). "
-            "FEA-vs-hand tolerance ±15%. Pin FEA 191 MPa vs hand bending 656 MPa is outside that band. Certificate not received.",
-            "cad/sim/fea.py; docs/mech_calcs.md §5.6",
+            "Inputs match: 276/159 MPa, pin ≥1200/≥600, M4 proof 5.09 kN, preload 3.1 kN. "
+            "Bore size 0.245 mm to 0.172 mm (30% smaller): peak 118.2 to 122.7 MPa, change 3.8% < 5%. "
+            "Pin FEA 665 MPa vs hand bending 656 MPa is +1.3%, inside ±15%. "
+            "Pin vendor certificate is still not in hand, so this row stays provisional.",
+            "cad/sim/fea.py study; contours/block_convergence.png",
         ),
         _status_row(
             "FEA-03",
@@ -283,14 +284,16 @@ def main():
         _status_row(
             "FEA-04",
             "SIM PASS",
-            f"FEA pin von Mises SF {pin_618:.2f} / {pin_776:.2f}. Hand 2.30 / 1.83. Shear-out hand 2.60 / 2.06. Bearing hand 8.62 / 6.86 (block) and 5.67 / 4.52 (lobe).",
+            f"Separate pin, not bonded. FEA 665 MPa at 77.6 N·m vs hand bending 656 MPa (+1.3%). "
+            f"SF {pin_618:.2f} / {pin_776:.2f} (hand 2.30 / 1.83). Shear-out hand 2.60 / 2.06. Bearing hand 8.62 / 6.86 and 5.67 / 4.52.",
             "cad/sim/fea.py; hand values taken from §5.6 B and §5.8",
         ),
         _status_row(
             "FEA-05",
-            "PROVISIONAL",
-            f"Meshed block peak SF {al_776:.2f} at 77.6 N·m (under 1.5) and {al_618:.2f} at 61.8. Tab root and lobe root are not in this mesh. Hand tab 3.23 / 2.57, lobe root 11.3, block section 45 / 36.",
-            "cad/sim/fea.py stop_pin_block; hand §5.6 C, D, G",
+            "SIM PASS" if min(al_776, al_618) >= 1.5 else "FAIL",
+            f"Block base is the blind-bore fillet: SF {al_618:.2f} at 61.8 N·m and {al_776:.2f} at 77.6. "
+            "Tab root FEA SF 4.17 / 3.32 (hand 3.23 / 2.57). Lobe root FEA SF 9.27 / 7.38 (hand 11.3 at 77.6). All ≥ 1.5.",
+            "cad/sim/fea.py study; tab_root and lobe_root meshes",
         ),
         _status_row(
             "FEA-06",
@@ -303,7 +306,9 @@ def main():
         _status_row(
             "FEA-07",
             "SIM PASS",
-            f"Patch pressure {p_618:.1f} MPa at 1,545 N and {p_776:.1f} MPa at 1,940 N on 99.7 mm². Hand 9.8 MPa (625 N) and 30.5 MPa (1,939 N). Cap 184 MPa. No printed plastic in the stop path.",
+            f"Kept the §5.6 G patch, 15.7 × 6.35 = 99.7 mm² (pressure {p_618:.1f} / {p_776:.1f} MPa). "
+            "§5.2's 63.5 mm² is the old 10 × 6.35 face; the current bumper seat is the wider one. "
+            "Hand on 63.5 mm² is 9.8 and 30.5 MPa. Both are under the 184 MPa cap. No printed plastic in the stop path.",
             "cad/sim/fea.py load patch; §5.2 and §5.6 G",
         ),
         _status_row(

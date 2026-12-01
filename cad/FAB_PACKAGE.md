@@ -35,10 +35,27 @@ Shop hours below are first-article time on a mill or a drill press, one part. Th
 | Cuff, knee distal | 1 | same | Print. | 3D print | `RFQ/cuffs/cuff_knee_distal.step` | 120 × 60 mm pad, wall 3 mm. | 1.5 h | later |
 | Pinch guard | 1 | PETG | Print. | 3D print | `export/stl/pinch_guard.stl` | Arc r = 66 to 72 mm, 298° to 318°, 5.83 mm tall. Not structural. | 0.5 h | Y |
 | Foam, four pads | 4 | 6 mm closed-cell EVA | Cut. Bond to the cuff. | hand | `export/stl/foam_*.stl` | 2 mm shorter and 2 mm narrower than the cuff (1 mm per edge). Elbow proximal 128 × 73, distal 118 × 63. Knee proximal 118 × 78, distal 118 × 58. | 0.3 h | Y, the two elbow pads |
-| Bumper | 4 | PU sheet, Shore A about 90, 4 mm | Cut. | hand | `export/stl/bumper.stl` | 20 × 6.35 × 4 mm. Two per kit. | 0.2 h | Y, qty 2 |
+| BP-01 bumper | 4 | PU sheet, Shore A about 90, 4 mm | Cut. | hand | `export/stl/bumper.stl` | 20 × 6.35 × 4 mm. Part ID BP-01. Two per kit. Load-path critical. | 0.2 h | Y, qty 2 |
 | Rig base | 1 | 1/2 in birch plywood, 24 × 24 in | Saw, drill the module feet, mark the pinch zone, fit a protractor at the joint axis. | hand | not in the CAD | Table-fixed. Dummy holders in 0.5 kg steps. A hook for a spring scale (backdrive, QA-T-M04). | 1.5 h | Y |
 
 Deburr every machined edge. Clear anodize or as-machined; as-machined is enough for the rig. The actuator is not machined.
+
+**BP-01 is load-path critical.** No session without a bumper on each stop: present, seated on the tab, and undamaged. Check it before every session, including the first one. A missing or torn bumper puts the stop load onto bare aluminium.
+
+## Torques
+
+Dry threads. No oil, grease, or thread-locker on IF-02 or the stop bolts (mech_calcs uses K = 0.2). Paint a torque stripe across each stop-bolt head and the part it clamps, after the final pass.
+
+| Joint | Torque | Source |
+|---|---|---|
+| IF-02 M4, into the steel insert | 2.5 N·m | mech_calcs §4. Preload 3.1 kN, K = 0.2 |
+| Stop bolts, M4×20 + ISO 4032 nut, and KNE-EXT M4×16 | 2.5 N·m | mech_calcs §5.3, same clamp torque and the same K = 0.2 |
+| Lever M5×20, class 12.9, into the hub | 4.5 N·m | mech_calcs §3. Preload 4.5 kN, K = 0.2, d = 5 mm |
+| Output-flange M3, class 8.8, into the actuator | 1.0 N·m | Not in the calcs. Same K = 0.2 method as §4, at about 60% of the M3 8.8 proof load (As 5.03 mm²). Confirm on the seller STEP before the final pass |
+| Stator M4 into the actuator | seller manual | TBD-STEP. Do not guess it |
+| M3 screw into a brass heat-set in PETG | 0.5 N·m | Below the metal M3 value so the plastic is not the fuse. The current cuff solid has no heat-set pocket; this applies only if that BOM insert is used |
+
+Heat-set insert: M3 × 5.7 mm. Set it so the top face sits 0.2 to 0.5 mm below the printed face. Do not leave it proud.
 
 Minimum-set shop time, first article, is about 20 h plus the prints. The knee kit is about another 8 h.
 

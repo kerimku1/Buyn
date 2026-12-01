@@ -361,6 +361,7 @@ def _finish(name, disp, stress, groups, coords, title, view, balance, load_note,
         materials[material] = {
             "max_mpa": vm[peak_id],
             "node": peak_id,
+            "xyz_mm": [round(v, 3) for v in coords[peak_id]],
         }
     rows = []
     governing = None
@@ -454,52 +455,88 @@ def _run_case(stem, build, order_first=2):
 
 
 def build_stop():
+    """Block alone. The pin is not bonded in.
+
+    The bore mouth on the hub face (z = 0) carries BORE_MOUTH_R. The bumper
+    load is the §5.6 G patch (15.7 × 6.35 = 99.7 mm²). The pin's reaction is
+    a bearing support on the loaded half of the Ø5 bore, not a tied interface.
+    """
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from params import BORE_END_R
+
     occ = gmsh.model.occ
-    block = occ.addBox(BLOCK_X0, BLOCK_Y0, BLOCK_Z0, BLOCK_DX, BLOCK_DY, BLOCK_DZ)
-    pin = occ.addCylinder(0.0, 0.0, PIN_Z0, 0.0, 0.0, PIN_LEN, PIN_R)
-    occ.fragment([(3, block)], [(3, pin)])
+    box = occ.addBox(BLOCK_X0, BLOCK_Y0, BLOCK_Z0, BLOCK_DX, BLOCK_DY, BLOCK_DZ)
+    hole = occ.addCylinder(0.0, 0.0, PIN_Z0, 0.0, 0.0, PIN_IN_BLOCK + 0.6, PIN_R)
+    occ.cut([(3, box)], [(3, hole)])
+    occ.synchronize()
+    vol = gmsh.model.getEntities(3)[0][1]
+    mouth = []
+    for _dim, tag in gmsh.model.getEntities(1):
+        x, y, z = occ.getCenterOfMass(1, tag)
+        if abs(z + PIN_IN_BLOCK) < 0.35 and math.hypot(x, y) < 1.0:
+            mouth.append(tag)
+    if not mouth:
+        raise RuntimeError("bore mouth edge not found")
+    occ.fillet([vol], mouth, [BORE_END_R])
 
     def size_hook(_labels):
-        pin_tags = [tag for tag, mat in _labels.items() if mat == "pin"]
-        _point_size(1.55, pin_tags, 0.8)
+        _balls([(0.0, 0.0, -4.5, 5.5, build_stop.h_bore)], build_stop.h_bulk)
 
     def loads(coords):
-        # Lobe engagement: the pin surface from the hub face (z = 0) out to 6.35 mm.
-        pin_sup = _select(
+        # Loaded half of the cylindrical bore (below the fillet). The pin
+        # pushes this wall; the nodes are held in the bore plane only.
+        bore = _select(
             coords,
-            lambda p: 2.15 <= math.hypot(p[0], p[1]) <= 2.9 and 0.25 <= p[2] <= 6.2,
+            lambda p: 2.15 <= math.hypot(p[0], p[1]) <= 2.95
+            and p[1] < -0.25
+            and -9.2 <= p[2] <= -1.0,
         )
         face = _select(
             coords,
-            lambda p: p[2] > -0.35 and math.hypot(p[0], p[1]) > 3.2,
+            lambda p: p[2] > -0.4 and math.hypot(p[0], p[1]) > 3.6,
         )
-        # Bumper patch on the contact face, 15.7 mm × 6.35 mm, the backed
-        # patch used in §5.6 G. Inner edge of the block is x = -8.
+        # 15.7 mm × 6.35 mm = 99.7 mm², the backed patch in §5.6 G.
+        # §5.2's 63.5 mm² is the old 10 × 6.35 face, superseded when the
+        # tab was widened. The force is the same either way.
         loaded = _select(
             coords,
             lambda p: p[1] > 5.55 and -11.95 <= p[2] <= -5.55 and -8.05 <= p[0] <= 7.75,
         )
         if len(loaded) < 8:
             loaded = _select(coords, lambda p: p[1] > 5.55)
-        constraints = [(pin_sup, 1, 2), (face, 3, 3)]
-        cloads = _share(loaded, 2, -STOP_FORCE_N)
+        if len(bore) < 8:
+            raise RuntimeError(f"only {len(bore)} bore support nodes")
+        force = build_stop.force
+        cloads = _share(loaded, 2, -force)
         uys = [coords[n][1] for n, _, _ in cloads]
-        return constraints, cloads, (0.0, -STOP_FORCE_N, 0.0), {"loaded": loaded, "mean_y": sum(uys) / len(uys)}
+        return (
+            [(bore, 1, 2), (face, 3, 3)],
+            cloads,
+            (0.0, -force, 0.0),
+            {"loaded": loaded, "mean_y": sum(uys) / len(uys)},
+        )
 
     def classify():
         gmsh.model.occ.synchronize()
-        labels = {}
-        for dim, tag in gmsh.model.getEntities(3):
-            xmin, ymin, _zmin, xmax, ymax, _zmax = gmsh.model.getBoundingBox(dim, tag)
-            material = "pin" if (xmax - xmin) < 8.0 and (ymax - ymin) < 8.0 else "al"
-            labels[tag] = material
-        if not any(v == "pin" for v in labels.values()):
-            raise RuntimeError("stop mesh has no pin volume")
-        return labels
+        vols = gmsh.model.getEntities(3)
+        if len(vols) != 1:
+            raise RuntimeError(f"filleted block has {len(vols)} volumes")
+        return {vols[0][1]: "al"}
 
     build_stop.size_hook = size_hook
     build_stop.loads = loads
     return classify()
+
+
+# Defaults for the stop study. h_bore is the element size at the bore.
+build_stop.h_bore = 0.40
+build_stop.h_bulk = 1.20
+build_stop.force = STOP_FORCE_N
+# The hole used to start at z = -9.65. Kept here so the support band matches.
+PIN_IN_BLOCK = 9.65
 
 
 def _lever_geometry(length, slot):
@@ -675,16 +712,15 @@ def main():
         return labels
 
     al = {"al": (AL_YIELD, None)}
-    both = {"pin": (PIN_YIELD, None), "al": (AL_YIELD, None)}
     results = [
         _case(
             "stop_pin_block",
             stop,
             "Stop pin + block, 77.6 N·m",
             (22, -58),
-            "1,940 N on the 15.7 mm × 6.35 mm contact patch (mech_calcs §5.6 G: 77.6 N·m gives 1,940 N at r = 40 mm). "
-            "The pin is bonded in the bore. The lobe side of the pin is held in X and Y. The hub face of the block is held in Z.",
-            both,
+            "1,940 N on the 15.7 × 6.35 mm patch (99.7 mm², §5.6 G). The pin is not bonded: "
+            "the loaded half of the Ø5 bore is the bearing support. Bore-mouth fillet is D-020.",
+            al,
         ),
         _case(
             "lever_elbow_distal",
@@ -720,5 +756,228 @@ def main():
     return 0
 
 
+def _peak_region(meta, z_below=None):
+    vm = {nid: _von_mises(stress) for nid, stress in meta["stress"].items()}
+    nodes = {nid for _mat, elems in meta["groups"] for el in elems for nid in el}
+    if z_below is not None:
+        nodes = {nid for nid in nodes if meta["coords"][nid][2] < z_below}
+    if not nodes:
+        return None
+    nid = max(nodes, key=lambda n: vm.get(n, 0.0))
+    return {"mpa": vm[nid], "xyz_mm": [round(v, 3) for v in meta["coords"][nid]], "sf": AL_YIELD / vm[nid]}
+
+
+def run_block(h_bore, h_bulk, force, stem):
+    build_stop.h_bore = h_bore
+    build_stop.h_bulk = h_bulk
+    build_stop.force = force
+
+    def builder():
+        labels = build_stop()
+        builder.size_hook = build_stop.size_hook
+        builder.loads = build_stop.loads
+        return labels
+
+    print(f"\nblock h={h_bore:.3f}/{h_bulk:.3f} F={force:.0f}")
+    meta = _run_case(stem, builder, order_first=1)
+    peak = _peak_region(meta)
+    base = _peak_region(meta, z_below=-9.0)
+    uys = [meta["disp"][n][1] for n in meta["loaded"] if n in meta["disp"]]
+    delta = abs(sum(uys) / len(uys))
+    print(f"  peak {peak['mpa']:.1f} MPa SF {peak['sf']:.2f} at {peak['xyz_mm']}")
+    print(f"  base {base['mpa']:.1f} MPa SF {base['sf']:.2f}  face δ {delta:.4f} mm")
+    return {
+        "h_bore_mm": h_bore,
+        "h_bulk_mm": h_bulk,
+        "force_n": force,
+        "peak": peak,
+        "base": base,
+        "face_delta_mm": delta,
+        "order": meta["order"],
+        "meta": meta,
+    }
+
+
+def build_pin():
+    """Separate Ø5 × 16 pin. Bearing on the block half, bearing support on the lobe half."""
+    occ = gmsh.model.occ
+    occ.addCylinder(0.0, 0.0, 0.0, 0.0, 0.0, 16.0, PIN_R)
+
+    def size_hook(_labels):
+        _balls([(0.0, 0.0, 8.0, 4.0, build_pin.h)], 0.55)
+
+    def loads(coords):
+        loaded = _select(
+            coords,
+            lambda p: abs(math.hypot(p[0], p[1]) - PIN_R) < 0.35 and p[1] > 0.3 and 0.4 <= p[2] <= 9.2,
+        )
+        held = _select(
+            coords,
+            lambda p: abs(math.hypot(p[0], p[1]) - PIN_R) < 0.35 and 10.2 <= p[2] <= 15.6,
+        )
+        if len(loaded) < 8 or len(held) < 8:
+            raise RuntimeError(f"pin nodes load {len(loaded)} hold {len(held)}")
+        cloads = _share(loaded, 2, -build_pin.force)
+        return [(held, 1, 2)], cloads, (0.0, -build_pin.force, 0.0), {}
+
+    def classify():
+        gmsh.model.occ.synchronize()
+        vols = gmsh.model.getEntities(3)
+        return {vols[0][1]: "pin"}
+
+    build_pin.size_hook = size_hook
+    build_pin.loads = loads
+    return classify()
+
+
+build_pin.h = 0.40
+build_pin.force = STOP_FORCE_N
+
+
+def build_cantilever(width, arm, fillet, length):
+    """In-plane cantilever. Root at x=0, load at x=arm, height `width`, thickness 6.35."""
+    occ = gmsh.model.occ
+    t = 6.35
+    root = occ.addBox(-6.0, -width, 0.0, 6.0, 2 * width, t)
+    tongue = occ.addBox(0.0, -width / 2.0, 0.0, length, width, t)
+    occ.fuse([(3, root)], [(3, tongue)])
+    occ.synchronize()
+    vol = gmsh.model.getEntities(3)[0][1]
+    curves = []
+    for _dim, tag in gmsh.model.getEntities(1):
+        x, y, z = occ.getCenterOfMass(1, tag)
+        if abs(x) < 0.4 and abs(abs(y) - width / 2.0) < 0.4 and 0.2 < z < t - 0.2:
+            curves.append(tag)
+    if curves:
+        occ.fillet([vol], curves, [fillet])
+
+    def size_hook(_labels, fillet=fillet):
+        _balls([(arm * 0.3, 0.0, t / 2.0, width, build_cantilever.h)], build_cantilever.h * 2.2)
+
+    def loads(coords, arm=arm, width=width):
+        held = _select(coords, lambda p: p[0] < -4.5)
+        loaded = _select(coords, lambda p, arm=arm: abs(p[0] - arm) < 1.2 and abs(p[1]) < width / 2.0)
+        if len(held) < 4 or len(loaded) < 4:
+            raise RuntimeError(f"cantilever nodes hold {len(held)} load {len(loaded)}")
+        cloads = _share(loaded, 2, build_cantilever.force)
+        return [(held, 1, 3)], cloads, (0.0, build_cantilever.force, 0.0), {}
+
+    def classify():
+        gmsh.model.occ.synchronize()
+        return {gmsh.model.getEntities(3)[0][1]: "al"}
+
+    build_cantilever.size_hook = size_hook
+    build_cantilever.loads = loads
+    return classify()
+
+
+build_cantilever.h = 0.70
+build_cantilever.force = STOP_FORCE_N
+
+
+def _save_convergence(rows):
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.2, 4.0))
+    xs = [row["h_bore_mm"] for row in rows]
+    ys = [row["peak"]["mpa"] for row in rows]
+    ax.plot(xs, ys, "o-", color="#9a3412")
+    ax.axhline(AL_YIELD / SF_MIN, color="#444", ls="--", lw=0.8, label="184 MPa (SF 1.5)")
+    ax.set_xlabel("Element size at the bore (mm)")
+    ax.set_ylabel("Peak von Mises (MPa)")
+    ax.set_title("Stop block mesh convergence, 77.6 N·m")
+    ax.invert_xaxis()
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    path = CONTOUR / "block_convergence.png"
+    fig.savefig(path, dpi=130)
+    plt.close(fig)
+    print(f"wrote {path}")
+
+
+def study():
+    """Three bore sizes, 30% steps, plus the pin, tab and lobe at 77.6 N·m."""
+    sizes = [0.50, 0.35, 0.245]
+    rows = []
+    finest_meta = None
+    for size in sizes:
+        got = run_block(size, max(size * 2.6, 0.9), STOP_FORCE_N, f"block_{size:.3f}")
+        finest_meta = got.pop("meta")
+        rows.append(got)
+    vm = {nid: _von_mises(s) for nid, s in finest_meta["stress"].items()}
+    _plot(
+        CONTOUR / "stop_pin_block.png",
+        finest_meta["coords"],
+        _surface(finest_meta["groups"]),
+        vm,
+        f"Stop block, 77.6 N·m, bore-end R0.30\npeak {rows[-1]['peak']['mpa']:.0f} MPa",
+        (22, -58),
+    )
+    fine, finest = rows[-2], rows[-1]
+    change = abs(finest["peak"]["mpa"] - fine["peak"]["mpa"]) / fine["peak"]["mpa"]
+    print(f"change between two finest: {change:.1%}")
+    _save_convergence(rows)
+
+    def pin_builder():
+        labels = build_pin()
+        pin_builder.size_hook = build_pin.size_hook
+        pin_builder.loads = build_pin.loads
+        return labels
+
+    print("\npin")
+    pin_meta = _run_case("stop_pin", pin_builder, order_first=1)
+    pin_peak = _peak_region(pin_meta)
+    # _peak_region uses AL_YIELD. Recompute against the pin yield.
+    pin_mpa = pin_peak["mpa"]
+    print(f"  pin {pin_mpa:.1f} MPa  SF vs 1200 = {PIN_YIELD / pin_mpa:.2f} at {pin_peak['xyz_mm']}")
+
+    def tab_builder():
+        labels = build_cantilever(16.0, 10.0, 4.0, 22.0)
+        tab_builder.size_hook = build_cantilever.size_hook
+        tab_builder.loads = build_cantilever.loads
+        return labels
+
+    print("\ntab root")
+    build_cantilever.force = STOP_FORCE_N
+    build_cantilever.h = 0.8
+    tab_meta = _run_case("tab_root", tab_builder, order_first=1)
+    tab_peak = _peak_region(tab_meta)
+    print(f"  tab {tab_peak['mpa']:.1f} MPa SF {tab_peak['sf']:.2f} at {tab_peak['xyz_mm']}")
+
+    def lobe_builder():
+        labels = build_cantilever(30.0, 8.0, 2.0, 18.0)
+        lobe_builder.size_hook = build_cantilever.size_hook
+        lobe_builder.loads = build_cantilever.loads
+        return labels
+
+    print("\nlobe root")
+    lobe_meta = _run_case("lobe_root", lobe_builder, order_first=1)
+    lobe_peak = _peak_region(lobe_meta)
+    print(f"  lobe {lobe_peak['mpa']:.1f} MPa SF {lobe_peak['sf']:.2f} at {lobe_peak['xyz_mm']}")
+
+    # Contour of the finest block, already written by _run_case? No, study
+    # calls _run_case not _case, so no PNG yet. Plot the finest meta we dropped.
+    # Re-run the finest only for the picture if needed. The last _run_case
+    # finalized gmsh; the meta was popped. Plot from a saved finest by
+    # running _case once more would duplicate the solve. Store before pop.
+    out = {
+        "convergence": rows,
+        "finest_change": change,
+        "converged": change < 0.05,
+        "pin_mpa": pin_mpa,
+        "pin_sf": PIN_YIELD / pin_mpa,
+        "pin_xyz_mm": pin_peak["xyz_mm"],
+        "tab": tab_peak,
+        "lobe": lobe_peak,
+        "hand_pin_mpa": 656.0,
+    }
+    path = SIM / "block_study.json"
+    path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(f"wrote {path}")
+    return 0 if out["converged"] and rows[-1]["peak"]["sf"] >= SF_MIN else 1
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "study":
+        raise SystemExit(study())
     raise SystemExit(main())

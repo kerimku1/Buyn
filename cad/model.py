@@ -88,6 +88,7 @@ from params import (
     OUTPUT_BOLT_R,
     PIN_FROM_FACE,
     PIN_FROM_INNER,
+    BORE_END_R,
     PIN_IN_BLOCK,
     PLATE_T,
     PROX_LEVER_ANGLE,
@@ -495,6 +496,13 @@ def stop_block(kit: str, name: str) -> cq.Shape:
         .val()
     )
     block = _cut(block, _cyl(STOP_PIN_D / 2.0, -PIN_IN_BLOCK, 0.4))
+    # D-020. Round the closed end of the bore. The hub-face mouth is left
+    # square so the pin's full diameter starts at the hub face.
+    def _bore_mouth(edge):
+        center = edge.Center()
+        return abs(center.z + PIN_IN_BLOCK) < 0.25 and math.hypot(center.x, center.y) < 0.5
+
+    block = Workplane(obj=block).edges().filter(_bore_mouth).fillet(BORE_END_R).val()
     if shim > 0:
         for x, y in bolts:
             block = _cut(block, _cyl(STOP_CB_D / 2.0, -BLOCK_AXIAL - 0.2, -BLOCK_AXIAL + STOP_CB_DEPTH, x, y))

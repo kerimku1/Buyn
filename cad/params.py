@@ -125,6 +125,10 @@ KITS = {
 STOP_PIN_D = 5.0
 STOP_PIN_L = 16.0  # Ø5 × 16, 6.35 in the lobe + 9.65 in the block
 PIN_IN_BLOCK = 9.65
+# D-020. Radius at the closed end of the blind bore, where the corrected
+# (unbonded) peak sits. The Ø5 diameter and the 9.65 mm depth to the
+# bottom are unchanged. All four blocks share this corner.
+BORE_END_R = 0.30
 LOBE_R = 53.0
 INDEX_R = 40.0
 INDEX_PITCH_DEG = 10.0

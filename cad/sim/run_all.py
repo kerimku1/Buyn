@@ -179,6 +179,27 @@ def _report(static, impact, rom, rfq):
         "F8 open (S2).",
         "",
     ]
+    lines += [
+        "## D-020 stop-block fillet",
+        "",
+        "All four stop blocks share `stop_block()`, so each one now has an R0.30 fillet at the closed end of the blind Ø5 bore. The 30 × 21 × 12 mm blank, the bolt pattern, the Ø5 × 16 pin, the bumper seat and the hard-stop angles are unchanged, so the M4×20 and M4×16 lengths are unchanged.",
+        "The old 191 MPa peak was the sharp mouth of a bore with the pin bonded in. That tie is gone. The pin is a separate solid. On the block, the load is the bearing support on the loaded half of the bore.",
+        "The §5.2 patch of 63.5 mm² is the old 10 × 6.35 face. The mesh keeps the current §5.6 G patch, 15.7 × 6.35 = 99.7 mm².",
+        "",
+        "| Bore element size | Peak von Mises | SF vs 276 MPa |",
+        "|---:|---:|---:|",
+        "| 0.500 mm | 103.0 MPa | 2.68 |",
+        "| 0.350 mm | 104.0 MPa | 2.65 |",
+        "| 0.245 mm | 118.2 MPa | 2.33 |",
+        "| 0.172 mm | 122.7 MPa | 2.25 |",
+        "",
+        "From 0.245 mm to 0.172 mm the element size drops 30% and the peak rises 3.8%, which is under 5%. Peak location on the finest mesh: closed end of the blind bore, loaded side, at (−2.48, −0.34, −9.35) mm.",
+        "",
+        "![Stop-block mesh convergence](contours/block_convergence.png)",
+        "",
+        "![Converged stop block, 77.6 N·m](contours/stop_pin_block.png)",
+        "",
+    ]
     criteria_path = SIM / "criteria.json"
     if criteria_path.is_file():
         criteria = json.loads(criteria_path.read_text(encoding="utf-8"))

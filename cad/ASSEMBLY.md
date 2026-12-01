@@ -45,6 +45,10 @@ Stop blocks and the pin, one stop at a time. The pin is Ø5 × 16 hardened, thro
 
 The elbow kit in the picture uses M4×20 on both stops. The knee extension block is the only M4×16 stop.
 
+Seat **BP-01** on the tab before the block goes on. The bumper is 20 × 6.35 × 4 mm, PU, Shore A about 90. It is load-path critical: the stop force is meant to go through it. Bond it so it cannot walk, and do not run a session on a bare tab.
+
+Torque the stop bolts to **2.5 N·m** (mech_calcs §5.3, dry, K = 0.2). Then paint a torque stripe across the head and the block, and across the nut and the hub on the M4×20 stops.
+
 The engraved mark has to match the stop. The bolt spacing is different on each block, and the hub is drilled only for that pair. If both screws will not pass, it is the wrong block.
 
 ## 4. Elbow kit, witness marks, 2.5 N·m
@@ -53,7 +57,7 @@ The engraved mark has to match the stop. The bolt spacing is different on each b
 
 Fit the proximal lever on the elbow hub and the distal lever on the distal hub. Two M5×20 screws and one Ø4 × 12 dowel on each lever. The forearm cuff uses the slot (stations 150 / 170 / 190 mm). The upper-arm cuff sits at 120 mm. Foam toward the limb. Straps are 25.4 mm hook-and-loop.
 
-Torque every IF-02 screw to **2.5 N·m** with a calibrated driver, 3 mm hex. One pass at 1.5 N·m, then 2.5 N·m, in a cross. Eight screws for the elbow kit. Record the driver ID.
+Torque every IF-02 screw to **2.5 N·m** with a calibrated driver, 3 mm hex (mech_calcs §4, preload 3.1 kN, K = 0.2). One pass at 1.5 N·m, then 2.5 N·m, in a cross. Eight screws for the elbow kit. Record the driver ID. The lever M5 screws are **4.5 N·m** (mech_calcs §3). The M3 flange screws, once the seller STEP confirms the length, are **1.0 N·m** (K = 0.2, about 60% of the M3 8.8 proof load). Stator-screw torque waits on that same STEP.
 
 After the final torque, paint a witness line across each IF-02 joint in two places, on opposite sides.
 
@@ -81,6 +85,7 @@ Power off. E-stop latched. Nobody wearing the device. Move the joint by hand.
 
 | Check | Pass | Fail |
 |---|---|---|
+| BP-01 bumper, before any motion | Both bumpers are present, seated on the tab, and undamaged. This is mandatory before every session. The bumper is load-path critical. | A bumper is missing, loose, cut, or torn. Do not run. Metal would take the stop load. |
 | Full range | The elbow runs from the extension bumper to the flexion bumper. Soft limits 0° and 120° (per D-016) are reached with both bumpers still clear. | A bumper touches inside 0–120°, or the arm cannot reach a soft limit. |
 | Hard stops | Extension seats at −5° and flexion at 125°. The matching bumper is in contact. The other bumper is clear. The engraved block matches the stop, and the bolt length matches step 3. | Metal hits metal, the wrong block is fitted, or a stop seats early. |
 | Knee, when fitted | Same test at 0° and 95°. Soft limits 5° and 90° stay clear of the bumpers. | Same failures. Knee extension must be the M4×16 block. |
@@ -98,9 +103,9 @@ Same checklist as `docs/kit_params.md`. Device off, E-stop latched, nobody weari
 1. Wipe both faces of each IF-02 joint, the dowels, the screws and the inserts with isopropyl. No oil, grease, anti-seize or thread-locker.
 2. Dowels and bores free of galling. Inserts undamaged. Faces flat. Old paint line removed.
 3. Seat both Ø4 dowels first. Then the four M4 screws on each joint, finger-tight, then a cross pattern.
-4. Stop block mark matches the stop: ELB-EXT, ELB-FLX, KNE-EXT, KNE-FLX. **M4×20 ONLY** with an ISO 7089 washer and an ISO 4032 nut on ELB-EXT, ELB-FLX and KNE-FLX. **M4×16 ONLY** on KNE-EXT. If both screws will not pass, the block is wrong or upside down.
-5. Every IF-02 screw to **2.5 N·m**. One pass at 1.5 N·m, then 2.5 N·m. Record the driver ID and the calibration date.
-6. Paint a witness line on each IF-02 joint, two places, opposite sides.
+4. Stop block mark matches the stop: ELB-EXT, ELB-FLX, KNE-EXT, KNE-FLX. **BP-01** is present, seated, and undamaged on each tab. No session without it. **M4×20 ONLY** with an ISO 7089 washer and an ISO 4032 nut on ELB-EXT, ELB-FLX and KNE-FLX. **M4×16 ONLY** on KNE-EXT. If both screws will not pass, the block is wrong or upside down.
+5. Every IF-02 screw to **2.5 N·m**. Stop bolts to **2.5 N·m** as well. One pass at 1.5 N·m, then 2.5 N·m. Record the driver ID and the calibration date.
+6. Paint a witness line on each IF-02 joint, two places, opposite sides. Stripe each stop bolt after the 2.5 N·m pass.
 7. Log the kit ID (10 kΩ elbow / 22 kΩ knee), the date, who, the driver, all eight screws at 2.5 N·m, faces clean and dry, witness lines, block marks, and the pins through the bores.
 8. Plug in the kit-ID connector. Confirm the kit. Confirm the 0° mark repeats within ±0.5° at the hard stop.
 

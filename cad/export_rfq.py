@@ -67,6 +67,7 @@ from params import (  # noqa: E402
     OUTPUT_BOLT_R,
     PIN_FROM_FACE,
     PIN_FROM_INNER,
+    BORE_END_R,
     PIN_IN_BLOCK,
     PLATE_T,
     PROX_LEVER_R0,
@@ -923,6 +924,8 @@ def draw_block(folder, shape, kit: str, name: str, svg_dir):
         "Critical",
         [
             "Blank 30.00 × 21.00 × 12.00 mm.",
+            f"Blind-bore corner R{BORE_END_R:.2f}.",
+            "Ø5 and 9.65 mm depth unchanged.",
             "X from −8 to +13, Y from −24 to +6.",
             "Pin is 6.00 mm from the contact",
             "face (+Y) and 8.00 mm from the",
