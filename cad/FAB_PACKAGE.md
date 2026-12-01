@@ -27,7 +27,7 @@ Shop hours below are first-article time on a mill or a drill press, one part. Th
 | SB-ELB-FLX | 1 | same | Engrave ELB-FLX. | BU shop | `RFQ/stop_blocks/sb_elb_flx.step` | Same blank. Bolt spacing 13.15 mm. | 0.8 h | Y |
 | SB-KNE-EXT | 1 | same | Engrave KNE-EXT. Tap M4, no counterbore. | BU shop | `RFQ/stop_blocks/sb_kne_ext.step` | Same blank. Bolt spacing 16.21 mm. Bolt holes Ø4.20 × 11 deep. | 0.8 h | later |
 | SB-KNE-FLX | 1 | same | Engrave KNE-FLX. | BU shop | `RFQ/stop_blocks/sb_kne_flx.step` | Same blank. Bolt spacing 19.20 mm. | 0.8 h | later |
-| Stop pin | 4 | Hardened steel, ISO 8734 type A, HRC 58–62 | Buy. Do not anodize. Inspect. | buy | `RFQ/stop_pins/stop_pin.step` | Ø5.00 to Ø5.02 × 16.00 mm. | 0.2 h | Y, qty 2 |
+| Stop pin | 4 | Hardened steel, ISO 8734 type A, HRC 58–62 | Buy. Do not anodize. Inspect. | buy | `RFQ/stop_pins/stop_pin.step` | Ø5.00 to Ø5.02 × 16.00 mm. Block-end chamfer ≥ 0.4 mm. Vent flat 0.25 mm on the block end only. | 0.2 h | Y, qty 2 |
 | Module column | 3 | 6061-T6/T651, ripped from 1/2 in plate | Mill the section. Do not finish the length until the actuator is measured. | BU shop | `RFQ/rig_parts/module_column.step` | Section 8.00 × 12.00 mm. Two Ø4.50 holes, 8.00 mm apart. Placeholder length 83.875 mm. | 0.4 h each | Y |
 | Cuff, elbow proximal | 1 | PETG, or nylon if the shop quotes SLA/MJF | Print. See settings below. | 3D print | `RFQ/cuffs/cuff_elbow_proximal.step` | 130 × 75 mm pad, wall 3 mm. M5 clearance in the lug. | 1.5 h | Y |
 | Cuff, elbow distal | 1 | same | Print. | 3D print | `RFQ/cuffs/cuff_elbow_distal.step` | 120 × 65 mm pad, wall 3 mm. | 1.5 h | Y |
@@ -42,11 +42,15 @@ Deburr every machined edge. Clear anodize or as-machined; as-machined is enough 
 
 **BP-01 is load-path critical.** No session without one on each stop. Bond it to the tab with **Loctite 480** (toughened cyanoacrylate, rubber to metal; full strength at 24 h per the TDS). New thickness is 4.0 ± 0.1 mm. Before every session, measure the thickness and tug the pad: a spring scale at 10 N, in the plane of the pad, for about 2 s. Pass only if the bond does not move and the pad is 3.8 mm or thicker, with permanent set at most 0.2 mm, and no crack or debond (mech_calcs §5.10). Replace it if any of those fail, and always after a rig-stage strike. A missing bumper puts the stop load onto bare aluminium.
 
-**Bore callout, all four blocks.** The blank is shared. Blind bore Ø5.00 +0.02/0, flat bottom (not a drill point), depth 9.65 ± 0.05 mm measured to the flat. Closed-end corner **R0.30 +0.10/−0.10** (the smallest allowed radius is R0.20). The pin is Ø5.00–5.02, a light transition fit in that bore. Retain the pin with Loctite 648; after the 24 h cure it must hold a 20 N axial tug. First article, and one block from each lot: pin gauge on the bore, and a radius gauge or an optical comparator on the fillet.
+**Bore callout, all four blocks.** The blank is shared. Blind bore Ø5.00 +0.02/0, flat bottom (not a drill point), depth 9.65 ± 0.05 mm measured to the flat. Closed-end corner **R0.30 +0.10/−0.10** (the smallest allowed radius is R0.20). The pin is Ø5.00–5.02, a light transition fit in that bore. The vent is on the pin, not a hole in the block, so this solid and the block FEA stay as they are. First article, and one block from each lot: pin gauge on the bore, and a radius gauge or an optical comparator on the fillet.
 
-**Before any powered stop,** run the unpowered 77.6 N·m proof in `cad/ASSEMBLY.md`. The actuator is not in that load path.
+**Pin callout.** Block end (the end that enters the bore): chamfer at least 0.4 mm × 45°, so the square end does not ride the R0.20–R0.40 fillet. Axial vent flat 0.25 mm deep on that end only, about 10 mm long, stopping before the lobe half. **Loctite 648 on the block end only.** None on the lobe half and none on the bumper side. After 24 h the pin must hold a 20 N axial tug out of the block.
 
-**Pin hardness, until the certificate arrives.** The 1,200 MPa yield is still an assumption. On one pin from each lot, if the vendor certificate is not in the packet, take a Rockwell C reading. Accept only 58–62 HRC. A reading outside that range rejects the lot. The certificate, when it arrives, is what closes the yield assumption.
+**Before any powered stop,** run the proof in `cad/ASSEMBLY.md`. It is a separate 6061-T651 arm, 25.4 × 6.35 mm, on the distal-hub M5 holes, with the kit lever off and the M3 flange screws out. 32.15 kg at 250 mm plus the arm's own weight is 79.0 N·m. The arm SF is 2.39 and each M5 SF is 3.44 at that torque. Replace BP-01 after the proof and repeat the pre-session check.
+
+**Pin certificate, OPEN.** The 1,200 MPa yield is still an assumption. On one pin from each lot, if the vendor certificate is not in the packet, take a Rockwell C reading. Accept only 58–62 HRC. A reading outside that range rejects the lot. The certificate, when it arrives, is what closes the yield assumption. Until then FEA-02 stays PROVISIONAL. The blank is in the pre-power list in `cad/ASSEMBLY.md`.
+
+**Stator M4 torque, OPEN.** The cell in the torque table is a blank. No power and no load until the seller manual or STEP value is written there and in the pre-power list.
 
 ## Torques
 

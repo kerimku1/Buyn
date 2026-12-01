@@ -1,8 +1,8 @@
 [
   {
     "case": "stop_pin_block",
-    "title": "Stop block, 77.6 N\u00b7m, distributed bore reaction, R0.30",
-    "load": "1,940 N on the 15.7\u00d76.35 mm patch (99.7 mm\u00b2, \u00a75.6 G), and the same force back on the loaded half of the bore as a distributed reaction. The bore is not fixed. Two separate runs, not a contact model: this block, then the pin alone. D-020 fillet R0.30. 61.8 N\u00b7m is this linear field times 61.8/77.6.",
+    "title": "Stop block, 77.6 N\u00b7m, governing fixed-band bound",
+    "load": "Governing block result is the fixed-band upper bound: 122.7 MPa, SF 2.25, at (\u22122.48, \u22120.34, \u22129.35) mm. The contour file is the distributed-reaction sensitivity (64.2 MPa, SF 4.30), not this governing number. Two separate runs, not a contact model. 61.8 N\u00b7m is the linear field times 61.8/77.6.",
     "max_von_mises_mpa": 664.7,
     "max_material": "hardened pin",
     "sf": 1.805,
@@ -13,13 +13,13 @@
       {
         "material": "6061-T6",
         "yield_mpa": 276.0,
-        "max_von_mises_mpa": 64.246,
-        "sf": 4.29598729882016,
+        "max_von_mises_mpa": 122.742,
+        "sf": 2.2486190546023366,
         "pass": true,
         "xyz_mm": [
-          -2.496,
-          -0.148,
-          -7.849
+          -2.477,
+          -0.34,
+          -9.35
         ]
       },
       {
@@ -55,7 +55,7 @@
     "face_delta_mm": 0.003044,
     "k_lin_n_per_mm": 637319.3166885677,
     "k_theta_nm_per_rad": 1019710.9067017084,
-    "peak_location": "Mid-depth of the \u00d85 bore wall, distributed reaction, 0.120 mm mesh. Not a fixed-node edge."
+    "peak_location": "Governing: fixed-band upper bound, 122.7 MPa, SF 2.25. Distributed reaction 64.2 MPa is sensitivity only."
   },
   {
     "case": "lever_elbow_distal",

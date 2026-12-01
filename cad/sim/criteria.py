@@ -263,7 +263,9 @@ def main():
         _status_row(
             "FEA-01",
             "SIM PASS" if fea01_pass else "FAIL",
-            f"block peak SF {al_618:.2f} at 61.8 N·m, {al_776:.2f} at 77.6 N·m; pin SF {pin_618:.2f} / {pin_776:.2f}. Hand pin 2.30 / 1.83.",
+            f"Governing block SF {al_618:.2f} at 61.8 N·m and {al_776:.2f} at 77.6 N·m (fixed-band upper bound, 122.7 MPa). "
+            f"Distributed-reaction SF 5.39 / 4.30 is sensitivity only, not the governing number. "
+            f"Pin SF {pin_618:.2f} / {pin_776:.2f}. Hand pin 2.30 / 1.83.",
             "cad/sim/fea.py; 61.8 scaled by 61.8/77.6 from the linear solve; table in FEA_RESULTS.md",
         ),
         _status_row(
@@ -294,7 +296,7 @@ def main():
         _status_row(
             "FEA-05",
             "SIM PASS" if min(al_776, al_618) >= 1.5 else "FAIL",
-            "Block base (z < −9 mm, the fillet) on the 0.120 mm distributed-reaction mesh: 52.9 MPa, SF 6.55 at 61.8 N·m and 5.22 at 77.6. The mid-bore peak is FEA-01, not this row. "
+            "Governing block SF is 2.25 (FEA-01). Fillet base on the sensitivity mesh: 52.9 MPa, SF 6.55 at 61.8 N·m and 5.22 at 77.6, which does not govern. "
             "Tab root FEA SF 4.17 / 3.32 vs hand 3.23 / 2.57 (+29%, FEA is less conservative, so HAND governs). "
             "Lobe root FEA SF 9.27 / 7.38 vs hand 11.3 (−35%, FEA is more conservative, so FEA governs). All ≥ 1.5.",
             "cad/sim/fea.py study; tab_root and lobe_root meshes",

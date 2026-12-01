@@ -135,7 +135,8 @@ def _report(static, impact, rom, rfq):
         "| knee | 0.65 rad/s | 74.0 N·m | 1.89 | 4.51 | both at least 1.5 |",
         "| knee | 0.90 rad/s | 102.4 N·m | 1.37 | 3.26 | pin under 1.5 |",
         "",
-        "Block stress in that table scales from the 64.2 MPa distributed-reaction peak, not from the rigid-band peak. "
+        "Block stress in that table scales from the 64.2 MPa sensitivity peak. "
+        "On the governing 122.7 MPa the same torques give block SF about 1.84 / 2.36 / 1.71, still above 1.5. The pin SFs do not change. "
         "The elbow kit-max and the knee 0.90 series bounds are still under 1.5 on the pin. "
         "Losing the bumper is not shown to be safe. These rows are bounds, not a measured impact.",
         "",
@@ -223,7 +224,8 @@ def _report(static, impact, rom, rfq):
         "| 0.172 mm | 122.7 MPa | 2.25 | (−2.48, −0.34, −9.35), about 0.1 mm outside the band |",
         "| 0.120 mm | 99.3 MPa | 2.78 | (−2.50, −0.16, −9.15), about 0.09 mm from the y = −0.25 edge |",
         "",
-        "0.172 mm to 0.120 mm is a 30% size drop and the peak fell 19%. That series has not flattened. Widening the band to y < 0.05 and −9.55 ≤ z ≤ −0.35 moved the 0.172 mm peak to (2.48, 0.10, −9.45), 120.7 MPa, which is the new edge. The fixed-band peak is a constraint artifact.",
+        "0.172 mm to 0.120 mm is a 30% size drop and the peak fell 19%. That series has not flattened. Widening the band to y < 0.05 and −9.55 ≤ z ≤ −0.35 moved the 0.172 mm peak to (2.48, 0.10, −9.45), 120.7 MPa, which is the new edge. The fixed-band peak is a constraint-edge upper bound, not a converged contact stress.",
+        "**Governing block SF is 2.25** at 77.6 N·m (122.7 MPa on the 0.172 mm fixed band; 2.82 at 61.8 N·m). That is the number used everywhere below. It is the higher stress of the two supports.",
         "",
         "### Distributed bore reaction (no bore DOF fixed)",
         "",
@@ -235,12 +237,12 @@ def _report(static, impact, rom, rfq):
         "| 0.172 mm | 62.6 MPa | 4.41 | +5.5% | (2.50, −0.11, −7.40) |",
         "| 0.120 mm | 64.2 MPa | 4.30 | +2.6% | (−2.50, −0.15, −7.85) |",
         "",
-        "The last 30% step changes the peak by 2.6%, which is under 5%. The step before that was +5.5%. The peak sits on the bore wall near mid-depth, not on a fixed-node edge. SF at 77.6 N·m is 4.30. At 61.8 N·m the same linear field is SF 5.39.",
+        "The last 30% step changes the peak by 2.6%, which is under 5%. The step before that was +5.5%. The peak sits on the bore wall near mid-depth, at the edge of the loaded half (x = ±2.50, y ≈ 0), because the reaction is an equal force per node, not a cosine distribution. SF 4.30 at 77.6 N·m (5.39 at 61.8) is supporting sensitivity only. It is not the governing block SF. A cosine or mouth-weighted case at 0.120 mm is the next FEA update; it is not in this commit.",
         "Second-order tets (C3D10) were tried again on the filleted block at 0.50 mm, with high-order optimization on. CalculiX rejected the mesh: `*ERROR in e_c3d: nonpositive jacobian` on elements 34220–34229. The published block numbers are linear tets.",
         "",
         "### Smallest fillet the tolerance allows",
         "",
-        "R0.20, distributed reaction, element size 0.172 mm, 77.6 N·m: peak 64.1 MPa, SF 4.30, at (2.50, −0.12, −6.45). That is the same mid-bore stress as R0.30, not the fillet. The closed end (z < −9 mm) is 40.9 MPa, SF 6.75. SF is above 1.5.",
+        "R0.20, distributed reaction, element size 0.172 mm, 77.6 N·m: peak 64.1 MPa at (2.50, −0.12, −6.45). That is the same mid-bore stress as R0.30, not the fillet. The closed end (z < −9 mm) is 40.9 MPa, SF 6.75. The fillet does not govern. The governing block SF remains 2.25.",
         "",
         "![Distributed-reaction convergence](contours/block_convergence.png)",
         "",
@@ -252,19 +254,19 @@ def _report(static, impact, rom, rfq):
         "",
         "| Finding | What changed |",
         "|---|---|",
-        "| S3 convergence / support edge | One more linear size, 0.120 mm. C3D10 rejected (nonpositive jacobian). Fixed band did not flatten and the peak followed the band edge. Distributed reaction: last step +2.6%, peak mid-bore, SF 4.30. The step before that was +5.5%. |",
+        "| S3 convergence / support edge | Governing block SF is 2.25 (fixed-band upper bound, 122.7 MPa). Distributed reaction SF 4.30 is sensitivity only. C3D10 rejected. A cosine weighting is the next FEA update, not this commit. |",
         "| S3 pin called a contact model | Labeled as two separate runs. No contact pair was added. |",
-        "| S3 R0.30 callout | FAB_PACKAGE, RFQ README and the four stop-block PDFs: R0.30 +0.10/−0.10, bore Ø5.00 +0.02/0, flat bottom, depth 9.65 ± 0.05 mm, pin gauge and radius gauge or comparator. R0.20 re-solved, SF 4.30. |",
-        "| S3 proof load before G4 | ASSEMBLY and FAB_PACKAGE: 77.6 N·m, actuator unpowered, 60 s, dial indicator, permanent set ≤ 0.02 mm, before any powered stop. |",
+        "| S3 R0.30 callout | FAB_PACKAGE, RFQ README and the four stop-block PDFs: R0.30 +0.10/−0.10, bore Ø5.00 +0.02/0, flat bottom, depth 9.65 ± 0.05 mm, pin gauge and radius gauge or comparator. R0.20 peak is mid-bore, so the fillet does not govern. Governing block SF stays 2.25. |",
+        "| S3 proof load | Dedicated 6061-T651 arm, 25.4 × 6.35 mm, on the distal-hub M5 holes. Kit lever off, M3 flange screws out. 32.15 kg at 0.250 m plus the arm's own weight is 79.0 N·m (1.8% over 77.6). Arm SF 2.39, each M5 SF 3.44. Indicator 0.01 mm on the block face and the pin, base on the proximal plate. Pass ≤ 0.02 mm. Replace BP-01 after the proof. The 1.25× spare option is withdrawn. |",
         "| S3 no-bumper numbers | Both the rigid-band table and the series table are labeled as stiffness bounds, not predictions. The rise from 174–241 to 280–387 N·m is the block-only spring. Series pin SF is 1.48 / 1.89 / 1.37. |",
         "| S3 BP-01 | Loctite 480, thickness 4.0 ± 0.1 mm, replace below 3.8 mm or if set exceeds 0.2 mm or if cracked or debonded (§5.10), 10 N tug, 0.05 mm feeler. In ASSEMBLY step 6, the kit-swap log, and FAB_PACKAGE. |",
-        "| S3 stator M4 | Blank field in ASSEMBLY step 2 and FAB_PACKAGE. No power and no load until it is filled from the seller manual. |",
-        "| S3 FEA-02 certificate | Still missing. Hardness check HRC 58–62, one pin per lot, is written in FAB_PACKAGE. Row stays PROVISIONAL. |",
+        "| S3 stator M4 | Still OPEN. Blank in the torque table and in the pre-power list. No value to enter until the seller manual or STEP arrives. |",
+        "| S3 FEA-02 certificate | Still OPEN and PROVISIONAL. Blank in the pre-power list. HRC 58–62 is interim only. |",
         "| S3 tab / lobe which governs | Tab: hand governs (FEA +29%). Lobe: FEA governs (−35%). Written under the FEA-01 table. |",
         "| S4 §5.2 still says 63.5 mm² | One line in §5.2 points at the §5.6 G 99.7 mm² patch, plus a changelog line. Version not bumped. |",
         "| S3 gauges | Protractor readable to 0.5°. Bumper seated: 0.05 mm feeler does not pass. Sign-off on the sheet. |",
         "| S3 drill template | 50 mm bar 50.0 ± 0.2 mm and 100 mm bar 100.0 ± 0.2 mm. Hole centers within 0.3 mm of the red mark. Sheets regenerated. |",
-        "| S3 pin retention | Loctite 648, 20 N axial tug after 24 h. In ASSEMBLY and FAB_PACKAGE. |",
+        "| S4 pin retention | Vented pin, not a hole in the block: 0.25 mm flat on the block end only, chamfer ≥ 0.4 mm on that end, Loctite 648 on the block end only. Block solid and block FEA unchanged. |",
         "| S3 FEA-03 and FEA-06 labeled SIM PASS | Relabeled HAND. They are the §5.6 hand values, not a mesh. |",
         "| FEA-10 | Stays PROVISIONAL. The cable is still not a solid. |",
         "| FEA-11 | Stays FAIL. Firmware was not edited. Tracked in PR #53. |",
@@ -297,9 +299,11 @@ def _report(static, impact, rom, rfq):
             lines.append(f"| {item['component']} | {item['load_nm']:.1f} | {fea} | {item['hand_sf']:.2f} |")
         lines.append("")
         lines.append(
+            "Governing block SF is 2.25 at 77.6 N·m (fixed-band upper bound). The distributed-reaction 4.30 is sensitivity only. "
             "Tab root: the hand SF governs (FEA is 29% higher, so less conservative). "
             "Lobe root: the FEA SF governs (FEA is 35% lower). "
-            "FEA-03 and FEA-06 are hand calculations, not FEA runs."
+            "FEA-03 and FEA-06 are hand calculations, not FEA runs. "
+            "FEA-02 and FEA-10 stay PROVISIONAL. FEA-11 stays FAIL until PR #53. F8 open (S2)."
         )
         lines.append("")
         lines.append("F8 open (S2).")

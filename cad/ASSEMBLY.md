@@ -52,7 +52,7 @@ The elbow kit in the picture uses M4×20 on both stops. The knee extension block
 
 Seat **BP-01** on the tab before the block goes on. The bumper is 20 × 6.35 × 4.0 ± 0.1 mm, PU, Shore A about 90. Bond it with **Loctite 480** (toughened cyanoacrylate, rubber to metal). Full strength is 24 h per the TDS. It is load-path critical. Do not run a session on a bare tab.
 
-The stop pin is Ø5.00–5.02 in a bore Ø5.00 +0.02/0. Wipe both with isopropyl, apply **Loctite 648** on the pin shank, and seat it in the blind bore. After 24 h it must hold a 20 N axial tug from a spring scale. A pin that creeps out fails the check.
+The stop pin is Ø5.00–5.02 in a bore Ø5.00 +0.02/0. The block end has a chamfer of at least 0.4 mm and a 0.25 mm axial vent flat on that end only, so the square end does not ride the fillet and the blind bore can vent. Wipe both parts with isopropyl. Put **Loctite 648 on the block end only** (the 9.65 mm that sits in the bore). Keep it off the lobe half and off the bumper side. Seat the chamfered end in the blind bore. After 24 h a 20 N axial tug, pulling the pin out of the block, must not move it. A pin that creeps out fails the check.
 
 Torque the stop bolts to **2.5 N·m** (mech_calcs §5.3, dry, K = 0.2). Then paint a torque stripe across the head and the block, and across the nut and the hub on the M4×20 stops.
 
@@ -101,11 +101,32 @@ Power off. E-stop latched. Nobody wearing the device. Move the joint by hand.
 
 Record pass or fail for each row before the joint is powered.
 
-## Static proof, before G4 and before any powered stop
+## Static proof, before any powered stop
 
-The actuator stays unpowered and is not in this load path, so the 77.6 N·m does not go through the gearbox (F8 stays open). Hang a calibrated weight on a lever at a measured station so the moment at the joint is 77.6 N·m (for example 19.4 kg at 0.40 m, or the equivalent). The joint is against the hard stop, BP-01 in place. Hold the load for 60 s, then remove it.
+Do this on each fitted hard stop, one at a time, before any powered stop. G4 is not open. F8 stays open (S2).
 
-Put a dial indicator on the stop block, stylus on the block face or the pin end, zeroed before the load. Pass only if the reading after unload is at most 0.02 mm and neither the block nor the pin shows a crack. One spare block may be loaded to 1.25 × 77.6 N·m, or until it yields, and the load at first permanent set recorded. Do this before any powered stop hit.
+The kit levers stay off. They were checked at 25 N·m, and their tips are at 0.23 m (elbow) and 0.35 m (knee). The proof uses a separate arm on the distal-hub lever-root holes.
+
+**Fixture.** 6061-T651 bar, 25.4 mm in the plane of rotation by 6.35 mm thick, from 50 mm to 280 mm from the joint axis. Two Ø5.5 holes at 60 mm and 100 mm, the same pair as the distal lever. Bolt it with the two M5 screws. The Ø4 dowel may clock it. Take the six M3 flange screws out, so the actuator flange is not in the load path. The actuator stays unpowered. The distal hub is held only by the hard stop, with BP-01 in place.
+
+**Load.** g = 9.81 m/s². The bar is 37,100 mm³, 0.100 kg, centroid at 165 mm, so its own moment is 0.16 N·m. Hang **32.15 kg at 250 mm**: 32.15 × 9.81 × 0.250 = 78.85 N·m. Total at the joint is **79.0 N·m**, which is 1.8% over 77.6 N·m and under 5%. Apply it slowly and hold it for 60 s, then unload.
+
+**Arm and bolts at 79.0 N·m** (hand calc, the full moment in the bar, which is conservative). Section modulus 6.35 × 25.4² / 6 = 683 mm³, so 79,000 / 683 = 116 MPa, SF 2.39 against 276 MPa. Each M5 sees 79.0 / 0.040 = 1,975 N. Against the §3 M5 8.8 shear capacity of 6.8 kN the SF is 3.44. Bearing in the 6.35 mm bar is 1,975 / (5 × 6.35) = 62 MPa, SF 4.4 against 276 MPa. The FAB M5 screws are class 12.9; the check uses the lower 8.8 number.
+
+**Indicator.** A dial indicator with 0.01 mm resolution or better. Clamp the base to the proximal hub plate, not to the block. Stylus on the stop-block contact face, travel in the tangential load direction. Zero with no weight. Read after unloading. Then the same base, stylus on the pin end. Pass only if both readings are at most 0.02 mm and neither the block nor the pin shows a crack.
+
+**After the proof,** discard that BP-01. Bond a new bumper with Loctite 480, wait the 24 h cure, and repeat the pre-session check (thickness, 0.05 mm feeler, 10 N tug) before the joint is powered. Refit the kit lever at 4.5 N·m. Put the M3 flange screws back only when the seller STEP has confirmed them.
+
+## Before first power
+
+G4 stays closed until the open lines below are filled. No power and no load until the stator line is filled and the proof above has passed.
+
+| Item | State | Record |
+|---|---|---|
+| Static proof | Required before power | Pass, date, who. BP-01 replaced after it, pre-session check repeated. |
+| Stator M4 torque | **OPEN.** Nothing to enter until the seller manual or STEP gives the number. | ________ N·m. Recorded by ________ on ________. |
+| Pin yield certificate | **OPEN. PROVISIONAL.** The 1,200 MPa yield stays an assumption. HRC 58–62 on one pin per lot is the interim check only. | Certificate: ________ (not received). Hardness: ________ HRC on pin ________. |
+| Output-flange M3, 1.0 N·m | Waits on the seller STEP. Do not treat it as closed. | Confirmed length and torque: ________. |
 
 ## 7. Kit-swap checklist
 

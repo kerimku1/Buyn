@@ -2,8 +2,8 @@
   "f8": "F8 open (S2)",
   "scale_61_8_over_77_6": 0.7963917525773196,
   "al_sf": {
-    "61.8": 5.39431414868033,
-    "77.6": 4.29598729882016
+    "61.8": 2.823508715811348,
+    "77.6": 2.2486190546023366
   },
   "pin_sf": {
     "61.8": 2.266472491909385,
@@ -87,13 +87,13 @@
     {
       "component": "block section",
       "load_nm": 61.8,
-      "fea_sf": 5.39431414868033,
+      "fea_sf": 2.823508715811348,
       "hand_sf": 45.0
     },
     {
       "component": "block section",
       "load_nm": 77.6,
-      "fea_sf": 4.29598729882016,
+      "fea_sf": 2.2486190546023366,
       "hand_sf": 36.0
     },
     {
@@ -275,7 +275,7 @@
     {
       "id": "FEA-01",
       "result": "SIM PASS",
-      "number": "block peak SF 5.39 at 61.8 N\u00b7m, 4.30 at 77.6 N\u00b7m; pin SF 2.27 / 1.80. Hand pin 2.30 / 1.83.",
+      "number": "Governing block SF 2.82 at 61.8 N\u00b7m and 2.25 at 77.6 N\u00b7m (fixed-band upper bound, 122.7 MPa). Distributed-reaction SF 5.39 / 4.30 is sensitivity only, not the governing number. Pin SF 2.27 / 1.80. Hand pin 2.30 / 1.83.",
       "source": "cad/sim/fea.py; 61.8 scaled by 61.8/77.6 from the linear solve; table in FEA_RESULTS.md"
     },
     {
@@ -299,7 +299,7 @@
     {
       "id": "FEA-05",
       "result": "SIM PASS",
-      "number": "Block base (z < \u22129 mm, the fillet) on the 0.120 mm distributed-reaction mesh: 52.9 MPa, SF 6.55 at 61.8 N\u00b7m and 5.22 at 77.6. The mid-bore peak is FEA-01, not this row. Tab root FEA SF 4.17 / 3.32 vs hand 3.23 / 2.57 (+29%, FEA is less conservative, so HAND governs). Lobe root FEA SF 9.27 / 7.38 vs hand 11.3 (\u221235%, FEA is more conservative, so FEA governs). All \u2265 1.5.",
+      "number": "Governing block SF is 2.25 (FEA-01). Fillet base on the sensitivity mesh: 52.9 MPa, SF 6.55 at 61.8 N\u00b7m and 5.22 at 77.6, which does not govern. Tab root FEA SF 4.17 / 3.32 vs hand 3.23 / 2.57 (+29%, FEA is less conservative, so HAND governs). Lobe root FEA SF 9.27 / 7.38 vs hand 11.3 (\u221235%, FEA is more conservative, so FEA governs). All \u2265 1.5.",
       "source": "cad/sim/fea.py study; tab_root and lobe_root meshes"
     },
     {
