@@ -45,7 +45,7 @@ def _report(static, impact, rom, rfq):
     lines = [
         "# FEA and build checks",
         "",
-        "These results are **theoretical until bench-verified**. No geometry was changed.",
+        "These results are **theoretical until bench-verified**. The nominal solid is the D-020 fillet, R0.30. This pass does not change that solid.",
         "A static or impact case fails when any safety factor is under **1.5**.",
         "Yields are the values already in `docs/mech_calcs.md`: 6061-T6/T651 **276 MPa**, hardened pin **1,200 MPa**.",
         "QA criteria FEA-01 … FEA-13 are scored at the bottom. A static case still fails the working rule when SF is under 1.5.",
@@ -81,16 +81,22 @@ def _report(static, impact, rom, rfq):
     lines += [
         "### Stop stiffness used for the impact",
         "",
-        f"Mean face deflection under 1,940 N is {stop['face_delta_mm']:.4f} mm.",
-        f"Linear stiffness {stop['k_lin_n_per_mm']:.0f} N/mm.",
-        f"Rotational stiffness at r = 40 mm is {stop['k_theta_nm_per_rad']:.0f} N·m/rad.",
+        "Two springs, both bounds. Neither is a prediction.",
+        f"Rigid-bore band (block alone): face deflection {stop['face_delta_mm']:.4f} mm, "
+        f"{stop['k_lin_n_per_mm']:.0f} N/mm, {stop['k_theta_nm_per_rad']:.0f} N·m/rad at r = 40 mm. "
+        "This is the stiff bound in the table below.",
+        "Series of block, pin and lobe is in the paragraph after the table. "
+        "The block term there is the distributed-reaction face, not this rigid band.",
         "",
         "## Stop impact",
         "",
         impact["model"],
         "",
         "The 61.8–77.6 N·m band is the bumper-limited theoretical peak already in mech_calcs. "
-        "This table uses the metal spring instead, so a peak outside the band is a comparison, not a new load case.",
+        "The rows below are a **stiff upper bound**, not a prediction: the spring is the block face on a rigid bore band, "
+        "with the pin and the lobe left out. Peak torque scales with the square root of that stiffness, "
+        "so dropping the pin and the lobe (the face went from about 0.0079 mm on the old tied mesh to about 0.003 mm) "
+        "is why these peaks rose from 174–241 N·m to the 280–387 N·m range. That is a model change, not a new measurement.",
         "",
         "| Stop | Speed | Peak torque | vs 61.8–77.6 N·m | Peak pin stress | Pin SF | Peak block stress | Block SF | Pass/fail |",
         "|---|---:|---:|---|---:|---:|---:|---:|---|",
@@ -113,6 +119,25 @@ def _report(static, impact, rom, rfq):
         f"Elbow J and knee J are in the rows above via `impact.json` "
         f"(elbow dummy {impact['rows'][0]['dummy_mass_kg']} kg at {impact['rows'][0]['dummy_radius_m']} m, "
         f"knee dummy {impact['rows'][-1]['dummy_mass_kg']} kg at {impact['rows'][-1]['dummy_radius_m']} m).",
+        "",
+        "### Series bound (block + pin + lobe)",
+        "",
+        "1/k = 1/k_block + 1/k_pin + 1/k_lobe, each from its own run at 1,940 N. "
+        "Block face on the distributed reaction, 0.120 mm mesh: 0.00472 mm (k = 410,800 N/mm). "
+        "Pin, loaded half against the held shank: 0.03345 mm (k = 58,000 N/mm). "
+        "Lobe cantilever: 0.00538 mm (k = 360,500 N/mm). "
+        "Series k = 44,500 N/mm, k_θ = 71,300 N·m/rad. "
+        "The pin bending is most of that compliance. The §5.4 rotor inertia 6.4×10⁻³ kg·m² is still an assumption (TBD-STEP); it is not added here.",
+        "",
+        "| Stop | Speed | Series peak torque | Pin SF | Block SF | vs 1.5 |",
+        "|---|---:|---:|---:|---:|---|",
+        "| elbow | 1.51 rad/s | 94.8 N·m | 1.48 | 3.52 | pin under 1.5 |",
+        "| knee | 0.65 rad/s | 74.0 N·m | 1.89 | 4.51 | both at least 1.5 |",
+        "| knee | 0.90 rad/s | 102.4 N·m | 1.37 | 3.26 | pin under 1.5 |",
+        "",
+        "Block stress in that table scales from the 64.2 MPa distributed-reaction peak, not from the rigid-band peak. "
+        "The elbow kit-max and the knee 0.90 series bounds are still under 1.5 on the pin. "
+        "Losing the bumper is not shown to be safe. These rows are bounds, not a measured impact.",
         "",
         "## Range of motion",
         "",
@@ -174,30 +199,76 @@ def _report(static, impact, rom, rfq):
     lines += [
         "",
         "Solver: Gmsh tetrahedra, CalculiX (`ccx`) linear static, millimetres and newtons. "
-        "The pin is bonded into the block. Contours are nodal von Mises. "
+        "The block and the pin are two separate runs, not a contact model. Contours are nodal von Mises. "
         "The 61.8 N·m column is the 77.6 N·m field scaled by 61.8/77.6, which is exact for this linear solve. "
         "F8 open (S2).",
         "",
     ]
     lines += [
-        "## D-020 stop-block fillet",
+        "## D-020 fillet and the QA convergence check",
         "",
-        "All four stop blocks share `stop_block()`, so each one now has an R0.30 fillet at the closed end of the blind Ø5 bore. The 30 × 21 × 12 mm blank, the bolt pattern, the Ø5 × 16 pin, the bumper seat and the hard-stop angles are unchanged, so the M4×20 and M4×16 lengths are unchanged.",
-        "The old 191 MPa peak was the sharp mouth of a bore with the pin bonded in. That tie is gone. The pin is a separate solid. On the block, the load is the bearing support on the loaded half of the bore.",
-        "The §5.2 patch of 63.5 mm² is the old 10 × 6.35 face. The mesh keeps the current §5.6 G patch, 15.7 × 6.35 = 99.7 mm².",
+        "All four stop blocks share `stop_block()`. Nominal closed-end fillet is R0.30. The 30 × 21 × 12 mm blank, the bolt pattern, the Ø5 × 16 pin, the bumper seat and the hard-stop angles are unchanged. The drawing tolerance is R0.30 +0.10/−0.10, so the smallest allowed radius is R0.20. The solid was not changed for that callout.",
+        "The block and the pin are two separate runs. This is not a contact model. The block carries the face load and a bore reaction. The pin is solved on its own.",
+        "The §5.2 patch of 63.5 mm² is the old 10 × 6.35 face. The mesh keeps the current §5.6 G patch, 15.7 × 6.35 = 99.7 mm². §5.2 now points at §5.6 G.",
         "",
-        "| Bore element size | Peak von Mises | SF vs 276 MPa |",
-        "|---:|---:|---:|",
-        "| 0.500 mm | 103.0 MPa | 2.68 |",
-        "| 0.350 mm | 104.0 MPa | 2.65 |",
-        "| 0.245 mm | 118.2 MPa | 2.33 |",
-        "| 0.172 mm | 122.7 MPa | 2.25 |",
+        "### Fixed bore band (the support QA flagged)",
         "",
-        "From 0.245 mm to 0.172 mm the element size drops 30% and the peak rises 3.8%, which is under 5%. Peak location on the finest mesh: closed end of the blind bore, loaded side, at (−2.48, −0.34, −9.35) mm.",
+        "Nodes on the loaded half of the bore, y < −0.25 and −9.2 ≤ z ≤ −1.0, were fixed in X and Y.",
         "",
-        "![Stop-block mesh convergence](contours/block_convergence.png)",
+        "| Element size | Peak | SF | Location (mm) |",
+        "|---:|---:|---:|---|",
+        "| 0.500 mm | 103.0 MPa | 2.68 | (−2.49, −0.25, −8.95) |",
+        "| 0.350 mm | 104.0 MPa | 2.65 | (−2.50, 0.03, −8.63) |",
+        "| 0.245 mm | 118.2 MPa | 2.33 | (−2.49, −0.24, −9.14) |",
+        "| 0.172 mm | 122.7 MPa | 2.25 | (−2.48, −0.34, −9.35), about 0.1 mm outside the band |",
+        "| 0.120 mm | 99.3 MPa | 2.78 | (−2.50, −0.16, −9.15), about 0.09 mm from the y = −0.25 edge |",
         "",
-        "![Converged stop block, 77.6 N·m](contours/stop_pin_block.png)",
+        "0.172 mm to 0.120 mm is a 30% size drop and the peak fell 19%. That series has not flattened. Widening the band to y < 0.05 and −9.55 ≤ z ≤ −0.35 moved the 0.172 mm peak to (2.48, 0.10, −9.45), 120.7 MPa, which is the new edge. The fixed-band peak is a constraint artifact.",
+        "",
+        "### Distributed bore reaction (no bore DOF fixed)",
+        "",
+        "The same 1,940 N is applied +Y on the loaded half of the bore and −Y on the face. The hub face is fixed in Z. A far corner (x > 11, y < −20) is fixed in X and Y so the block cannot float. Nothing on the bore is fixed.",
+        "",
+        "| Element size | Peak | SF | Change from the previous size | Location (mm) |",
+        "|---:|---:|---:|---:|---|",
+        "| 0.245 mm | 59.4 MPa | 4.65 | — | (2.50, 0.00, −7.91) |",
+        "| 0.172 mm | 62.6 MPa | 4.41 | +5.5% | (2.50, −0.11, −7.40) |",
+        "| 0.120 mm | 64.2 MPa | 4.30 | +2.6% | (−2.50, −0.15, −7.85) |",
+        "",
+        "The last 30% step changes the peak by 2.6%, which is under 5%. The step before that was +5.5%. The peak sits on the bore wall near mid-depth, not on a fixed-node edge. SF at 77.6 N·m is 4.30. At 61.8 N·m the same linear field is SF 5.39.",
+        "Second-order tets (C3D10) were tried again on the filleted block at 0.50 mm, with high-order optimization on. CalculiX rejected the mesh: `*ERROR in e_c3d: nonpositive jacobian` on elements 34220–34229. The published block numbers are linear tets.",
+        "",
+        "### Smallest fillet the tolerance allows",
+        "",
+        "R0.20, distributed reaction, element size 0.172 mm, 77.6 N·m: peak 64.1 MPa, SF 4.30, at (2.50, −0.12, −6.45). That is the same mid-bore stress as R0.30, not the fillet. The closed end (z < −9 mm) is 40.9 MPa, SF 6.75. SF is above 1.5.",
+        "",
+        "![Distributed-reaction convergence](contours/block_convergence.png)",
+        "",
+        "![Fixed-band convergence, not accepted](contours/block_band_convergence.png)",
+        "",
+        "![Stop block, distributed reaction, 0.120 mm, 77.6 N·m](contours/stop_pin_block.png)",
+        "",
+        "## QA review response",
+        "",
+        "| Finding | What changed |",
+        "|---|---|",
+        "| S3 convergence / support edge | One more linear size, 0.120 mm. C3D10 rejected (nonpositive jacobian). Fixed band did not flatten and the peak followed the band edge. Distributed reaction: last step +2.6%, peak mid-bore, SF 4.30. The step before that was +5.5%. |",
+        "| S3 pin called a contact model | Labeled as two separate runs. No contact pair was added. |",
+        "| S3 R0.30 callout | FAB_PACKAGE, RFQ README and the four stop-block PDFs: R0.30 +0.10/−0.10, bore Ø5.00 +0.02/0, flat bottom, depth 9.65 ± 0.05 mm, pin gauge and radius gauge or comparator. R0.20 re-solved, SF 4.30. |",
+        "| S3 proof load before G4 | ASSEMBLY and FAB_PACKAGE: 77.6 N·m, actuator unpowered, 60 s, dial indicator, permanent set ≤ 0.02 mm, before any powered stop. |",
+        "| S3 no-bumper numbers | Both the rigid-band table and the series table are labeled as stiffness bounds, not predictions. The rise from 174–241 to 280–387 N·m is the block-only spring. Series pin SF is 1.48 / 1.89 / 1.37. |",
+        "| S3 BP-01 | Loctite 480, thickness 4.0 ± 0.1 mm, replace below 3.8 mm or if set exceeds 0.2 mm or if cracked or debonded (§5.10), 10 N tug, 0.05 mm feeler. In ASSEMBLY step 6, the kit-swap log, and FAB_PACKAGE. |",
+        "| S3 stator M4 | Blank field in ASSEMBLY step 2 and FAB_PACKAGE. No power and no load until it is filled from the seller manual. |",
+        "| S3 FEA-02 certificate | Still missing. Hardness check HRC 58–62, one pin per lot, is written in FAB_PACKAGE. Row stays PROVISIONAL. |",
+        "| S3 tab / lobe which governs | Tab: hand governs (FEA +29%). Lobe: FEA governs (−35%). Written under the FEA-01 table. |",
+        "| S4 §5.2 still says 63.5 mm² | One line in §5.2 points at the §5.6 G 99.7 mm² patch, plus a changelog line. Version not bumped. |",
+        "| S3 gauges | Protractor readable to 0.5°. Bumper seated: 0.05 mm feeler does not pass. Sign-off on the sheet. |",
+        "| S3 drill template | 50 mm bar 50.0 ± 0.2 mm and 100 mm bar 100.0 ± 0.2 mm. Hole centers within 0.3 mm of the red mark. Sheets regenerated. |",
+        "| S3 pin retention | Loctite 648, 20 N axial tug after 24 h. In ASSEMBLY and FAB_PACKAGE. |",
+        "| S3 FEA-03 and FEA-06 labeled SIM PASS | Relabeled HAND. They are the §5.6 hand values, not a mesh. |",
+        "| FEA-10 | Stays PROVISIONAL. The cable is still not a solid. |",
+        "| FEA-11 | Stays FAIL. Firmware was not edited. Tracked in PR #53. |",
+        "| F8 | F8 open (S2). |",
         "",
     ]
     criteria_path = SIM / "criteria.json"
@@ -225,6 +296,12 @@ def _report(static, impact, rom, rfq):
             fea = "not meshed" if item["fea_sf"] is None else f"{item['fea_sf']:.2f}"
             lines.append(f"| {item['component']} | {item['load_nm']:.1f} | {fea} | {item['hand_sf']:.2f} |")
         lines.append("")
+        lines.append(
+            "Tab root: the hand SF governs (FEA is 29% higher, so less conservative). "
+            "Lobe root: the FEA SF governs (FEA is 35% lower). "
+            "FEA-03 and FEA-06 are hand calculations, not FEA runs."
+        )
+        lines.append("")
         lines.append("F8 open (S2).")
         lines.append("")
     path = SIM / "FEA_RESULTS.md"
@@ -233,12 +310,14 @@ def _report(static, impact, rom, rfq):
 
 
 def main():
-    _run("templates.py")
-    _run("fea.py")
-    _run("impact.py")
-    _run("rom_sweep.py")
-    _run("rfq_check.py")
-    _run("render_steps.py")
+    report_only = len(sys.argv) > 1 and sys.argv[1] == "report"
+    if not report_only:
+        _run("templates.py")
+        _run("fea.py")
+        _run("impact.py")
+        _run("rom_sweep.py")
+        _run("rfq_check.py")
+        _run("render_steps.py")
     _run("criteria.py")
     _report(_load("fea_static.json"), _load("impact.json"), _load("rom.json"), _load("rfq.json"))
     return 0

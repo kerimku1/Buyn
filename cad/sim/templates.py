@@ -26,7 +26,7 @@ RED = Color(0.75, 0.05, 0.05)
 GRAY = Color(0.45, 0.45, 0.45)
 PINK = Color(1, 0.86, 0.86)
 NOTE = (
-    "Print at 100% scale. Do not fit to page. Measure the 50 mm bar before drilling.",
+    "Print at 100% scale. Do not fit to page. The 50 mm bar must read 50.0 ± 0.2 mm and the 100 mm bar 100.0 ± 0.2 mm.",
     "View from +Z. Do not mirror. Placeholder pattern from cad/params.py until the seller STEP arrives.",
     "Red is drilled or machined at assembly. Black is already in the STEP: pin the sheet there.",
 )
@@ -163,22 +163,29 @@ class Pen:
         self.text(x2 + 1.5, y2 + 1.5, words, 7)
 
 
-def _assert_bar(path):
-    text = path.read_bytes().decode("latin1", errors="ignore")
-    target = 50.0 * 72.0 / 25.4
+def _has_span(text, length_mm):
+    target = length_mm * 72.0 / 25.4
     nums = []
     for line in text.splitlines():
         found = [float(n) for n in re.findall(r"\d+\.\d+", line)]
-        for a, b in zip(found, found[1:]):
-            if abs(abs(b - a) - target) < 0.25:
-                return
+        for i, a in enumerate(found):
+            for b in found[i + 1 : i + 6]:
+                if abs(abs(b - a) - target) < 0.25:
+                    return True
         nums.extend(found)
     ordered = sorted(set(round(n, 3) for n in nums))
     for i, a in enumerate(ordered):
-        for b in ordered[i + 1 : i + 15]:
+        for b in ordered[i + 1 : i + 20]:
             if abs(b - a - target) < 0.25:
-                return
-    raise SystemExit(f"{path.name} has no 50 mm bar in PDF user space")
+                return True
+    return False
+
+
+def _assert_bar(path):
+    text = path.read_bytes().decode("latin1", errors="ignore")
+    for length in (50.0, 100.0):
+        if not _has_span(text, length):
+            raise SystemExit(f"{path.name} has no {length:.0f} mm bar in PDF user space")
 
 
 def _sheet(path, width, height, title, notes, ox, oy, draw):
@@ -202,8 +209,14 @@ def _sheet(path, width, height, title, notes, ox, oy, draw):
     pdf.setLineWidth(0.5)
     pdf.line(x0, y0 - 1.6 * mm, x0, y0 + 1.6 * mm)
     pdf.line(x0 + 50 * mm, y0 - 1.6 * mm, x0 + 50 * mm, y0 + 1.6 * mm)
+    y1 = 20 * mm
+    pdf.setLineWidth(0.8)
+    pdf.line(x0, y1, x0 + 100 * mm, y1)
+    pdf.setLineWidth(0.5)
+    pdf.line(x0, y1 - 1.6 * mm, x0, y1 + 1.6 * mm)
+    pdf.line(x0 + 100 * mm, y1 - 1.6 * mm, x0 + 100 * mm, y1 + 1.6 * mm)
     pdf.setFont("Helvetica", 8)
-    pdf.drawString(x0, 8 * mm, "50 mm. Print at 100%. This bar must measure 50 mm.")
+    pdf.drawString(x0, 8 * mm, "50 mm bar: 50.0 ± 0.2 mm. 100 mm bar: 100.0 ± 0.2 mm. Hole centers within 0.3 mm of the red marks.")
     draw(Pen(pdf, ox, oy))
     pdf.save()
     _assert_bar(path)

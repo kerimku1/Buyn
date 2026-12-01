@@ -1,0 +1,116 @@
+{
+  "quadratic": {
+    "ok": false,
+    "error": "jacobian\n        determinant in element       34220\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34221\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34222\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34223\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34224\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34225\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34226\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34227\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34228\n\n *ERROR in e_c3d: nonpositive jacobian\n        determinant in element       34229\n\n"
+  },
+  "runs": [
+    {
+      "h_bore_mm": 0.12,
+      "h_bulk_mm": 0.9,
+      "force_n": 1940.0,
+      "peak": {
+        "mpa": 99.3218631085679,
+        "xyz_mm": [
+          -2.495,
+          -0.158,
+          -9.148
+        ],
+        "sf": 2.778844368820455
+      },
+      "base": {
+        "mpa": 99.3218631085679,
+        "xyz_mm": [
+          -2.495,
+          -0.158,
+          -9.148
+        ],
+        "sf": 2.778844368820455
+      },
+      "face_delta_mm": 0.0028599372666666665,
+      "order": 1,
+      "support": "band",
+      "radius_mm": null
+    },
+    {
+      "h_bore_mm": 0.172,
+      "h_bulk_mm": 0.9,
+      "force_n": 1940.0,
+      "peak": {
+        "mpa": 120.67903064497493,
+        "xyz_mm": [
+          2.482,
+          0.1,
+          -9.448
+        ],
+        "sf": 2.2870584767287623
+      },
+      "base": {
+        "mpa": 120.67903064497493,
+        "xyz_mm": [
+          2.482,
+          0.1,
+          -9.448
+        ],
+        "sf": 2.2870584767287623
+      },
+      "face_delta_mm": 0.0026838881333333332,
+      "order": 1,
+      "support": "extended",
+      "radius_mm": null
+    },
+    {
+      "h_bore_mm": 0.172,
+      "h_bulk_mm": 0.9,
+      "force_n": 1940.0,
+      "peak": {
+        "mpa": 62.641700660058326,
+        "xyz_mm": [
+          2.498,
+          -0.111,
+          -7.396
+        ],
+        "sf": 4.406010646131507
+      },
+      "base": {
+        "mpa": 54.684349185480855,
+        "xyz_mm": [
+          -2.496,
+          -0.148,
+          -9.06
+        ],
+        "sf": 5.047147933750673
+      },
+      "face_delta_mm": 0.0045637746,
+      "order": 1,
+      "support": "pressure",
+      "radius_mm": null
+    },
+    {
+      "h_bore_mm": 0.172,
+      "h_bulk_mm": 0.9,
+      "force_n": 1940.0,
+      "peak": {
+        "mpa": 76.1194132906396,
+        "xyz_mm": [
+          -2.954,
+          0.135,
+          -8.609
+        ],
+        "sf": 3.625881862044511
+      },
+      "base": {
+        "mpa": 64.95104893263002,
+        "xyz_mm": [
+          2.487,
+          0.256,
+          -9.065
+        ],
+        "sf": 4.249354006372998
+      },
+      "face_delta_mm": 0.0026601701986754965,
+      "order": 1,
+      "support": "extended",
+      "radius_mm": 0.2
+    }
+  ]
+}

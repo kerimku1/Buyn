@@ -1,6 +1,6 @@
 # FEA and build checks
 
-These results are **theoretical until bench-verified**. No geometry was changed.
+These results are **theoretical until bench-verified**. The nominal solid is the D-020 fillet, R0.30. This pass does not change that solid.
 A static or impact case fails when any safety factor is under **1.5**.
 Yields are the values already in `docs/mech_calcs.md`: 6061-T6/T651 **276 MPa**, hardened pin **1,200 MPa**.
 QA criteria FEA-01 … FEA-13 are scored at the bottom. A static case still fails the working rule when SF is under 1.5.
@@ -9,17 +9,17 @@ QA criteria FEA-01 … FEA-13 are scored at the bottom. A static case still fail
 
 | Case | Max von Mises | SF | Max deflection | Pass/fail |
 |---|---:|---:|---:|---|
-| Stop block, 77.6 N·m, bore-end fillet R0.30 | 6061-T6 123 MPa (SF 2.25), hardened pin 665 MPa (SF 1.80) | 1.80 | 0.012 mm | PASS |
+| Stop block, 77.6 N·m, distributed bore reaction, R0.30 | 6061-T6 64 MPa (SF 4.30), hardened pin 665 MPa (SF 1.80) | 1.80 | 0.012 mm | PASS |
 | Distal elbow lever, 25 N·m | 6061-T6 28 MPa (SF 9.81) | 9.81 | 0.200 mm | PASS |
 | Distal knee lever, 25 N·m | 6061-T6 34 MPa (SF 8.18) | 8.18 | 0.702 mm | PASS |
 | IF-02 output adapter, 77.6 N·m | 6061-T6 91 MPa (SF 3.03) | 3.03 | 0.006 mm | PASS |
 
-### Stop block, 77.6 N·m, bore-end fillet R0.30
+### Stop block, 77.6 N·m, distributed bore reaction, R0.30
 
-1,940 N on the 15.7×6.35 mm patch (99.7 mm², §5.6 G). The pin is not bonded; the loaded half of the Ø5 bore is the bearing support. D-020 fillet R0.30 at the closed end of the bore. 61.8 N·m is this linear field times 61.8/77.6.
+1,940 N on the 15.7×6.35 mm patch (99.7 mm², §5.6 G), and the same force back on the loaded half of the bore as a distributed reaction. The bore is not fixed. Two separate runs, not a contact model: this block, then the pin alone. D-020 fillet R0.30. 61.8 N·m is this linear field times 61.8/77.6.
 Element order 1. Reaction imbalance 0.0%.
 
-![von Mises, Stop block, 77.6 N·m, bore-end fillet R0.30](contours/stop_pin_block.png)
+![von Mises, Stop block, 77.6 N·m, distributed bore reaction, R0.30](contours/stop_pin_block.png)
 
 ### Distal elbow lever, 25 N·m
 
@@ -43,15 +43,15 @@ Element order 1. Reaction imbalance 0.0%.
 ![von Mises, IF-02 output adapter, 77.6 N·m](contours/if02_plate.png)
 ### Stop stiffness used for the impact
 
-Mean face deflection under 1,940 N is 0.0030 mm.
-Linear stiffness 637319 N/mm.
-Rotational stiffness at r = 40 mm is 1019711 N·m/rad.
+Two springs, both bounds. Neither is a prediction.
+Rigid-bore band (block alone): face deflection 0.0030 mm, 637319 N/mm, 1019711 N·m/rad at r = 40 mm. This is the stiff bound in the table below.
+Series of block, pin and lobe is in the paragraph after the table. The block term there is the distributed-reaction face, not this rigid band.
 
 ## Stop impact
 
-Rigid joint, point masses at the kit COM and the rig dummy COM from kit_params. J = m_kit*r_kit^2 + m_dummy*r_dummy^2. No actuator rotor (still TBD-STEP) and no motor torque held. The stop is the linear spring from the pin/block FEA, k = 1,940 N / face deflection, k_theta = k * (0.040 m)^2. Peak torque = sqrt(2*k_theta*KE). Stress scales from the 77.6 N·m static case. The PU bumper is not in this spring.
+Stiff upper bound, not a prediction. Point masses at the kit COM and the rig dummy. No actuator rotor (the §5.4 value 6.4e-3 kg·m² is still an assumption) and no motor torque held. The spring is the block face on a rigid bore band only, so the pin and the lobe are missing and the peak is high. Peak torque = sqrt(2*k_theta*KE). Stress scales from the 77.6 N·m static case. The PU bumper is not in this spring.
 
-The 61.8–77.6 N·m band is the bumper-limited theoretical peak already in mech_calcs. This table uses the metal spring instead, so a peak outside the band is a comparison, not a new load case.
+The 61.8–77.6 N·m band is the bumper-limited theoretical peak already in mech_calcs. The rows below are a **stiff upper bound**, not a prediction: the spring is the block face on a rigid bore band, with the pin and the lobe left out. Peak torque scales with the square root of that stiffness, so dropping the pin and the lobe (the face went from about 0.0079 mm on the old tied mesh to about 0.003 mm) is why these peaks rose from 174–241 N·m to the 280–387 N·m range. That is a model change, not a new measurement.
 
 | Stop | Speed | Peak torque | vs 61.8–77.6 N·m | Peak pin stress | Pin SF | Peak block stress | Block SF | Pass/fail |
 |---|---:|---:|---|---:|---:|---:|---:|---|
@@ -63,6 +63,18 @@ The 61.8–77.6 N·m band is the bumper-limited theoretical peak already in mech
 | knee flexion | 0.90 rad/s (D-015 ceiling) | 387.3 N·m | above | 3318 MPa | 0.36 | 613 MPa | 0.45 | FAIL |
 
 Inertia is the kit distal mass and the rig dummy only. Elbow J and knee J are in the rows above via `impact.json` (elbow dummy 1.8 kg at 0.17 m, knee dummy 2.5 kg at 0.26 m).
+
+### Series bound (block + pin + lobe)
+
+1/k = 1/k_block + 1/k_pin + 1/k_lobe, each from its own run at 1,940 N. Block face on the distributed reaction, 0.120 mm mesh: 0.00472 mm (k = 410,800 N/mm). Pin, loaded half against the held shank: 0.03345 mm (k = 58,000 N/mm). Lobe cantilever: 0.00538 mm (k = 360,500 N/mm). Series k = 44,500 N/mm, k_θ = 71,300 N·m/rad. The pin bending is most of that compliance. The §5.4 rotor inertia 6.4×10⁻³ kg·m² is still an assumption (TBD-STEP); it is not added here.
+
+| Stop | Speed | Series peak torque | Pin SF | Block SF | vs 1.5 |
+|---|---:|---:|---:|---:|---|
+| elbow | 1.51 rad/s | 94.8 N·m | 1.48 | 3.52 | pin under 1.5 |
+| knee | 0.65 rad/s | 74.0 N·m | 1.89 | 4.51 | both at least 1.5 |
+| knee | 0.90 rad/s | 102.4 N·m | 1.37 | 3.26 | pin under 1.5 |
+
+Block stress in that table scales from the 64.2 MPa distributed-reaction peak, not from the rigid-band peak. The elbow kit-max and the knee 0.90 series bounds are still under 1.5 on the pin. Losing the bumper is not shown to be safe. These rows are bounds, not a measured impact.
 
 ## Range of motion
 
@@ -94,26 +106,72 @@ Largest bounding-box delta is cuff_elbow_distal at 0.0000 mm. Largest volume del
 - Impact knee flexion at 0.65 rad/s: pin SF 0.50, block SF 0.62. Design not changed.
 - Impact knee flexion at 0.90 rad/s: pin SF 0.36, block SF 0.45. Design not changed.
 
-Solver: Gmsh tetrahedra, CalculiX (`ccx`) linear static, millimetres and newtons. The pin is bonded into the block. Contours are nodal von Mises. The 61.8 N·m column is the 77.6 N·m field scaled by 61.8/77.6, which is exact for this linear solve. F8 open (S2).
+Solver: Gmsh tetrahedra, CalculiX (`ccx`) linear static, millimetres and newtons. The block and the pin are two separate runs, not a contact model. Contours are nodal von Mises. The 61.8 N·m column is the 77.6 N·m field scaled by 61.8/77.6, which is exact for this linear solve. F8 open (S2).
 
-## D-020 stop-block fillet
+## D-020 fillet and the QA convergence check
 
-All four stop blocks share `stop_block()`, so each one now has an R0.30 fillet at the closed end of the blind Ø5 bore. The 30 × 21 × 12 mm blank, the bolt pattern, the Ø5 × 16 pin, the bumper seat and the hard-stop angles are unchanged, so the M4×20 and M4×16 lengths are unchanged.
-The old 191 MPa peak was the sharp mouth of a bore with the pin bonded in. That tie is gone. The pin is a separate solid. On the block, the load is the bearing support on the loaded half of the bore.
-The §5.2 patch of 63.5 mm² is the old 10 × 6.35 face. The mesh keeps the current §5.6 G patch, 15.7 × 6.35 = 99.7 mm².
+All four stop blocks share `stop_block()`. Nominal closed-end fillet is R0.30. The 30 × 21 × 12 mm blank, the bolt pattern, the Ø5 × 16 pin, the bumper seat and the hard-stop angles are unchanged. The drawing tolerance is R0.30 +0.10/−0.10, so the smallest allowed radius is R0.20. The solid was not changed for that callout.
+The block and the pin are two separate runs. This is not a contact model. The block carries the face load and a bore reaction. The pin is solved on its own.
+The §5.2 patch of 63.5 mm² is the old 10 × 6.35 face. The mesh keeps the current §5.6 G patch, 15.7 × 6.35 = 99.7 mm². §5.2 now points at §5.6 G.
 
-| Bore element size | Peak von Mises | SF vs 276 MPa |
-|---:|---:|---:|
-| 0.500 mm | 103.0 MPa | 2.68 |
-| 0.350 mm | 104.0 MPa | 2.65 |
-| 0.245 mm | 118.2 MPa | 2.33 |
-| 0.172 mm | 122.7 MPa | 2.25 |
+### Fixed bore band (the support QA flagged)
 
-From 0.245 mm to 0.172 mm the element size drops 30% and the peak rises 3.8%, which is under 5%. Peak location on the finest mesh: closed end of the blind bore, loaded side, at (−2.48, −0.34, −9.35) mm.
+Nodes on the loaded half of the bore, y < −0.25 and −9.2 ≤ z ≤ −1.0, were fixed in X and Y.
 
-![Stop-block mesh convergence](contours/block_convergence.png)
+| Element size | Peak | SF | Location (mm) |
+|---:|---:|---:|---|
+| 0.500 mm | 103.0 MPa | 2.68 | (−2.49, −0.25, −8.95) |
+| 0.350 mm | 104.0 MPa | 2.65 | (−2.50, 0.03, −8.63) |
+| 0.245 mm | 118.2 MPa | 2.33 | (−2.49, −0.24, −9.14) |
+| 0.172 mm | 122.7 MPa | 2.25 | (−2.48, −0.34, −9.35), about 0.1 mm outside the band |
+| 0.120 mm | 99.3 MPa | 2.78 | (−2.50, −0.16, −9.15), about 0.09 mm from the y = −0.25 edge |
 
-![Converged stop block, 77.6 N·m](contours/stop_pin_block.png)
+0.172 mm to 0.120 mm is a 30% size drop and the peak fell 19%. That series has not flattened. Widening the band to y < 0.05 and −9.55 ≤ z ≤ −0.35 moved the 0.172 mm peak to (2.48, 0.10, −9.45), 120.7 MPa, which is the new edge. The fixed-band peak is a constraint artifact.
+
+### Distributed bore reaction (no bore DOF fixed)
+
+The same 1,940 N is applied +Y on the loaded half of the bore and −Y on the face. The hub face is fixed in Z. A far corner (x > 11, y < −20) is fixed in X and Y so the block cannot float. Nothing on the bore is fixed.
+
+| Element size | Peak | SF | Change from the previous size | Location (mm) |
+|---:|---:|---:|---:|---|
+| 0.245 mm | 59.4 MPa | 4.65 | — | (2.50, 0.00, −7.91) |
+| 0.172 mm | 62.6 MPa | 4.41 | +5.5% | (2.50, −0.11, −7.40) |
+| 0.120 mm | 64.2 MPa | 4.30 | +2.6% | (−2.50, −0.15, −7.85) |
+
+The last 30% step changes the peak by 2.6%, which is under 5%. The step before that was +5.5%. The peak sits on the bore wall near mid-depth, not on a fixed-node edge. SF at 77.6 N·m is 4.30. At 61.8 N·m the same linear field is SF 5.39.
+Second-order tets (C3D10) were tried again on the filleted block at 0.50 mm, with high-order optimization on. CalculiX rejected the mesh: `*ERROR in e_c3d: nonpositive jacobian` on elements 34220–34229. The published block numbers are linear tets.
+
+### Smallest fillet the tolerance allows
+
+R0.20, distributed reaction, element size 0.172 mm, 77.6 N·m: peak 64.1 MPa, SF 4.30, at (2.50, −0.12, −6.45). That is the same mid-bore stress as R0.30, not the fillet. The closed end (z < −9 mm) is 40.9 MPa, SF 6.75. SF is above 1.5.
+
+![Distributed-reaction convergence](contours/block_convergence.png)
+
+![Fixed-band convergence, not accepted](contours/block_band_convergence.png)
+
+![Stop block, distributed reaction, 0.120 mm, 77.6 N·m](contours/stop_pin_block.png)
+
+## QA review response
+
+| Finding | What changed |
+|---|---|
+| S3 convergence / support edge | One more linear size, 0.120 mm. C3D10 rejected (nonpositive jacobian). Fixed band did not flatten and the peak followed the band edge. Distributed reaction: last step +2.6%, peak mid-bore, SF 4.30. The step before that was +5.5%. |
+| S3 pin called a contact model | Labeled as two separate runs. No contact pair was added. |
+| S3 R0.30 callout | FAB_PACKAGE, RFQ README and the four stop-block PDFs: R0.30 +0.10/−0.10, bore Ø5.00 +0.02/0, flat bottom, depth 9.65 ± 0.05 mm, pin gauge and radius gauge or comparator. R0.20 re-solved, SF 4.30. |
+| S3 proof load before G4 | ASSEMBLY and FAB_PACKAGE: 77.6 N·m, actuator unpowered, 60 s, dial indicator, permanent set ≤ 0.02 mm, before any powered stop. |
+| S3 no-bumper numbers | Both the rigid-band table and the series table are labeled as stiffness bounds, not predictions. The rise from 174–241 to 280–387 N·m is the block-only spring. Series pin SF is 1.48 / 1.89 / 1.37. |
+| S3 BP-01 | Loctite 480, thickness 4.0 ± 0.1 mm, replace below 3.8 mm or if set exceeds 0.2 mm or if cracked or debonded (§5.10), 10 N tug, 0.05 mm feeler. In ASSEMBLY step 6, the kit-swap log, and FAB_PACKAGE. |
+| S3 stator M4 | Blank field in ASSEMBLY step 2 and FAB_PACKAGE. No power and no load until it is filled from the seller manual. |
+| S3 FEA-02 certificate | Still missing. Hardness check HRC 58–62, one pin per lot, is written in FAB_PACKAGE. Row stays PROVISIONAL. |
+| S3 tab / lobe which governs | Tab: hand governs (FEA +29%). Lobe: FEA governs (−35%). Written under the FEA-01 table. |
+| S4 §5.2 still says 63.5 mm² | One line in §5.2 points at the §5.6 G 99.7 mm² patch, plus a changelog line. Version not bumped. |
+| S3 gauges | Protractor readable to 0.5°. Bumper seated: 0.05 mm feeler does not pass. Sign-off on the sheet. |
+| S3 drill template | 50 mm bar 50.0 ± 0.2 mm and 100 mm bar 100.0 ± 0.2 mm. Hole centers within 0.3 mm of the red mark. Sheets regenerated. |
+| S3 pin retention | Loctite 648, 20 N axial tug after 24 h. In ASSEMBLY and FAB_PACKAGE. |
+| S3 FEA-03 and FEA-06 labeled SIM PASS | Relabeled HAND. They are the §5.6 hand values, not a mesh. |
+| FEA-10 | Stays PROVISIONAL. The cable is still not a solid. |
+| FEA-11 | Stays FAIL. Firmware was not edited. Tracked in PR #53. |
+| F8 | F8 open (S2). |
 
 ## QA criteria FEA-01 … FEA-13
 
@@ -121,12 +179,12 @@ Hand-calc safety factors are the published §5.6 / §5.8 numbers. Mesh-convergen
 
 | Criterion | Result | Number | Source |
 |---|---|---|---|
-| FEA-01 | SIM PASS | block peak SF 2.82 at 61.8 N·m, 2.25 at 77.6 N·m; pin SF 2.27 / 1.80. Hand pin 2.30 / 1.83. | cad/sim/fea.py; 61.8 scaled by 61.8/77.6 from the linear solve; table in FEA_RESULTS.md |
-| FEA-02 | PROVISIONAL | Inputs match: 276/159 MPa, pin ≥1200/≥600, M4 proof 5.09 kN, preload 3.1 kN. Bore size 0.245 mm to 0.172 mm (30% smaller): peak 118.2 to 122.7 MPa, change 3.8% < 5%. Pin FEA 665 MPa vs hand bending 656 MPa is +1.3%, inside ±15%. Pin vendor certificate is still not in hand, so this row stays provisional. | cad/sim/fea.py study; contours/block_convergence.png |
-| FEA-03 | SIM PASS | Hand, pin carries F, no friction, no bolt shear: proof 1.57 / 1.56; +25% preload 1.75; nut strip 2.29 / 2.27; head bearing 1.92 / 1.90. Rejected shear path 1.46 / 1.40 is not used. | docs/mech_calcs.md §5.6 G (taken). cad/sim/fea.py does not put F into the bolts. |
-| FEA-04 | SIM PASS | Separate pin, not bonded. FEA 665 MPa at 77.6 N·m vs hand bending 656 MPa (+1.3%). SF 2.27 / 1.80 (hand 2.30 / 1.83). Shear-out hand 2.60 / 2.06. Bearing hand 8.62 / 6.86 and 5.67 / 4.52. | cad/sim/fea.py; hand values taken from §5.6 B and §5.8 |
-| FEA-05 | SIM PASS | Block base is the blind-bore fillet: SF 2.82 at 61.8 N·m and 2.25 at 77.6. Tab root FEA SF 4.17 / 3.32 (hand 3.23 / 2.57). Lobe root FEA SF 9.27 / 7.38 (hand 11.3 at 77.6). All ≥ 1.5. | cad/sim/fea.py study; tab_root and lobe_root meshes |
-| FEA-06 | SIM PASS | Friction-credit dowel bending hand SF 2.4 at 77.6 N·m (knee 5 kg) and 3.6 (knee 2.5 kg). No-friction hand SF 1.48 at 61.8 and 1.18 at 77.6, both under 1.5, kept visible. Plate FEA SF 3.81 / 3.03. Kit-swap checklist is in kit_params.md and ASSEMBLY.md. | docs/mech_calcs.md §5.6 E; cad/sim/fea.py if02_plate; docs/kit_params.md |
+| FEA-01 | SIM PASS | block peak SF 5.39 at 61.8 N·m, 4.30 at 77.6 N·m; pin SF 2.27 / 1.80. Hand pin 2.30 / 1.83. | cad/sim/fea.py; 61.8 scaled by 61.8/77.6 from the linear solve; table in FEA_RESULTS.md |
+| FEA-02 | PROVISIONAL | Inputs match: 276/159 MPa, pin ≥1200/≥600, M4 proof 5.09 kN, preload 3.1 kN. The fixed bore band did not flatten: 122.7 MPa at 0.172 mm, 99.3 MPa at 0.120 mm (−19%), and that peak sat about 0.1 mm from the band edge. Distributed bore reaction, no bore DOF fixed: 59.4 / 62.6 / 64.2 MPa at 0.245 / 0.172 / 0.120 mm. The last 30% step is +2.6%, under 5%. The step before that was +5.5%. C3D10 was rejected: CalculiX *ERROR in e_c3d, nonpositive jacobian, on the filleted mesh. Linear tets are what was solved. Pin FEA 665 MPa vs hand bending 656 MPa is +1.3%, inside ±15%. The pin certificate is still not in hand. FAB_PACKAGE now calls for HRC 58–62 on one pin per lot until it arrives, so this row stays provisional. | cad/sim/fea.py study; contours/block_convergence.png |
+| FEA-03 | HAND | Hand, pin carries F, no friction, no bolt shear: proof 1.57 / 1.56; +25% preload 1.75; nut strip 2.29 / 2.27; head bearing 1.92 / 1.90. Rejected shear path 1.46 / 1.40 is not used. | docs/mech_calcs.md §5.6 G (taken). cad/sim/fea.py does not put F into the bolts. |
+| FEA-04 | SIM PASS | Two separate runs, not a contact model: the block with a bearing load, then the pin alone. Pin FEA 665 MPa at 77.6 N·m vs hand bending 656 MPa (+1.3%). SF 2.27 / 1.80 (hand 2.30 / 1.83). Shear-out hand 2.60 / 2.06. Bearing hand 8.62 / 6.86 and 5.67 / 4.52. | cad/sim/fea.py; hand values taken from §5.6 B and §5.8 |
+| FEA-05 | SIM PASS | Block base (z < −9 mm, the fillet) on the 0.120 mm distributed-reaction mesh: 52.9 MPa, SF 6.55 at 61.8 N·m and 5.22 at 77.6. The mid-bore peak is FEA-01, not this row. Tab root FEA SF 4.17 / 3.32 vs hand 3.23 / 2.57 (+29%, FEA is less conservative, so HAND governs). Lobe root FEA SF 9.27 / 7.38 vs hand 11.3 (−35%, FEA is more conservative, so FEA governs). All ≥ 1.5. | cad/sim/fea.py study; tab_root and lobe_root meshes |
+| FEA-06 | HAND | Friction-credit dowel bending hand SF 2.4 at 77.6 N·m (knee 5 kg) and 3.6 (knee 2.5 kg). No-friction hand SF 1.48 at 61.8 and 1.18 at 77.6, both under 1.5, kept visible. Plate FEA SF 3.81 / 3.03. Kit-swap checklist is in kit_params.md and ASSEMBLY.md. | docs/mech_calcs.md §5.6 E; cad/sim/fea.py if02_plate; docs/kit_params.md |
 | FEA-07 | SIM PASS | Kept the §5.6 G patch, 15.7 × 6.35 = 99.7 mm² (pressure 15.5 / 19.5 MPa). §5.2's 63.5 mm² is the old 10 × 6.35 face; the current bumper seat is the wider one. Hand on 63.5 mm² is 9.8 and 30.5 MPa. Both are under the 184 MPa cap. No printed plastic in the stop path. | cad/sim/fea.py load patch; §5.2 and §5.6 G |
 | FEA-08 | SIM PASS | elbow 1.8 kg, 2.0 rad/s 1.65° / 52.6 N·m; knee 2.5 kg, 2.0 rad/s 2.04° / 65.1 N·m; knee 5 kg, 2.0 rad/s 2.44° / 77.6 N·m; knee 5 kg, 1.3 rad/s 1.94° / 61.8 N·m. Bus voltage not modelled. | cad/sim/criteria.py bumper model, k=1824 N·m/rad, T=22 N·m; §5.4 §5.8 |
 | FEA-09 | SIM PASS | knee 90 kg, 0.65 rad/s 0.78° / 24.9 N·m / shank 13.8 kPa, thigh 14.4 kPa; knee 90 kg, 0.9 rad/s 1.04° / 33.2 N·m / shank 18.4 kPa, thigh 19.2 kPa; elbow 90 kg, 1.0 rad/s 0.57° / 18.1 N·m / forearm 15.5 kPa, upper arm 15.5 kPa. Max cuff 19.2 kPa. Trip caps from §5.7: elbow 1.51/1.36, knee 1.05/0.94 rad/s. | cad/sim/criteria.py; §5.7; T=3 N·m |
@@ -147,11 +205,11 @@ Hand-calc safety factors are the published §5.6 / §5.8 numbers. Mesh-convergen
 | pin bearing in block | 77.6 | not meshed | 6.86 |
 | pin bearing in lobe | 61.8 | not meshed | 5.67 |
 | pin bearing in lobe | 77.6 | not meshed | 4.52 |
-| tab root | 61.8 | not meshed | 3.23 |
-| tab root | 77.6 | not meshed | 2.57 |
-| lobe root | 77.6 | not meshed | 11.30 |
-| block section | 61.8 | 2.82 | 45.00 |
-| block section | 77.6 | 2.25 | 36.00 |
+| tab root | 61.8 | 4.17 | 3.23 |
+| tab root | 77.6 | 3.32 | 2.57 |
+| lobe root | 77.6 | 7.38 | 11.30 |
+| block section | 61.8 | 5.39 | 45.00 |
+| block section | 77.6 | 4.30 | 36.00 |
 | bolts, proof, pin carries F | 61.8 | not meshed | 1.57 |
 | bolts, proof, pin carries F | 77.6 | not meshed | 1.56 |
 | bolts, +25% preload vs ultimate | 77.6 | not meshed | 1.75 |
@@ -162,5 +220,7 @@ Hand-calc safety factors are the published §5.6 / §5.8 numbers. Mesh-convergen
 | IF-02 dowel bending, friction credit, knee 5 kg | 77.6 | not meshed | 2.40 |
 | IF-02 dowel bending, no friction | 61.8 | not meshed | 1.48 |
 | IF-02 dowel bending, no friction | 77.6 | not meshed | 1.18 |
+
+Tab root: the hand SF governs (FEA is 29% higher, so less conservative). Lobe root: the FEA SF governs (FEA is 35% lower). FEA-03 and FEA-06 are hand calculations, not FEA runs.
 
 F8 open (S2).

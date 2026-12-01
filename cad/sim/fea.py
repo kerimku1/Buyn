@@ -104,7 +104,7 @@ def _point_size(size, pin_tags, pin_size):
 def _mesh_volumes(order, labels):
     """labels: volume tag -> material name ('al' or 'pin')."""
     gmsh.option.setNumber("Mesh.ElementOrder", order)
-    gmsh.option.setNumber("Mesh.HighOrderOptimize", 0)
+    gmsh.option.setNumber("Mesh.HighOrderOptimize", 1 if order == 2 else 0)
     gmsh.option.setNumber("Mesh.Optimize", 1)
     gmsh.model.mesh.clear()
     gmsh.model.mesh.generate(3)
@@ -415,12 +415,16 @@ def _balance(rf, expected):
     err2 = math.sqrt(sum((a - b) ** 2 for a, b in zip(rf, oppose)))
     ratio2 = err2 / ref
     used = min(ratio, ratio2)
+    # A pressure case applies +F and -F, so the net load is zero and the
+    # percentage against a 1 N reference is meaningless. Use newtons then.
+    if ref <= 1.0:
+        used = err / STOP_FORCE_N
     if used > 0.08:
         raise RuntimeError(f"reaction does not balance the load ({used:.1%})")
     return {"reaction_n": list(rf), "applied_n": list(expected), "imbalance": used}
 
 
-def _run_case(stem, build, order_first=2):
+def _run_case(stem, build, order_first=2, allow_linear_fallback=True):
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 0)
     try:
@@ -432,7 +436,8 @@ def _run_case(stem, build, order_first=2):
         if hook:
             hook(labels)
         last_jac = None
-        for order in (order_first, 1):
+        orders = (order_first,) if order_first == 1 or not allow_linear_fallback else (order_first, 1)
+        for order in orders:
             coords, groups = _mesh_volumes(order, labels)
             constraints, loads, expected, meta = build.loads(coords)
             try:
@@ -455,11 +460,11 @@ def _run_case(stem, build, order_first=2):
 
 
 def build_stop():
-    """Block alone. The pin is not bonded in.
+    """Block alone. The pin is a separate run, not a contact pair.
 
-    The bore mouth on the hub face (z = 0) carries BORE_MOUTH_R. The bumper
-    load is the §5.6 G patch (15.7 × 6.35 = 99.7 mm²). The pin's reaction is
-    a bearing support on the loaded half of the Ø5 bore, not a tied interface.
+    The closed end of the bore carries the D-020 fillet. The bumper load is
+    the §5.6 G patch (15.7 × 6.35 = 99.7 mm²). The pin's reaction is either a
+    fixed band on the bore or a distributed force. Nothing ties the two solids.
     """
     import sys
     from pathlib import Path
@@ -467,6 +472,7 @@ def build_stop():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from params import BORE_END_R
 
+    radius = build_stop.radius if build_stop.radius is not None else BORE_END_R
     occ = gmsh.model.occ
     box = occ.addBox(BLOCK_X0, BLOCK_Y0, BLOCK_Z0, BLOCK_DX, BLOCK_DY, BLOCK_DZ)
     hole = occ.addCylinder(0.0, 0.0, PIN_Z0, 0.0, 0.0, PIN_IN_BLOCK + 0.6, PIN_R)
@@ -480,24 +486,29 @@ def build_stop():
             mouth.append(tag)
     if not mouth:
         raise RuntimeError("bore mouth edge not found")
-    occ.fillet([vol], mouth, [BORE_END_R])
+    occ.fillet([vol], mouth, [radius])
 
     def size_hook(_labels):
         _balls([(0.0, 0.0, -4.5, 5.5, build_stop.h_bore)], build_stop.h_bulk)
 
     def loads(coords):
-        # Loaded half of the cylindrical bore (below the fillet). The pin
-        # pushes this wall; the nodes are held in the bore plane only.
-        bore = _select(
-            coords,
-            lambda p: 2.15 <= math.hypot(p[0], p[1]) <= 2.95
-            and p[1] < -0.25
-            and -9.2 <= p[2] <= -1.0,
-        )
+        # Two separate runs, not a contact pair. This run is the block
+        # alone. "band" is the original support (y < -0.25, z -9.2 to -1.0).
+        # "extended" moves that band past the old peak. "pressure" puts the
+        # pin reaction on as a distributed force and does not fix the bore.
+        mode = build_stop.support
+        on_bore = lambda p: 2.05 <= math.hypot(p[0], p[1]) <= 3.15
+        if mode == "extended":
+            bore = _select(coords, lambda p: on_bore(p) and p[1] < 0.05 and -9.55 <= p[2] <= -0.35)
+        elif mode == "pressure":
+            bore = _select(coords, lambda p: on_bore(p) and p[1] < -0.15 and -9.45 <= p[2] <= -0.55)
+        else:
+            bore = _select(coords, lambda p: on_bore(p) and p[1] < -0.25 and -9.2 <= p[2] <= -1.0)
         face = _select(
             coords,
             lambda p: p[2] > -0.4 and math.hypot(p[0], p[1]) > 3.6,
         )
+        anchor = _select(coords, lambda p: p[0] > 11.0 and p[1] < -20.0)
         # 15.7 mm × 6.35 mm = 99.7 mm², the backed patch in §5.6 G.
         # §5.2's 63.5 mm² is the old 10 × 6.35 face, superseded when the
         # tab was widened. The force is the same either way.
@@ -508,16 +519,18 @@ def build_stop():
         if len(loaded) < 8:
             loaded = _select(coords, lambda p: p[1] > 5.55)
         if len(bore) < 8:
-            raise RuntimeError(f"only {len(bore)} bore support nodes")
+            raise RuntimeError(f"only {len(bore)} bore nodes ({mode})")
         force = build_stop.force
         cloads = _share(loaded, 2, -force)
-        uys = [coords[n][1] for n, _, _ in cloads]
-        return (
-            [(bore, 1, 2), (face, 3, 3)],
-            cloads,
-            (0.0, -force, 0.0),
-            {"loaded": loaded, "mean_y": sum(uys) / len(uys)},
-        )
+        if mode == "pressure":
+            cloads = cloads + _share(bore, 2, force)
+            constraints = [(face, 3, 3), (anchor, 1, 2)]
+            expected = (0.0, 0.0, 0.0)
+        else:
+            constraints = [(bore, 1, 2), (face, 3, 3)]
+            expected = (0.0, -force, 0.0)
+        uys = [coords[n][1] for n, dof, val in cloads if dof == 2 and val < 0]
+        return constraints, cloads, expected, {"loaded": loaded, "mean_y": sum(uys) / max(len(uys), 1), "support": mode}
 
     def classify():
         gmsh.model.occ.synchronize()
@@ -535,6 +548,8 @@ def build_stop():
 build_stop.h_bore = 0.40
 build_stop.h_bulk = 1.20
 build_stop.force = STOP_FORCE_N
+build_stop.support = "band"
+build_stop.radius = None
 # The hole used to start at z = -9.65. Kept here so the support band matches.
 PIN_IN_BLOCK = 9.65
 
@@ -818,7 +833,7 @@ def build_pin():
         if len(loaded) < 8 or len(held) < 8:
             raise RuntimeError(f"pin nodes load {len(loaded)} hold {len(held)}")
         cloads = _share(loaded, 2, -build_pin.force)
-        return [(held, 1, 2)], cloads, (0.0, -build_pin.force, 0.0), {}
+        return [(held, 1, 2)], cloads, (0.0, -build_pin.force, 0.0), {"loaded": loaded}
 
     def classify():
         gmsh.model.occ.synchronize()
@@ -860,7 +875,7 @@ def build_cantilever(width, arm, fillet, length):
         if len(held) < 4 or len(loaded) < 4:
             raise RuntimeError(f"cantilever nodes hold {len(held)} load {len(loaded)}")
         cloads = _share(loaded, 2, build_cantilever.force)
-        return [(held, 1, 3)], cloads, (0.0, build_cantilever.force, 0.0), {}
+        return [(held, 1, 3)], cloads, (0.0, build_cantilever.force, 0.0), {"loaded": loaded}
 
     def classify():
         gmsh.model.occ.synchronize()
@@ -875,7 +890,7 @@ build_cantilever.h = 0.70
 build_cantilever.force = STOP_FORCE_N
 
 
-def _save_convergence(rows):
+def _save_convergence(rows, name="block_convergence.png", title="Stop block mesh convergence, 77.6 N·m"):
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(6.2, 4.0))
@@ -885,11 +900,11 @@ def _save_convergence(rows):
     ax.axhline(AL_YIELD / SF_MIN, color="#444", ls="--", lw=0.8, label="184 MPa (SF 1.5)")
     ax.set_xlabel("Element size at the bore (mm)")
     ax.set_ylabel("Peak von Mises (MPa)")
-    ax.set_title("Stop block mesh convergence, 77.6 N·m")
+    ax.set_title(title)
     ax.invert_xaxis()
     ax.legend(frameon=False)
     fig.tight_layout()
-    path = CONTOUR / "block_convergence.png"
+    path = CONTOUR / name
     fig.savefig(path, dpi=130)
     plt.close(fig)
     print(f"wrote {path}")
@@ -977,7 +992,168 @@ def study():
     return 0 if out["converged"] and rows[-1]["peak"]["sf"] >= SF_MIN else 1
 
 
+def _one_block(h_bore, h_bulk, support, radius, stem):
+    build_stop.h_bore = h_bore
+    build_stop.h_bulk = h_bulk
+    build_stop.support = support
+    build_stop.radius = radius
+    build_stop.force = STOP_FORCE_N
+    print(f"\n{stem} h={h_bore} support={support} R={radius}")
+    got = run_block(h_bore, h_bulk, STOP_FORCE_N, stem)
+    got.pop("meta", None)
+    got["support"] = support
+    got["radius_mm"] = radius
+    return got
+
+
+def _loaded_delta(meta, direction):
+    nodes = meta.get("loaded") or []
+    vals = [meta["disp"][n][direction] for n in nodes if n in meta["disp"]]
+    if not vals:
+        return None
+    return abs(sum(vals) / len(vals))
+
+
+def compliance():
+    """Load-point deflection of the pin and the lobe, each a separate run."""
+    out = {}
+
+    def pin():
+        labels = build_pin()
+        pin.size_hook = build_pin.size_hook
+        pin.loads = build_pin.loads
+        return labels
+
+    meta = _run_case("pin_compliance", pin, order_first=1)
+    delta = _loaded_delta(meta, 1)
+    out["pin_delta_mm"] = delta
+    out["pin_k_n_per_mm"] = STOP_FORCE_N / delta
+    print(f"pin δ {delta:.5f} mm")
+
+    def lobe():
+        labels = build_cantilever(30, 8, 2, 18)
+        lobe.size_hook = build_cantilever.size_hook
+        lobe.loads = build_cantilever.loads
+        return labels
+
+    meta = _run_case("lobe_compliance", lobe, order_first=1)
+    delta = _loaded_delta(meta, 1)
+    out["lobe_delta_mm"] = delta
+    out["lobe_k_n_per_mm"] = STOP_FORCE_N / delta
+    print(f"lobe δ {delta:.5f} mm")
+    path = SIM / "compliance.json"
+    path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print("wrote", path)
+    return 0
+
+
+def pressure_check():
+    """Convergence of the distributed bore reaction, plus R0.20 on that support."""
+    rows = []
+    plot_meta = None
+    for stem, h, radius in (
+        ("p245", 0.245, None),
+        ("p120", 0.120, None),
+        ("p172_r20", 0.172, 0.20),
+    ):
+        build_stop.h_bore = h
+        build_stop.h_bulk = 0.9
+        build_stop.support = "pressure"
+        build_stop.radius = radius
+        build_stop.force = STOP_FORCE_N
+        print(f"\n{stem}")
+        got = run_block(h, 0.9, STOP_FORCE_N, stem)
+        meta = got.pop("meta")
+        if stem == "p120":
+            plot_meta = meta
+            peak = got["peak"]
+            vm = {nid: _von_mises(s) for nid, s in meta["stress"].items()}
+            _plot(
+                CONTOUR / "stop_pin_block.png",
+                meta["coords"],
+                _surface(meta["groups"]),
+                vm,
+                f"Stop block, distributed bore reaction, 77.6 N·m\npeak {peak['mpa']:.0f} MPa at {peak['xyz_mm']}",
+                (22, -58),
+            )
+        got["support"] = "pressure"
+        got["radius_mm"] = radius
+        rows.append(got)
+        print("saved", stem, got["peak"])
+    if plot_meta is not None:
+        band = [
+            {"h_bore_mm": 0.500, "peak": {"mpa": 103.0}},
+            {"h_bore_mm": 0.350, "peak": {"mpa": 104.0}},
+            {"h_bore_mm": 0.245, "peak": {"mpa": 118.2}},
+            {"h_bore_mm": 0.172, "peak": {"mpa": 122.7}},
+            {"h_bore_mm": 0.120, "peak": {"mpa": 99.3}},
+        ]
+        # Pressure series: 0.245, the earlier 0.172 (62.6), and 0.120.
+        pressure_rows = [row for row in rows if row["radius_mm"] is None]
+        pressure_rows.append({"h_bore_mm": 0.172, "peak": {"mpa": 62.6}})
+        _save_convergence(
+            sorted(pressure_rows, key=lambda row: -row["h_bore_mm"]),
+            "block_convergence.png",
+            "Distributed bore reaction, 77.6 N·m",
+        )
+        _save_convergence(band, "block_band_convergence.png", "Fixed bore band, 77.6 N·m")
+    path = SIM / "pressure_check.json"
+    path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    print("wrote", path)
+    return 0
+
+
+def qa():
+    """QA follow-up: finer mesh, support-band check, quadratic retry, R0.20."""
+    out = {}
+    build_stop.support = "band"
+    build_stop.radius = None
+    build_stop.h_bore = 0.50
+    build_stop.h_bulk = 1.3
+    build_stop.force = STOP_FORCE_N
+
+    def builder():
+        labels = build_stop()
+        builder.size_hook = build_stop.size_hook
+        builder.loads = build_stop.loads
+        return labels
+
+    try:
+        meta = _run_case("quad_try", builder, order_first=2, allow_linear_fallback=False)
+        peak = _peak_region(meta)
+        out["quadratic"] = {"ok": True, "order": meta["order"], "peak_mpa": peak["mpa"], "sf": peak["sf"], "xyz_mm": peak["xyz_mm"]}
+        print("quadratic OK", out["quadratic"])
+    except Exception as exc:
+        text = str(exc)
+        out["quadratic"] = {"ok": False, "error": text[-800:]}
+        print("quadratic failed")
+        print(text[-400:])
+    rows = []
+    for stem, h, support, radius in (
+        ("h012_band", 0.120, "band", None),
+        ("h017_extended", 0.172, "extended", None),
+        ("h017_pressure", 0.172, "pressure", None),
+        ("h017_r020", 0.172, "extended", 0.20),
+    ):
+        try:
+            rows.append(_one_block(h, 0.9, support, radius, stem))
+        except Exception as exc:
+            rows.append({"stem": stem, "error": str(exc)[-500:]})
+            print("FAILED", stem, str(exc)[-300:])
+    out["runs"] = rows
+    path = SIM / "qa_followup.json"
+    path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print("wrote", path)
+    return 0
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "study":
         raise SystemExit(study())
+    if len(sys.argv) > 1 and sys.argv[1] == "qa":
+        raise SystemExit(qa())
+    if len(sys.argv) > 1 and sys.argv[1] == "compliance":
+        raise SystemExit(compliance())
+    if len(sys.argv) > 1 and sys.argv[1] == "pressure":
+        raise SystemExit(pressure_check())
     raise SystemExit(main())

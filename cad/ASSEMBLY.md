@@ -26,6 +26,11 @@ Bolt the three columns to the module plate (2× M4 each, 8 mm apart). If the sel
 
 Confirm the notch is the 245° cable exit and that 15 mm of air remains on each side of the bundle (IF-01). Seat the actuator. Do not machine the actuator.
 
+Print check, before any hole: the 50 mm bar measures 50.0 ± 0.2 mm and the 100 mm bar measures 100.0 ± 0.2 mm. After drilling, with the sheet still pinned, each new hole center is within 0.3 mm of the red mark. Sign the sheet: name, date, both bar readings, and "holes within 0.3 mm".
+
+Stator M4 torque, copied from the seller manual or the STEP: ________ N·m. Recorded by ________ on ________.
+**No power and no load until this line is filled.**
+
 The column length in the STEP is 83.875 mm for a 55 mm placeholder. If the real actuator length is different, finish the columns to 28.875 mm plus that measured length before this step.
 
 ## 3. Output adapter, stop pin, stop blocks
@@ -45,7 +50,9 @@ Stop blocks and the pin, one stop at a time. The pin is Ø5 × 16 hardened, thro
 
 The elbow kit in the picture uses M4×20 on both stops. The knee extension block is the only M4×16 stop.
 
-Seat **BP-01** on the tab before the block goes on. The bumper is 20 × 6.35 × 4 mm, PU, Shore A about 90. It is load-path critical: the stop force is meant to go through it. Bond it so it cannot walk, and do not run a session on a bare tab.
+Seat **BP-01** on the tab before the block goes on. The bumper is 20 × 6.35 × 4.0 ± 0.1 mm, PU, Shore A about 90. Bond it with **Loctite 480** (toughened cyanoacrylate, rubber to metal). Full strength is 24 h per the TDS. It is load-path critical. Do not run a session on a bare tab.
+
+The stop pin is Ø5.00–5.02 in a bore Ø5.00 +0.02/0. Wipe both with isopropyl, apply **Loctite 648** on the pin shank, and seat it in the blind bore. After 24 h it must hold a 20 N axial tug from a spring scale. A pin that creeps out fails the check.
 
 Torque the stop bolts to **2.5 N·m** (mech_calcs §5.3, dry, K = 0.2). Then paint a torque stripe across the head and the block, and across the nut and the hub on the M4×20 stops.
 
@@ -67,7 +74,7 @@ The pinch guard covers the open bay between the columns. The running gap between
 
 ![Elbow on the table with the 1.8 kg dummy](export/assembly/05_rig.png)
 
-Screw the module down to the 24 × 24 in plywood. The plywood is clamped to a bench. Put a protractor at the joint axis, readable to 1°, zeroed on the extension hard stop.
+Screw the module down to the 24 × 24 in plywood. The plywood is clamped to a bench. Put a protractor or an angle readout at the joint axis, readable to 0.5°, zeroed on the extension hard stop. The zero check passes only if it repeats within ±0.5°.
 
 Dummy holders slide on the distal lever and lock in 0.5 kg steps.
 
@@ -85,7 +92,7 @@ Power off. E-stop latched. Nobody wearing the device. Move the joint by hand.
 
 | Check | Pass | Fail |
 |---|---|---|
-| BP-01 bumper, before any motion | Both bumpers are present, seated on the tab, and undamaged. This is mandatory before every session. The bumper is load-path critical. | A bumper is missing, loose, cut, or torn. Do not run. Metal would take the stop load. |
+| BP-01 bumper, before any motion | Both pads are present. Thickness measures 3.8 mm or more (new is 4.0 ± 0.1 mm). A 0.05 mm feeler does not pass between the pad and the tab. A 10 N tug in the plane of the pad, about 2 s on a spring scale, does not move the bond. No crack, tear, or debond. Permanent set at most 0.2 mm. Record the thickness. Load-path critical. Replace after every rig-stage strike (mech_calcs §5.10). | Any of those fails, or the pad is missing. Do not run. Metal would take the stop load. |
 | Full range | The elbow runs from the extension bumper to the flexion bumper. Soft limits 0° and 120° (per D-016) are reached with both bumpers still clear. | A bumper touches inside 0–120°, or the arm cannot reach a soft limit. |
 | Hard stops | Extension seats at −5° and flexion at 125°. The matching bumper is in contact. The other bumper is clear. The engraved block matches the stop, and the bolt length matches step 3. | Metal hits metal, the wrong block is fitted, or a stop seats early. |
 | Knee, when fitted | Same test at 0° and 95°. Soft limits 5° and 90° stay clear of the bumpers. | Same failures. Knee extension must be the M4×16 block. |
@@ -93,6 +100,12 @@ Power off. E-stop latched. Nobody wearing the device. Move the joint by hand.
 | Cable loop | The stator cable leaves through the notch. A 15 mm shim fits on each side of the bundle, clear of the plate, the columns and the stator screws. The loop is slack at both hard stops. | The bundle touches the plate, or the loop goes tight at a stop. |
 
 Record pass or fail for each row before the joint is powered.
+
+## Static proof, before G4 and before any powered stop
+
+The actuator stays unpowered and is not in this load path, so the 77.6 N·m does not go through the gearbox (F8 stays open). Hang a calibrated weight on a lever at a measured station so the moment at the joint is 77.6 N·m (for example 19.4 kg at 0.40 m, or the equivalent). The joint is against the hard stop, BP-01 in place. Hold the load for 60 s, then remove it.
+
+Put a dial indicator on the stop block, stylus on the block face or the pin end, zeroed before the load. Pass only if the reading after unload is at most 0.02 mm and neither the block nor the pin shows a crack. One spare block may be loaded to 1.25 × 77.6 N·m, or until it yields, and the load at first permanent set recorded. Do this before any powered stop hit.
 
 ## 7. Kit-swap checklist
 
@@ -103,7 +116,7 @@ Same checklist as `docs/kit_params.md`. Device off, E-stop latched, nobody weari
 1. Wipe both faces of each IF-02 joint, the dowels, the screws and the inserts with isopropyl. No oil, grease, anti-seize or thread-locker.
 2. Dowels and bores free of galling. Inserts undamaged. Faces flat. Old paint line removed.
 3. Seat both Ø4 dowels first. Then the four M4 screws on each joint, finger-tight, then a cross pattern.
-4. Stop block mark matches the stop: ELB-EXT, ELB-FLX, KNE-EXT, KNE-FLX. **BP-01** is present, seated, and undamaged on each tab. No session without it. **M4×20 ONLY** with an ISO 7089 washer and an ISO 4032 nut on ELB-EXT, ELB-FLX and KNE-FLX. **M4×16 ONLY** on KNE-EXT. If both screws will not pass, the block is wrong or upside down.
+4. Stop block mark matches the stop: ELB-EXT, ELB-FLX, KNE-EXT, KNE-FLX. **BP-01** is bonded with Loctite 480, thickness recorded (replace below 3.8 mm, or if set exceeds 0.2 mm, or if cracked or debonded), and it holds a 10 N in-plane tug. No session without it. **M4×20 ONLY** with an ISO 7089 washer and an ISO 4032 nut on ELB-EXT, ELB-FLX and KNE-FLX. **M4×16 ONLY** on KNE-EXT. If both screws will not pass, the block is wrong or upside down.
 5. Every IF-02 screw to **2.5 N·m**. Stop bolts to **2.5 N·m** as well. One pass at 1.5 N·m, then 2.5 N·m. Record the driver ID and the calibration date.
 6. Paint a witness line on each IF-02 joint, two places, opposite sides. Stripe each stop bolt after the 2.5 N·m pass.
 7. Log the kit ID (10 kΩ elbow / 22 kΩ knee), the date, who, the driver, all eight screws at 2.5 N·m, faces clean and dry, witness lines, block marks, and the pins through the bores.

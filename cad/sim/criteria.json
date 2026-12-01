@@ -1,0 +1,355 @@
+{
+  "f8": "F8 open (S2)",
+  "scale_61_8_over_77_6": 0.7963917525773196,
+  "al_sf": {
+    "61.8": 5.39431414868033,
+    "77.6": 4.29598729882016
+  },
+  "pin_sf": {
+    "61.8": 2.266472491909385,
+    "77.6": 1.805
+  },
+  "plate_sf": {
+    "61.8": 3.81093282486709,
+    "77.6": 3.0349954713503373
+  },
+  "contact_mpa": {
+    "61.8": 15.496489468405215,
+    "77.6": 19.45837512537613
+  },
+  "components": [
+    {
+      "component": "pin von Mises",
+      "load_nm": 61.8,
+      "fea_sf": 2.266472491909385,
+      "hand_sf": 2.3
+    },
+    {
+      "component": "pin von Mises",
+      "load_nm": 77.6,
+      "fea_sf": 1.805,
+      "hand_sf": 1.83
+    },
+    {
+      "component": "pin shear-out",
+      "load_nm": 61.8,
+      "fea_sf": null,
+      "hand_sf": 2.6
+    },
+    {
+      "component": "pin shear-out",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 2.06
+    },
+    {
+      "component": "pin bearing in block",
+      "load_nm": 61.8,
+      "fea_sf": null,
+      "hand_sf": 8.62
+    },
+    {
+      "component": "pin bearing in block",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 6.86
+    },
+    {
+      "component": "pin bearing in lobe",
+      "load_nm": 61.8,
+      "fea_sf": null,
+      "hand_sf": 5.67
+    },
+    {
+      "component": "pin bearing in lobe",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 4.52
+    },
+    {
+      "component": "tab root",
+      "load_nm": 61.8,
+      "fea_sf": 4.17,
+      "hand_sf": 3.23
+    },
+    {
+      "component": "tab root",
+      "load_nm": 77.6,
+      "fea_sf": 3.32,
+      "hand_sf": 2.57
+    },
+    {
+      "component": "lobe root",
+      "load_nm": 77.6,
+      "fea_sf": 7.38,
+      "hand_sf": 11.3
+    },
+    {
+      "component": "block section",
+      "load_nm": 61.8,
+      "fea_sf": 5.39431414868033,
+      "hand_sf": 45.0
+    },
+    {
+      "component": "block section",
+      "load_nm": 77.6,
+      "fea_sf": 4.29598729882016,
+      "hand_sf": 36.0
+    },
+    {
+      "component": "bolts, proof, pin carries F",
+      "load_nm": 61.8,
+      "fea_sf": null,
+      "hand_sf": 1.57
+    },
+    {
+      "component": "bolts, proof, pin carries F",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 1.56
+    },
+    {
+      "component": "bolts, +25% preload vs ultimate",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 1.75
+    },
+    {
+      "component": "nut thread strip",
+      "load_nm": 61.8,
+      "fea_sf": null,
+      "hand_sf": 2.29
+    },
+    {
+      "component": "nut thread strip",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 2.27
+    },
+    {
+      "component": "head bearing",
+      "load_nm": 61.8,
+      "fea_sf": null,
+      "hand_sf": 1.92
+    },
+    {
+      "component": "head bearing",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 1.9
+    },
+    {
+      "component": "IF-02 dowel bending, friction credit, knee 5 kg",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 2.4
+    },
+    {
+      "component": "IF-02 dowel bending, no friction",
+      "load_nm": 61.8,
+      "fea_sf": null,
+      "hand_sf": 1.48
+    },
+    {
+      "component": "IF-02 dowel bending, no friction",
+      "load_nm": 77.6,
+      "fea_sf": null,
+      "hand_sf": 1.18
+    }
+  ],
+  "rig": [
+    {
+      "ke_j": 0.12346,
+      "overtravel_deg": 1.6512638617306417,
+      "peak_nm": 52.56766396046646,
+      "name": "elbow 1.8 kg, 2.0 rad/s",
+      "expect_deg": 1.65,
+      "expect_nm": 52.6,
+      "delta_deg": 0.0012638617306417466,
+      "pass": true
+    },
+    {
+      "ke_j": 0.376,
+      "overtravel_deg": 2.0442164426188314,
+      "peak_nm": 65.07723296591831,
+      "name": "knee 2.5 kg, 2.0 rad/s",
+      "expect_deg": 2.04,
+      "expect_nm": 65.1,
+      "delta_deg": 0.004216442618831362,
+      "pass": true
+    },
+    {
+      "ke_j": 0.714,
+      "overtravel_deg": 2.4368241214418425,
+      "peak_nm": 77.57582208118923,
+      "name": "knee 5 kg, 2.0 rad/s",
+      "expect_deg": 2.44,
+      "expect_nm": 77.6,
+      "delta_deg": 0.0031758785581574855,
+      "pass": true
+    },
+    {
+      "ke_j": 0.301665,
+      "overtravel_deg": 1.9414427009318973,
+      "peak_nm": 61.8054508830135,
+      "name": "knee 5 kg, 1.3 rad/s",
+      "expect_deg": 1.94,
+      "expect_nm": 61.8,
+      "delta_deg": 0.001442700931897356,
+      "pass": true
+    }
+  ],
+  "human": [
+    {
+      "ke_j": 0.129010375,
+      "overtravel_deg": 0.7821770138316163,
+      "peak_nm": 24.900453145996774,
+      "name": "knee 90 kg, 0.65 rad/s",
+      "kpa": {
+        "shank": 13.83358508110932,
+        "thigh": 14.409984459488877
+      },
+      "pass": true
+    },
+    {
+      "ke_j": 0.24733350000000004,
+      "overtravel_deg": 1.0424845253728185,
+      "peak_nm": 33.1872921607752,
+      "name": "knee 90 kg, 0.9 rad/s",
+      "kpa": {
+        "shank": 18.437384533764,
+        "thigh": 19.2056088893375
+      },
+      "pass": true
+    },
+    {
+      "ke_j": 0.06045,
+      "overtravel_deg": 0.5701297677115892,
+      "peak_nm": 18.149970297000586,
+      "name": "elbow 90 kg, 1.0 rad/s",
+      "kpa": {
+        "forearm": 15.51279512564153,
+        "upper arm": 15.512795125641526
+      },
+      "pass": true
+    }
+  ],
+  "slots": [
+    {
+      "place": "elbow slot 150 mm",
+      "clearance_mm": 44.0,
+      "note": "inner cuff edge at 90 mm, actuator r 46 mm, bar-edge ligament 9.95 mm"
+    },
+    {
+      "place": "elbow slot 170 mm",
+      "clearance_mm": 64.0,
+      "note": "inner cuff edge at 110 mm, actuator r 46 mm, bar-edge ligament 9.95 mm"
+    },
+    {
+      "place": "elbow slot 190 mm",
+      "clearance_mm": 84.0,
+      "note": "inner cuff edge at 130 mm, actuator r 46 mm, bar-edge ligament 9.95 mm"
+    },
+    {
+      "place": "knee slider -20 mm",
+      "clearance_mm": 124.0,
+      "note": "inner cuff edge at 170 mm, bar-edge ligament 9.95 mm"
+    },
+    {
+      "place": "knee slider 0 mm",
+      "clearance_mm": 144.0,
+      "note": "inner cuff edge at 190 mm, bar-edge ligament 9.95 mm"
+    },
+    {
+      "place": "knee slider 20 mm",
+      "clearance_mm": 164.0,
+      "note": "inner cuff edge at 210 mm, bar-edge ligament 9.95 mm"
+    }
+  ],
+  "firmware_mismatches": [
+    "elbow_soft: kit_params.md (0.0, 120.0) vs kit_params.h (5, 115)",
+    "knee_soft: kit_params.md (5.0, 90.0) vs kit_params.h (5, 85)"
+  ],
+  "callout_problems": [],
+  "rows": [
+    {
+      "id": "FEA-01",
+      "result": "SIM PASS",
+      "number": "block peak SF 5.39 at 61.8 N\u00b7m, 4.30 at 77.6 N\u00b7m; pin SF 2.27 / 1.80. Hand pin 2.30 / 1.83.",
+      "source": "cad/sim/fea.py; 61.8 scaled by 61.8/77.6 from the linear solve; table in FEA_RESULTS.md"
+    },
+    {
+      "id": "FEA-02",
+      "result": "PROVISIONAL",
+      "number": "Inputs match: 276/159 MPa, pin \u22651200/\u2265600, M4 proof 5.09 kN, preload 3.1 kN. The fixed bore band did not flatten: 122.7 MPa at 0.172 mm, 99.3 MPa at 0.120 mm (\u221219%), and that peak sat about 0.1 mm from the band edge. Distributed bore reaction, no bore DOF fixed: 59.4 / 62.6 / 64.2 MPa at 0.245 / 0.172 / 0.120 mm. The last 30% step is +2.6%, under 5%. The step before that was +5.5%. C3D10 was rejected: CalculiX *ERROR in e_c3d, nonpositive jacobian, on the filleted mesh. Linear tets are what was solved. Pin FEA 665 MPa vs hand bending 656 MPa is +1.3%, inside \u00b115%. The pin certificate is still not in hand. FAB_PACKAGE now calls for HRC 58\u201362 on one pin per lot until it arrives, so this row stays provisional.",
+      "source": "cad/sim/fea.py study; contours/block_convergence.png"
+    },
+    {
+      "id": "FEA-03",
+      "result": "HAND",
+      "number": "Hand, pin carries F, no friction, no bolt shear: proof 1.57 / 1.56; +25% preload 1.75; nut strip 2.29 / 2.27; head bearing 1.92 / 1.90. Rejected shear path 1.46 / 1.40 is not used.",
+      "source": "docs/mech_calcs.md \u00a75.6 G (taken). cad/sim/fea.py does not put F into the bolts."
+    },
+    {
+      "id": "FEA-04",
+      "result": "SIM PASS",
+      "number": "Two separate runs, not a contact model: the block with a bearing load, then the pin alone. Pin FEA 665 MPa at 77.6 N\u00b7m vs hand bending 656 MPa (+1.3%). SF 2.27 / 1.80 (hand 2.30 / 1.83). Shear-out hand 2.60 / 2.06. Bearing hand 8.62 / 6.86 and 5.67 / 4.52.",
+      "source": "cad/sim/fea.py; hand values taken from \u00a75.6 B and \u00a75.8"
+    },
+    {
+      "id": "FEA-05",
+      "result": "SIM PASS",
+      "number": "Block base (z < \u22129 mm, the fillet) on the 0.120 mm distributed-reaction mesh: 52.9 MPa, SF 6.55 at 61.8 N\u00b7m and 5.22 at 77.6. The mid-bore peak is FEA-01, not this row. Tab root FEA SF 4.17 / 3.32 vs hand 3.23 / 2.57 (+29%, FEA is less conservative, so HAND governs). Lobe root FEA SF 9.27 / 7.38 vs hand 11.3 (\u221235%, FEA is more conservative, so FEA governs). All \u2265 1.5.",
+      "source": "cad/sim/fea.py study; tab_root and lobe_root meshes"
+    },
+    {
+      "id": "FEA-06",
+      "result": "HAND",
+      "number": "Friction-credit dowel bending hand SF 2.4 at 77.6 N\u00b7m (knee 5 kg) and 3.6 (knee 2.5 kg). No-friction hand SF 1.48 at 61.8 and 1.18 at 77.6, both under 1.5, kept visible. Plate FEA SF 3.81 / 3.03. Kit-swap checklist is in kit_params.md and ASSEMBLY.md.",
+      "source": "docs/mech_calcs.md \u00a75.6 E; cad/sim/fea.py if02_plate; docs/kit_params.md"
+    },
+    {
+      "id": "FEA-07",
+      "result": "SIM PASS",
+      "number": "Kept the \u00a75.6 G patch, 15.7 \u00d7 6.35 = 99.7 mm\u00b2 (pressure 15.5 / 19.5 MPa). \u00a75.2's 63.5 mm\u00b2 is the old 10 \u00d7 6.35 face; the current bumper seat is the wider one. Hand on 63.5 mm\u00b2 is 9.8 and 30.5 MPa. Both are under the 184 MPa cap. No printed plastic in the stop path.",
+      "source": "cad/sim/fea.py load patch; \u00a75.2 and \u00a75.6 G"
+    },
+    {
+      "id": "FEA-08",
+      "result": "SIM PASS",
+      "number": "elbow 1.8 kg, 2.0 rad/s 1.65\u00b0 / 52.6 N\u00b7m; knee 2.5 kg, 2.0 rad/s 2.04\u00b0 / 65.1 N\u00b7m; knee 5 kg, 2.0 rad/s 2.44\u00b0 / 77.6 N\u00b7m; knee 5 kg, 1.3 rad/s 1.94\u00b0 / 61.8 N\u00b7m. Bus voltage not modelled.",
+      "source": "cad/sim/criteria.py bumper model, k=1824 N\u00b7m/rad, T=22 N\u00b7m; \u00a75.4 \u00a75.8"
+    },
+    {
+      "id": "FEA-09",
+      "result": "SIM PASS",
+      "number": "knee 90 kg, 0.65 rad/s 0.78\u00b0 / 24.9 N\u00b7m / shank 13.8 kPa, thigh 14.4 kPa; knee 90 kg, 0.9 rad/s 1.04\u00b0 / 33.2 N\u00b7m / shank 18.4 kPa, thigh 19.2 kPa; elbow 90 kg, 1.0 rad/s 0.57\u00b0 / 18.1 N\u00b7m / forearm 15.5 kPa, upper arm 15.5 kPa. Max cuff 19.2 kPa. Trip caps from \u00a75.7: elbow 1.51/1.36, knee 1.05/0.94 rad/s.",
+      "source": "cad/sim/criteria.py; \u00a75.7; T=3 N\u00b7m"
+    },
+    {
+      "id": "FEA-10",
+      "result": "PROVISIONAL",
+      "number": "Margins 5\u00b0/5\u00b0 both kits. Hard-stop gaps 0.00 mm. Soft-limit bumper clearance 1.92 mm. Open-range bumper floor 0.25 mm. Structure clearance \u2265 1 mm. Elbow inner-edge clearance at 150/170/190 mm: 44 mm, 64 mm, 84 mm. Knee slider inner-edge clearance 124 mm, 144 mm, 164 mm. Bar-edge ligament 9.95 mm. Cable has no solid; IF-01 15 mm is on the drill template, not a swept body.",
+      "source": "cad/sim/rom_sweep.py; cad/sim/criteria.py slot geometry"
+    },
+    {
+      "id": "FEA-11",
+      "result": "FAIL",
+      "number": "mismatches: elbow_soft: kit_params.md (0.0, 120.0) vs kit_params.h (5, 115); knee_soft: kit_params.md (5.0, 90.0) vs kit_params.h (5, 85). tau_max 8/16 and rig omega_max 2.0 match. ID resistors 10 k\u03a9 / 22 k\u03a9 match the header comments. Firmware was not edited.",
+      "source": "cad/sim/criteria.py; docs/kit_params.md; firmware/src/kit_params.h"
+    },
+    {
+      "id": "FEA-12",
+      "result": "SIM PASS",
+      "number": "Callouts: M4\u00d720 + ISO 7089 + ISO 4032 on SB-ELB-EXT / ELB-FLX / KNE-FLX; M4\u00d716 only on SB-KNE-EXT. Drill-at-assembly still flagged. No callout mismatch.",
+      "source": "cad/sim/criteria.py text check; cad/RFQ/README.md; docs/bom_mechanical.md; cad/README.md; cad/sim/rfq_check.py"
+    },
+    {
+      "id": "FEA-13",
+      "result": "SIM PASS",
+      "number": "F8 open (S2). Gearbox shock rating is unknown. Simulation does not close F8.",
+      "source": "cad/sim/criteria.py stdout; mech_calcs.md \u00a75.10"
+    }
+  ],
+  "rom_pass": true
+}

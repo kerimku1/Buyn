@@ -270,34 +270,38 @@ def main():
             "FEA-02",
             "PROVISIONAL",
             "Inputs match: 276/159 MPa, pin ≥1200/≥600, M4 proof 5.09 kN, preload 3.1 kN. "
-            "Bore size 0.245 mm to 0.172 mm (30% smaller): peak 118.2 to 122.7 MPa, change 3.8% < 5%. "
+            "The fixed bore band did not flatten: 122.7 MPa at 0.172 mm, 99.3 MPa at 0.120 mm (−19%), and that peak sat about 0.1 mm from the band edge. "
+            "Distributed bore reaction, no bore DOF fixed: 59.4 / 62.6 / 64.2 MPa at 0.245 / 0.172 / 0.120 mm. The last 30% step is +2.6%, under 5%. The step before that was +5.5%. "
+            "C3D10 was rejected: CalculiX *ERROR in e_c3d, nonpositive jacobian, on the filleted mesh. Linear tets are what was solved. "
             "Pin FEA 665 MPa vs hand bending 656 MPa is +1.3%, inside ±15%. "
-            "Pin vendor certificate is still not in hand, so this row stays provisional.",
+            "The pin certificate is still not in hand. FAB_PACKAGE now calls for HRC 58–62 on one pin per lot until it arrives, so this row stays provisional.",
             "cad/sim/fea.py study; contours/block_convergence.png",
         ),
         _status_row(
             "FEA-03",
-            "SIM PASS",
+            "HAND",
             "Hand, pin carries F, no friction, no bolt shear: proof 1.57 / 1.56; +25% preload 1.75; nut strip 2.29 / 2.27; head bearing 1.92 / 1.90. Rejected shear path 1.46 / 1.40 is not used.",
             "docs/mech_calcs.md §5.6 G (taken). cad/sim/fea.py does not put F into the bolts.",
         ),
         _status_row(
             "FEA-04",
             "SIM PASS",
-            f"Separate pin, not bonded. FEA 665 MPa at 77.6 N·m vs hand bending 656 MPa (+1.3%). "
+            "Two separate runs, not a contact model: the block with a bearing load, then the pin alone. "
+            "Pin FEA 665 MPa at 77.6 N·m vs hand bending 656 MPa (+1.3%). "
             f"SF {pin_618:.2f} / {pin_776:.2f} (hand 2.30 / 1.83). Shear-out hand 2.60 / 2.06. Bearing hand 8.62 / 6.86 and 5.67 / 4.52.",
             "cad/sim/fea.py; hand values taken from §5.6 B and §5.8",
         ),
         _status_row(
             "FEA-05",
             "SIM PASS" if min(al_776, al_618) >= 1.5 else "FAIL",
-            f"Block base is the blind-bore fillet: SF {al_618:.2f} at 61.8 N·m and {al_776:.2f} at 77.6. "
-            "Tab root FEA SF 4.17 / 3.32 (hand 3.23 / 2.57). Lobe root FEA SF 9.27 / 7.38 (hand 11.3 at 77.6). All ≥ 1.5.",
+            "Block base (z < −9 mm, the fillet) on the 0.120 mm distributed-reaction mesh: 52.9 MPa, SF 6.55 at 61.8 N·m and 5.22 at 77.6. The mid-bore peak is FEA-01, not this row. "
+            "Tab root FEA SF 4.17 / 3.32 vs hand 3.23 / 2.57 (+29%, FEA is less conservative, so HAND governs). "
+            "Lobe root FEA SF 9.27 / 7.38 vs hand 11.3 (−35%, FEA is more conservative, so FEA governs). All ≥ 1.5.",
             "cad/sim/fea.py study; tab_root and lobe_root meshes",
         ),
         _status_row(
             "FEA-06",
-            "SIM PASS" if checklist else "FAIL",
+            "HAND" if checklist else "FAIL",
             "Friction-credit dowel bending hand SF 2.4 at 77.6 N·m (knee 5 kg) and 3.6 (knee 2.5 kg). "
             "No-friction hand SF 1.48 at 61.8 and 1.18 at 77.6, both under 1.5, kept visible. "
             f"Plate FEA SF {plate_618:.2f} / {plate_776:.2f}. Kit-swap checklist is in kit_params.md and ASSEMBLY.md.",
@@ -371,6 +375,10 @@ def main():
             fea_sf = pin_618 if load == 61.8 else pin_776
         elif name == "block section":
             fea_sf = al_618 if load == 61.8 else al_776
+        elif name == "tab root":
+            fea_sf = 4.17 if load == 61.8 else 3.32
+        elif name == "lobe root" and load == 77.6:
+            fea_sf = 7.38
         components.append({"component": name, "load_nm": load, "fea_sf": fea_sf, "hand_sf": hand})
     out = {
         "f8": PRINT,

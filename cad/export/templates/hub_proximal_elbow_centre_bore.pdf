@@ -32,7 +32,7 @@ endobj
 endobj
 6 0 obj
 <<
-/Author (anonymous) /CreationDate (D:20261201220330+00'00') /Creator (ReportLab PDF Library - www.reportlab.com) /Keywords () /ModDate (D:20261201220330+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+/Author (anonymous) /CreationDate (D:20261201224028+00'00') /Creator (ReportLab PDF Library - www.reportlab.com) /Keywords () /ModDate (D:20261201224028+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
   /Subject (unspecified) /Title (Proximal hub, elbow \204 centre bore) /Trapped /False
 >>
 endobj
@@ -43,7 +43,7 @@ endobj
 endobj
 8 0 obj
 <<
-/Length 6772
+/Length 7008
 >>
 stream
 1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
@@ -51,7 +51,7 @@ stream
 BT /F2 10 Tf 12 TL ET
 BT 1 0 0 1 22.67717 575.4331 Tm (Proximal hub, elbow \227 centre bore) Tj T* ET
 BT /F1 7.5 Tf 9 TL ET
-BT 1 0 0 1 22.67717 561.2598 Tm (Print at 100% scale. Do not fit to page. Measure the 50 mm bar before drilling.) Tj T* ET
+BT 1 0 0 1 22.67717 561.2598 Tm (Print at 100% scale. Do not fit to page. The 50 mm bar must read 50.0 \261 0.2 mm and the 100 mm bar 100.0 \261 0.2 mm.) Tj T* ET
 BT 1 0 0 1 22.67717 551.0551 Tm (View from +Z. Do not mirror. Placeholder pattern from cad/params.py until the seller STEP arrives.) Tj T* ET
 BT 1 0 0 1 22.67717 540.8504 Tm (Red is drilled or machined at assembly. Black is already in the STEP: pin the sheet there.) Tj T* ET
 BT 1 0 0 1 22.67717 530.6457 Tm (IF-02 pattern is rotated 180 deg. Black index holes are this hub only.) Tj T* ET
@@ -64,8 +64,13 @@ n 34.01575 39.68504 m 175.748 39.68504 l S
 .5 w
 n 34.01575 35.14961 m 34.01575 44.22047 l S
 n 175.748 35.14961 m 175.748 44.22047 l S
+.8 w
+n 34.01575 56.69291 m 317.4803 56.69291 l S
+.5 w
+n 34.01575 52.15748 m 34.01575 61.22835 l S
+n 317.4803 52.15748 m 317.4803 61.22835 l S
 BT /F1 8 Tf 9.6 TL ET
-BT 1 0 0 1 34.01575 22.67717 Tm (50 mm. Print at 100%. This bar must measure 50 mm.) Tj T* ET
+BT 1 0 0 1 34.01575 22.67717 Tm (50 mm bar: 50.0 \261 0.2 mm. 100 mm bar: 100.0 \261 0.2 mm. Hole centers within 0.3 mm of the red marks.) Tj T* ET
 .45 .45 .45 RG
 .3 w
 n
@@ -278,7 +283,7 @@ xref
 trailer
 <<
 /ID 
-[<3ca7e91a6de667c8f0db33a19bb9d9a0><3ca7e91a6de667c8f0db33a19bb9d9a0>]
+[<472061ecccfb04a875b859eaf9a262b5><472061ecccfb04a875b859eaf9a262b5>]
 % ReportLab generated PDF document -- digest (http://www.reportlab.com)
 
 /Info 6 0 R
@@ -286,5 +291,5 @@ trailer
 /Size 9
 >>
 startxref
-7810
+8046
 %%EOF

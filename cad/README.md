@@ -96,7 +96,7 @@ Do not machine the actuator to hide a bolt tip or a cable. Clearance stays on th
 
 ## Drill templates (M-A1)
 
-These features are still TBD-STEP. They are left solid in `cad/RFQ/` and are drilled or machined at assembly from a 1:1 PDF. Print at 100% (no fit-to-page) and measure the 50 mm bar on the sheet before drilling. The pattern is the placeholder in `cad/params.py`. If the seller STEP disagrees, do not drill the placeholder.
+These features are still TBD-STEP. They are left solid in `cad/RFQ/` and are drilled or machined at assembly from a 1:1 PDF. Print at 100% (no fit-to-page). The 50 mm bar must read 50.0 ± 0.2 mm and the 100 mm bar 100.0 ± 0.2 mm before drilling. After drilling, each hole center is within 0.3 mm of the red mark. Sign the sheet. The pattern is the placeholder in `cad/params.py`. If the seller STEP disagrees, do not drill the placeholder.
 
 | PDF | Part | Drill / machine at assembly | Already in the STEP, used to pin the sheet |
 |---|---|---|---|

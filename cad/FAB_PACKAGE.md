@@ -23,7 +23,7 @@ Shop hours below are first-article time on a mill or a drill press, one part. Th
 | Lever, elbow distal | 1 | 6061-T6511, 1 in × 1/4 in bar | Mill the holes and the one slot. | BU shop | `RFQ/levers/lever_elbow_distal.step` | Blank 180 mm (X = 50 to 230). Slot X 137.25 to 202.75, width 5.50, round ends. | 0.5 h | Y |
 | Lever, knee proximal | 1 | 6061-T6511, 1 in × 1/4 in bar | Mill the holes. | BU shop | `RFQ/levers/lever_knee_proximal.step` | Blank 188 mm (X = 42 to 230). Same hole fits as the elbow proximal lever. | 0.4 h | later |
 | Lever, knee distal | 1 | 6061-T6511, 1 in × 1/4 in bar | Mill the holes and the slot. | BU shop | `RFQ/levers/lever_knee_distal.step` | Blank 300 mm (X = 50 to 350). Slot X 227.25 to 272.75, width 5.50, round ends. | 0.6 h | later |
-| SB-ELB-EXT | 1 | 6061-T6/T651, 1/2 in plate faced to 12.00 | Mill one solid. Engrave ELB-EXT. | BU shop | `RFQ/stop_blocks/sb_elb_ext.step` | 30 × 21 × 12 mm. Blind Ø5, 9.65 deep. Bolt spacing 9.82 mm. | 0.8 h | Y |
+| SB-ELB-EXT | 1 | 6061-T6/T651, 1/2 in plate faced to 12.00 | Mill one solid. Engrave ELB-EXT. | BU shop | `RFQ/stop_blocks/sb_elb_ext.step` | 30 × 21 × 12 mm. Bore Ø5.00 +0.02/0, flat bottom, 9.65 ± 0.05 mm to the flat. Corner R0.30 +0.10/−0.10. Bolt spacing 9.82 mm. | 0.8 h | Y |
 | SB-ELB-FLX | 1 | same | Engrave ELB-FLX. | BU shop | `RFQ/stop_blocks/sb_elb_flx.step` | Same blank. Bolt spacing 13.15 mm. | 0.8 h | Y |
 | SB-KNE-EXT | 1 | same | Engrave KNE-EXT. Tap M4, no counterbore. | BU shop | `RFQ/stop_blocks/sb_kne_ext.step` | Same blank. Bolt spacing 16.21 mm. Bolt holes Ø4.20 × 11 deep. | 0.8 h | later |
 | SB-KNE-FLX | 1 | same | Engrave KNE-FLX. | BU shop | `RFQ/stop_blocks/sb_kne_flx.step` | Same blank. Bolt spacing 19.20 mm. | 0.8 h | later |
@@ -35,12 +35,18 @@ Shop hours below are first-article time on a mill or a drill press, one part. Th
 | Cuff, knee distal | 1 | same | Print. | 3D print | `RFQ/cuffs/cuff_knee_distal.step` | 120 × 60 mm pad, wall 3 mm. | 1.5 h | later |
 | Pinch guard | 1 | PETG | Print. | 3D print | `export/stl/pinch_guard.stl` | Arc r = 66 to 72 mm, 298° to 318°, 5.83 mm tall. Not structural. | 0.5 h | Y |
 | Foam, four pads | 4 | 6 mm closed-cell EVA | Cut. Bond to the cuff. | hand | `export/stl/foam_*.stl` | 2 mm shorter and 2 mm narrower than the cuff (1 mm per edge). Elbow proximal 128 × 73, distal 118 × 63. Knee proximal 118 × 78, distal 118 × 58. | 0.3 h | Y, the two elbow pads |
-| BP-01 bumper | 4 | PU sheet, Shore A about 90, 4 mm | Cut. | hand | `export/stl/bumper.stl` | 20 × 6.35 × 4 mm. Part ID BP-01. Two per kit. Load-path critical. | 0.2 h | Y, qty 2 |
+| BP-01 bumper | 4 | PU sheet, Shore A about 90, thickness 4.0 ± 0.1 mm | Cut. Bond with Loctite 480. | hand | `export/stl/bumper.stl` | 20 × 6.35 × 4.0 mm. Part ID BP-01. Two per kit. Load-path critical. Replace below 3.8 mm, if set exceeds 0.2 mm, if cracked or debonded, and after every rig-stage strike (mech_calcs §5.10). | 0.2 h | Y, qty 2 |
 | Rig base | 1 | 1/2 in birch plywood, 24 × 24 in | Saw, drill the module feet, mark the pinch zone, fit a protractor at the joint axis. | hand | not in the CAD | Table-fixed. Dummy holders in 0.5 kg steps. A hook for a spring scale (backdrive, QA-T-M04). | 1.5 h | Y |
 
 Deburr every machined edge. Clear anodize or as-machined; as-machined is enough for the rig. The actuator is not machined.
 
-**BP-01 is load-path critical.** No session without a bumper on each stop: present, seated on the tab, and undamaged. Check it before every session, including the first one. A missing or torn bumper puts the stop load onto bare aluminium.
+**BP-01 is load-path critical.** No session without one on each stop. Bond it to the tab with **Loctite 480** (toughened cyanoacrylate, rubber to metal; full strength at 24 h per the TDS). New thickness is 4.0 ± 0.1 mm. Before every session, measure the thickness and tug the pad: a spring scale at 10 N, in the plane of the pad, for about 2 s. Pass only if the bond does not move and the pad is 3.8 mm or thicker, with permanent set at most 0.2 mm, and no crack or debond (mech_calcs §5.10). Replace it if any of those fail, and always after a rig-stage strike. A missing bumper puts the stop load onto bare aluminium.
+
+**Bore callout, all four blocks.** The blank is shared. Blind bore Ø5.00 +0.02/0, flat bottom (not a drill point), depth 9.65 ± 0.05 mm measured to the flat. Closed-end corner **R0.30 +0.10/−0.10** (the smallest allowed radius is R0.20). The pin is Ø5.00–5.02, a light transition fit in that bore. Retain the pin with Loctite 648; after the 24 h cure it must hold a 20 N axial tug. First article, and one block from each lot: pin gauge on the bore, and a radius gauge or an optical comparator on the fillet.
+
+**Before any powered stop,** run the unpowered 77.6 N·m proof in `cad/ASSEMBLY.md`. The actuator is not in that load path.
+
+**Pin hardness, until the certificate arrives.** The 1,200 MPa yield is still an assumption. On one pin from each lot, if the vendor certificate is not in the packet, take a Rockwell C reading. Accept only 58–62 HRC. A reading outside that range rejects the lot. The certificate, when it arrives, is what closes the yield assumption.
 
 ## Torques
 
@@ -52,7 +58,7 @@ Dry threads. No oil, grease, or thread-locker on IF-02 or the stop bolts (mech_c
 | Stop bolts, M4×20 + ISO 4032 nut, and KNE-EXT M4×16 | 2.5 N·m | mech_calcs §5.3, same clamp torque and the same K = 0.2 |
 | Lever M5×20, class 12.9, into the hub | 4.5 N·m | mech_calcs §3. Preload 4.5 kN, K = 0.2, d = 5 mm |
 | Output-flange M3, class 8.8, into the actuator | 1.0 N·m | Not in the calcs. Same K = 0.2 method as §4, at about 60% of the M3 8.8 proof load (As 5.03 mm²). Confirm on the seller STEP before the final pass |
-| Stator M4 into the actuator | seller manual | TBD-STEP. Do not guess it |
+| Stator M4 into the actuator | ________ N·m, from the seller manual or STEP. Recorded by ________ on ________ | TBD-STEP. No power and no load until this line is filled |
 | M3 screw into a brass heat-set in PETG | 0.5 N·m | Below the metal M3 value so the plastic is not the fuse. The current cuff solid has no heat-set pocket; this applies only if that BOM insert is used |
 
 Heat-set insert: M3 × 5.7 mm. Set it so the top face sits 0.2 to 0.5 mm below the printed face. Do not leave it proud.
