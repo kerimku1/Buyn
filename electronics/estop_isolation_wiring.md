@@ -189,7 +189,9 @@ The TE F4 1 Form C sheet gives operate time **7 ms typical** and release time **
 
 The GDS68 input capacitance is still **TBD**. SteadyWin GIM8108-8 使用手册 rev 1.4, sections 2.2, 2.3, and 2.4.1, and the GIM6010-8 manual rev 2.2 do not state a bus capacitance. Measure C at the GDS68 power pins with the supply harness disconnected before R is frozen.
 
-Example only, not a part to order: at 1000 µF, R ≤ 11.6 Ω, so **11 Ω**. Energy is ½CV² = ½ × 1000 µF × 34² ≈ **0.58 J**. The peak is V²/R = 34² / 11 ≈ **105 W**, and it decays. The supply is open while 87a is closed, so this is not a continuous load. The resistor’s pulse-energy rating must be at least that **0.58 J** (in general at least ½C × 34² once C is measured), and it must tolerate the V²/R peak. Value, pulse rating, and gauge stay **TBD**. Nothing is ordered.
+**D-017. PLACEHOLDER ~6.8 Ω**, not a part to order. D-017 replaces the 11 Ω example because T-02 finds 11 Ω late on HB_STOP (62.3 ms worst) and 6.8 Ω at 1000 µF finishes in 47.5 ms worst. The 50 ms and < 1 V limits are unchanged. Exact ohms wait on measured C.
+
+At 24 V, 6.8 Ω is 24 / 6.8 ≈ **3.5 A** and 24² / 6.8 ≈ **85 W**. That load is not allowed on the live bus. The resistor is switched in only on pin 87a, after 87–30 has opened. It is not in the coil and it is not in series with the NO contact, so it does not delay the REQ-12 opening. Pulse energy is **E = ½ C V²**. At the assumed 1000 µF and 34 V, E ≈ **0.58 J** and the peak is 34² / 6.8 ≈ **170 W**. After C is measured, the part must be rated for at least ½ C × 34² and for V²/R at that V. No pulse-rated 6.8 Ω page was loaded, so the catalog part is **TBD**.
 
 W17 and W18 are that bleed: 24V_MOTOR (pin 30) through 87a to −V, and only while the relay is open.
 

@@ -27,7 +27,7 @@ Printable shop checklist for parts bought in Shenzhen, and the same checks again
 | 1.5 | Mating plugs | Mating plugs match the actuator’s power, CAN, and encoder connectors, and are included or bought with the unit. | Trial-fit by hand. Do not force. Record connector types on the photo card. | ☐ |
 | 1.6 | Free spin | Rotor turns smoothly by hand, no grind, no catch, no loose parts. | Turn the output by hand. Do not apply power for this check. | ☐ |
 | 1.7 | Damage | No dents, bent shaft, cracked housing, or damaged wires. | Visual, all sides. | ☐ |
-| 1.8 | Pre-payment bench (seller’s tools) | Unit powers, jogs, both encoders read, firmware version is recorded. | Before paying: power from a **current-limited 24 V** supply (limit per seller / GDS68 guidance; TBD if the seller has no figure). Connect the Type-C config tool. Jog both directions. Read both encoders. Write the firmware version below. | ☐ |
+| 1.8 | Pre-payment bench (seller’s tools) | Unit powers, jogs, both encoders read, firmware version is recorded. | Before paying: use a current-limited 24 V supply. **Do not invent the limit.** If the GDS68 manual or the seller states a number, write that number here and use it. If neither states one, do not power the unit. Connect the Type-C config tool. Jog both directions. Read both encoders. Write the firmware version below. | ☐ |
 | 1.9 | Serial number | Serial is readable and photographed with the receipt. | Photo per §7. Write S/N: _______________  FW: _______________ | ☐ |
 
 **Reject if:** the SKU does not match; the GDS68, CAN interface, or output-side encoder is missing; connectors or mates are wrong or damaged; it binds or is damaged; or the pre-payment jog / dual-encoder read fails.
@@ -41,7 +41,7 @@ Printable shop checklist for parts bought in Shenzhen, and the same checks again
 | # | Check | Pass criteria | How to check | ☐ |
 |---|---|---|---|---|
 | 2.1 | Genuine marks | Mean Well name, model **LRS-150-24**, hologram / security marks if that series uses them. No misspellings, poor print, or odd fonts. | Visual vs a known Mean Well layout if you have a photo. Flag counterfeit risk. | ☐ |
-| 2.2 | Printed ratings | Label says 24 V output and the current (or wattage) for LRS-150-24. Input range is printed. | Read the label. Photograph it. If current is missing or lower than that model, reject. | ☐ |
+| 2.2 | Printed ratings | Label says **24 V** and **6.5 A** (156 W). Those figures are the LRS-150-24 row in the Mean Well LRS-150 datasheet cited in `electronics/block_diagram.md` §6 ([LRS-150-spec.pdf](https://www.meanwell.com/Upload/PDF/LRS-150/LRS-150-spec.pdf)). Input range is printed. | Read the label. Photograph it. If 24 V or 6.5 A / 156 W is missing or lower, reject. | ☐ |
 | 2.3 | Safety marks | IEC 62368-1 (or better) mark is on the label or a datasheet in hand. SCP and OVP are stated. | Read the label / datasheet. Do **not** short the output in the shop. | ☐ |
 | 2.4 | Earth terminal | A chassis earth terminal is present and solid. | Visual and tug by hand. | ☐ |
 | 2.5 | Earth continuity | Continuity from the IEC inlet earth pin to the chassis earth terminal. Open = fail. | Multimeter continuity / low ohms. | ☐ |
@@ -56,10 +56,10 @@ Printable shop checklist for parts bought in Shenzhen, and the same checks again
 
 **Spec** (`electronics/README.md`):
 
-- **Relay K1:** TE V23134-A0053-C643 (5-1393302-1), 1 Form C, 24 V coil, 324 Ω, NO break **20 A at 28 V DC**. Socket: TE VCF4-1000 (Mini-ISO; socket current rating unverified).
-- **2NC e-stop (Snc1, Snc2):** two NC contact blocks, one mushroom. Exact P1 part is **unverified / TBD (EE)**. The mushroom does not carry the motor bus; coil current is about 74 mA at 24 V. EE (CTP-6): printed **DC rating ≥ 24 V DC** and a printed **DC current** on the contact block — if either is missing, reject. AC-only ratings are not acceptable. (A 1-NC unit such as Schneider XB5AS8442 is the wrong part.)
-- **F1:** Littelfuse 028707.5U, **7.5 A, 32 V DC**, interrupt 1000 A at 32 V DC, ATO blade. Holder: ATO, leads for 18 AWG — holder P/N unverified.
-- **F2:** Multicomp Pro MST 1A 250V, **1 A**, 250 V, radial slow-blow. Holder P/N unverified.
+- **Relay K1:** TE V23134-A0053-C643 (5-1393302-1), 1 Form C, 24 V coil, 324 Ω, NO break **20 A at 28 V DC** ([TE F4 datasheet](https://www.mouser.com/datasheet/2/418/9/ENG_DS_V23134X0000A001_2303-3451170.pdf)). Socket: TE VCF4-1000. If the socket datasheet in hand does not state a current, mark the current **unverified** and do not treat the socket as rated above the relay’s 20 A DC figure.
+- **2NC e-stop (Snc1, Snc2):** two NC contact blocks, one mushroom. The buyable part number is still **TBD** until a datasheet in hand shows 2NC and a DC rating. The mushroom does not carry the motor bus. Coil current is 24 V / 324 Ω ≈ **74 mA** (TE F4 coil, datasheet linked from `electronics/README.md`). Pass: printed **DC voltage ≥ 24 V** and printed **DC current ≥ 74 mA** on each block. AC-only is a reject. Schneider XB5AS8442 states DC-13 **0.5 A at 24 V** ([datasheet](https://media.distrelec.com/Web/Downloads/_t/ds/Schneider-XB5AS8442_eng_tds.pdf)) but it is **1 NC**, so it fails this check.
+- **F1:** Littelfuse 028707.5U, **7.5 A, 32 V DC**, interrupt 1000 A at 32 V DC ([Littelfuse page](https://www.littelfuse.com/products/fuses-overcurrent-protection/fuses/automotive-fuses/blade-fuses-shunt/atof/287/028707-5u)). Holder part number is **TBD**. Pass only if the holder datasheet in hand says it takes an ATO blade and is rated at least **7.5 A** and **32 V DC**. If it does not say that, reject.
+- **F2:** Multicomp Pro MST 1A 250V, **1 A**, 250 V, radial slow-blow ([Newark 95M6780](https://www.newark.com/multicomp-pro/mst-1a-250v/fuse-radial-slow-blow-1a/dp/95M6780)). Holder part number is **TBD**. Pass only if the holder datasheet in hand says it fits that radial fuse and is rated at least **1 A**. If it does not say that, reject.
 
 Ask for the datasheet **before buying** the relay, socket, e-stop, and holders. AC-only ratings do not count.
 
@@ -69,11 +69,11 @@ Ask for the datasheet **before buying** the relay, socket, e-stop, and holders. 
 | 3.2 | Relay click and contacts | Coil clicks. With coil off: NO is open, NC is closed. With 24 V on the coil (seller bench or later in Boston): NO closes, NC opens. | Multimeter continuity on the contact pins. | ☐ |
 | 3.3 | Relay socket | TE VCF4-1000 Mini-ISO, relay seats fully. Current rating on the datasheet if printed; otherwise note “unverified” and do not exceed the relay’s 20 A DC figure. | Visual and hand fit. | ☐ |
 | 3.4 | E-stop form | One mushroom, **two NC** blocks (2NC). Not a 1-NC unit. | Count the blocks. | ☐ |
-| 3.5 | E-stop DC ratings | Each contact block has a **printed DC voltage ≥ 24 V DC** and a **printed DC current**. If either is absent, reject. AC-only (e.g. AC-15 only) is a reject. | Read the block, not just the seller’s verbal claim. Photograph the print. | ☐ |
+| 3.5 | E-stop DC ratings | Each block prints **≥ 24 V DC** and a **DC current ≥ 74 mA** (the coil). Missing either number, or AC-only, is a reject. A 1 NC part is a reject even if its DC current is high enough. | Read the block or the datasheet in hand. Photograph the print. Do not take a verbal rating. | ☐ |
 | 3.6 | E-stop latch and click | Press latches; twist/pull releases. Contacts click. | Hand operate 3 times. | ☐ |
 | 3.7 | E-stop NC/NO continuity | Released: each NC is closed (continuity). Latched: each NC is open. If a block has an NO, it is the inverse. | Multimeter on the terminals, PSU off. | ☐ |
-| 3.8 | F1 fuse and holder | Fuse is Littelfuse 028707.5U or equivalent ATO blade marked **7.5 A, 32 V DC** (interrupt 1000 A at 32 V DC). Holder is ATO, leads suit 18 AWG. AC-only fuse rating is a reject. | Read the stamp. Continuity through a good fuse. Holder P/N is TBD (EE) if unlabelled. | ☐ |
-| 3.9 | F2 fuse and holder | Fuse is Multicomp Pro MST 1A 250V or equivalent radial slow-blow marked **1 A**. Holder fits that fuse. | Read the stamp. Continuity through a good fuse. Holder P/N is TBD (EE) if unlabelled. | ☐ |
+| 3.8 | F1 fuse and holder | Fuse marked **7.5 A, 32 V DC** (Littelfuse 028707.5U or the same ratings on the stamp). Holder datasheet in hand: ATO blade, **≥ 7.5 A**, **≥ 32 V DC**. No datasheet, or AC-only, is a reject. | Read the stamp. Continuity through a good fuse. | ☐ |
+| 3.9 | F2 fuse and holder | Fuse marked **1 A** radial slow-blow (MST 1A 250V or the same ratings on the stamp). Holder datasheet in hand: fits that fuse, **≥ 1 A**. No datasheet is a reject. | Read the stamp. Continuity through a good fuse. | ☐ |
 
 **Reject if:** any DC voltage or current rating is missing or below the spec; the rating is AC-only; the e-stop is not 2NC or does not latch; a relay or e-stop contact does not match the meter check; or a fuse / holder is the wrong type.
 
@@ -112,7 +112,7 @@ Ask for the datasheet **before buying** the relay, socket, e-stop, and holders. 
 | 5.6 | Q1 | ST **2N5551** (LCSC C596306), NPN, 160 V, 600 mA, TO-92. | Marking. | ☐ |
 | 5.7 | D3 | Littelfuse **SMAJ33A**. | Marking. | ☐ |
 | 5.8 | Cbuck | ≥ 33 µF, ≥ 50 V (buck input). | Printed value on the part. | ☐ |
-| 5.9 | Connectors and wire | Actuator mates as in §1.5. JST-XH (Adafruit 4423 / 2.5 mm XH) if bought. Motor wire **18 AWG**; signal wire **22–24 AWG**. | Markings and a caliper check of wire OD if unmarked (confirm vs a known sample). | ☐ |
+| 5.9 | Connectors and wire | Actuator mates as in §1.5. JST-XH is 2.5 mm (Adafruit 4423) if that kit is the one in hand. Motor wire print is **18 AWG**. Signal wire print is **22–24 AWG**. Insulation is intact. | Read the print. If a reel has no gauge print, compare it with a known sample of that gauge; if you cannot, **hold**. Do not guess AWG from stiffness. | ☐ |
 | 5.10 | Solder quality (any pre-built board bought here) | No cold joints, bridges, lifted pads, or burnt flux on parts we will actually use. | Visual, magnification if available. | ☐ |
 
 ### 5B. Boston-only (US-order parts)
@@ -121,8 +121,8 @@ Inspect when the US order arrives. Do not use a Shenzhen stand-in.
 
 | # | Check | Pass criteria | How to check | ☐ |
 |---|---|---|---|---|
-| 5.11 | Adafruit 2107 | Official Adafruit 2107. Board has **ADuM4160** and **ADuM5000** (the board is limited by the ADuM5000). Chip markings match Analog devices. No cold joints. | Visual under light. Photograph the ICs. | ☐ |
-| 5.12 | ISO1042 Click | Official ISO1042 Click (or the specified ISO1042 module). Chip marking **ISO1042**. 120 Ω actuator-end terminator present in the kit. No cold joints. | Visual. Photograph the IC. | ☐ |
+| 5.11 | Adafruit 2107 | Official Adafruit 2107. Markings **ADuM4160** and **ADuM5000**. Datasheet in hand matches: ADuM4160 **5000 V rms** / 1 minute, VIORM **645 V peak** ([ADuM4160](https://www.analog.com/media/en/technical-documentation/data-sheets/ADuM4160.pdf)); ADuM5000 **2500 V rms** / 1 minute, VIORM **560 V peak** ([ADuM5000](https://www.analog.com/media/en/technical-documentation/data-sheets/ADuM5000.pdf)). The board is limited by the ADuM5000. No datasheet in hand: **hold**. No cold joints. | Visual. Photograph the ICs. Do not apply 500 V in the shop. | ☐ |
+| 5.12 | ISO1042 Click | Chip marking **ISO1042**. Datasheet in hand matches **5000 V rms** / 1 minute and working voltage **1060 V rms / 1500 V peak / 2121 V DC** ([ISO1042](https://www.ti.com/lit/ds/symlink/iso1042.pdf)). 120 Ω actuator-end terminator is in the kit. No datasheet in hand: **hold**. No cold joints. | Visual. Photograph the IC. | ☐ |
 | 5.13 | Teensy 4.1 | Genuine PJRC **Teensy 4.1**. Do not cut VUSB–VIN until the Boston build procedure says to. | Visual vs PJRC photos. | ☐ |
 | 5.14 | MyoWare + electrodes | Correct MyoWare board (powered from 3.3 V only, never 5 V — leads to be marked MAX 3.3 V at build). Electrodes are the specified US parts. | Visual. Do not put electrodes on a person at incoming inspection. | ☐ |
 
@@ -136,7 +136,7 @@ Inspect when the US order arrives. Do not use a Shenzhen stand-in.
 
 | # | Check | Pass criteria | How to check | ☐ |
 |---|---|---|---|---|
-| 6.1 | Genuine unit | Model **A1229**, Anker 313 / PowerCore 10K branding, clean print, expected ports (USB-A listed, USB-C listed at 15 W max). Packaging and cable look genuine. | Visual. Flag counterfeit risk. Photograph the model label. | ☐ |
+| 6.1 | Genuine unit | Model **A1229**, Anker 313 / PowerCore 10K. The Anker page loaded for the BOM lists a USB-A port, PowerIQ up to **2.4 A**, and USB-C **15 W** max, and it does **not** print a separate “5 V” on the USB-A line ([A1229](https://www.anker.com/products/a1229)). Pass the ports against that page. If the unit label does not say **5 V**, **hold** and do not tie it to Teensy VIN until a 5 V marking or the Anker page in hand says so. | Visual. Photograph the model label. | ☐ |
 | 6.2 | Basic function | It powers a USB load and reports charge on its indicator. | Short USB-A or USB-C check with a known load or meter. | ☐ |
 | 6.3 | Soak at low load | It stays on for a full planned electrode-session duration at light load (Teensy-class current). | In Boston (or in the shop if a light USB load is available): connect a light load, leave it running, watch for auto shut-off. Record start/stop times. | ☐ |
 | 6.4 | Trickle / low-current mode | If it shuts off in 6.3, enable the bank’s trickle (low-current) mode per the Anker A1229 instructions, and repeat the soak. It must stay on. | Follow the official A1229 / 313 guide. Do not use this bank for electrode sessions until the soak passes. | ☐ |

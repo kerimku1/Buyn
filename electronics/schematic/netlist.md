@@ -9,7 +9,7 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Ref | What | Why it is open |
 |---|---|---|
 | Q1 | ST 2N5551, 160 V, 600 mA | Chosen. The 3.3 kΩ base resistor and the 10 kΩ base–emitter resistor have no catalog page loaded |
-| Rbleed | 87a bleed resistor | C of the GDS68 is TBD. Example only: 11 Ω, 0.58 J pulse, about 105 W peak |
+| Rbleed | 87a bleed resistor, D-017 | **PLACEHOLDER ~6.8 Ω** until C is measured. Part **TBD** (no pulse-rated page loaded). Not across the live bus |
 | D2 | Series diode, cathode toward pin 86 | No part number priced |
 | Cbuck | ≥ 33 µF, ≥ 50 V, at the buck input | Unpriced |
 | F1, holder | 7.5 A blade and holder | Unpriced |
@@ -40,7 +40,8 @@ D3   SMAJ33A             A=CLAMP_MID  K=COIL_85
 Q1   2N5551              C=COIL_85  E=COIL_LO  B=Q1_BASE
 Rq1  3.3 kΩ TBD          COIL_86 to Q1_BASE
 Rq1be 10 kΩ TBD          Q1_BASE to COIL_LO
-Rbleed TBD               A=BLEED_87A  B=BLEED_0V
+Rbleed PLACEHOLDER ~6.8Ω A=BLEED_87A  B=BLEED_0V
+                     D-017. Part TBD. Only while K1 is off
 U1   D24V10F5            VIN=24V_BUCK  GND=BUCK_0V  +5V=VCC2
 Cbuck TBD                +=24V_BUCK  -=BUCK_0V
 Dled power LED           A=24V_LED_K  K=PSU_NV
@@ -56,7 +57,11 @@ One coil path from that fused node: `COIL_FEED` → NC #1 → `COIL_86` → wind
 
 Phase 1 does not use the heartbeat optocoupler. `Q1_BASE` comes from `COIL_86` through Rq1, so the base is high only while NC #1 is closed. Rq1be holds the base low when that contact is open. At 24 V the coil is 24 / 324 Ω ≈ 74 mA. Rq1 at 3.3 kΩ gives (24 − 0.7) / 3300 ≈ 7 mA of base current, a forced beta near 10. Opening the e-stop removes that drive. Pin 5 cannot hold the coil on.
 
-One bus path: `24V_PSU` → S1 → `24V_PSU_SW` → D1 → `24V_SW` → F1 → `24V_FUSED` → pin 87 → pin 30 → `24V_MOTOR` → `24V_ACT` → Jgds. `BLEED_87A` reaches `24V_MOTOR` only while the coil is off. `PE` stays on the mains earth pin. It is not `LGND`.
+One bus path: `24V_PSU` → S1 → `24V_PSU_SW` → D1 → `24V_SW` → F1 → `24V_FUSED` → pin 87 → pin 30 → `24V_MOTOR` → `24V_ACT` → Jgds. `PE` stays on the mains earth pin. It is not `LGND`.
+
+**Rbleed, D-017. PLACEHOLDER.** About **6.8 Ω**, exact value after C is measured. It is switched by the F4 changeover: pin 87a ties `24V_MOTOR` (pin 30) to `PSU_NV` only after pin 87–30 has opened. With the coil on, 87a is open, so the resistor is not across the live bus. It is not in series with the opening contact, so it does not delay the REQ-12 cut. Do not wire it from `24V_FUSED` to `PSU_NV`.
+
+At 24 V, 6.8 Ω draws 24 / 6.8 ≈ **3.5 A** and 24² / 6.8 ≈ **85 W**. That is what it would do if it were left across a live 24 V bus. It must not be. Pulse energy is **E = ½ C V²** once C is measured. The 1000 µF figure in `docs/theoretical_risk_answers.md` is an assumption: at 34 V, E = ½ × 1000 µF × 34² ≈ **0.58 J**, and the peak is 34² / 6.8 ≈ **170 W**. T-02: decay from 34 V to 1 V is 24.0 ms, and the worst HB_STOP total is **47.5 ms** (inside 50 ms by 2.5 ms). Re-size R after the bring-up capacitance measurement. Nothing is ordered. The catalog part is **TBD**.
 
 `BUCK_0V`, `BLEED_0V`, `COIL_LO`, and `GND_MOT` all land on `PSU_NV`.
 
@@ -152,8 +157,9 @@ Unest 74HC00 gate         nESTOP = NOT ESTOP_SENSE
 Uhealth 74HC00 gates      HEALTH = MONO_OK AND nESTOP
                           this net is 74HC74 pin 1 (1/CLR)
                           low forces LATCH_Q to 0 (cut)
-Ubtn 74HC00 gate          nBTN = NOT ARM_BTN
-                          rises when the RESET/START button is pressed
+Ubtn 74HC00 gate          nBTN = NOT the latch-release control
+                          D-018: this edge is not ARM
+                          rises on the release press only
 Cedge Redge               1 nF from nBTN to BTN_PULSE, 100 kΩ to LGND
                           BTN_PULSE is a spike on the press, not a level
 Urel 74HC00 gate          LATCH_RELEASE = NOT (BTN_PULSE AND HEALTH)
@@ -180,29 +186,31 @@ Usense TBD                SDA=I2C_SDA  SCL=I2C_SCL  GND=LGND  V+=3V3
 
 In this draft, and not in the Phase 1 build, `HEARTBEAT` would reach Q1 only inside Uopto_hb. That LED is on logic GND and follows `LATCH_Q`, not pin 6. Pin 6 is `CUT_READ` with the Teensy INPUT_PULLUP. HIGH means power cut and LOW means power on, matching `kCutStateHighIsCut = true` in PR #40. The only device that may pull `CUT_READ` low is Uopto_cut’s output transistor, and it conducts only while the relay is closed and its LED has `24V_MOTOR`. The pin itself never touches `24V_MOTOR`. An open sense lead, an unpowered LED, or a failed-open opto leaves the pull-up in charge, so the pin stays HIGH and firmware treats the bus as cut.
 
-## Latch re-arm sequence
+## Latch release and ARM (D-018)
 
-DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open Phase 2 item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. This draft has not been accepted.
+DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. No new Phase 1 circuit. Open item: QA review 5950188990 (against `51d2721`) said nothing releases the latch. This draft has not been accepted. **D-018:** latch release and ARM are two operator actions. Release never arms.
 
-The latch powers up in the cut state (`LATCH_Q` low), because `HEALTH` is low until pin 5 has been toggling. `HEALTH` is `MONO_OK` AND the e-stop released. `MONO_OK` is high only while a heartbeat edge has arrived within about 10 ms. `LATCH_RELEASE` is an active-low pulse into 74HC74 pin 4. It is the RESET/START button (pin 4, `ARM_BTN`) after an inverter and a press-edge spike, NAND-gated by `HEALTH`. A level that is merely held does not keep the spike present, so a stuck button cannot arm the latch when the heartbeat later returns, and it cannot override a pressed e-stop.
+The latch powers up cut (`LATCH_Q` low), because `HEALTH` is low until pin 5 has been toggling. `HEALTH` is `MONO_OK` AND the e-stop released. A lost heartbeat or a pressed e-stop drives `HEALTH` low and holds pin 1 (/CLR) low. The latch does not set itself again.
 
-A cut from a lost heartbeat or from the e-stop drives `HEALTH` low, which holds pin 1 (/CLR) low. That forces `LATCH_Q` low and keeps it there. The latch does not set itself again.
+The release action only pulses `LATCH_RELEASE` (active low into 74HC74 pin 4), and only while `HEALTH` is high. That pulse is not an ARM command. ARM is a later, separate action. One press must not do both. Releasing the mushroom is not ARM either, and it does not close the relay by itself (T-03 R-1).
+
+**Flag.** The draft still lets `LATCH_Q` turn Q1 on as soon as the release pulse is accepted, which would close the relay before ARM. T-03 R-1 and R-2 say the relay stays open until the separate ARM action. This note does not add the gate that would hold Q1 off until ARM. Until that is designed, do not build the draft.
 
 Operator order:
 
-1. Release the e-stop. NC #1 can conduct again, and pin 2 is LOW. The latch is still cut, so the relay stays open.
-2. Firmware RESET clears the fault and pin 5 `HEARTBEAT` toggles again. `MONO_OK` goes high. The latch is still cut.
-3. Press RESET/START once. `LATCH_RELEASE` pulses only because the heartbeat is healthy and the e-stop is released. `LATCH_Q` goes high, Q1 can conduct, and the relay closes.
-4. Pin 6 reads LOW.
-5. Then ARM.
+1. Release the e-stop. The latch stays cut. The relay stays open. The system is not armed.
+2. Firmware RESET clears the fault and pin 5 toggles. The latch stays cut. Still not armed.
+3. Latch-release action only, with the heartbeat healthy and the e-stop released. This is not ARM. Do not command motion.
+4. Separate ARM action, after the release. The relay may close only on this action (R-2). Pin 6 then reads LOW. Motion is allowed only after ARM.
 
-Bring-up:
+Bring-up (design only, not a Phase 1 test):
 
-- Press RESET/START with the heartbeat stopped. The relay stays open and pin 6 stays HIGH.
-- Press RESET/START with the e-stop pressed. The relay stays open and pin 6 stays HIGH.
-- Hold the button, then stop the heartbeat. The bus cuts within about 10 ms and pin 6 goes HIGH. It stays cut when the heartbeat resumes, until RESET/START is pressed again.
-- With the e-stop released and the heartbeat running, press RESET/START. The relay closes and pin 6 goes LOW.
-- Stop the heartbeat. Within about 10 ms the relay opens and pin 6 goes HIGH. Resume the heartbeat without RESET/START: it stays cut.
+- E-stop released, heartbeat healthy, no release and no ARM: relay open, not armed (R-1).
+- Latch release with no ARM: not armed. No motion command. The relay must not be treated as armed.
+- ARM with the latch still cut: relay stays open (R-2 fails closed).
+- Heartbeat stops after ARM: relay opens and stays open when the heartbeat resumes (R-3, R-4).
+- Logic power cycle: relay open, bus below 1 V (R-5).
+- Release and ARM in under 1 s: still two actions, no double-arm (R-6). The first does not arm.
 
 `USB_HOST` is the laptop side of #2107 (VBUS, D+, D−, GND, and the shield). It does not power the Teensy.
 
