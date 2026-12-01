@@ -94,6 +94,22 @@ Nothing below is cut into the actuator. When the GIM8108-8 / GDS68 STEP replaces
 
 Do not machine the actuator to hide a bolt tip or a cable. Clearance stays on the spacer, the adapter, the module plate and the columns.
 
+## Drill templates (M-A1)
+
+These features are still TBD-STEP. They are left solid in `cad/RFQ/` and are drilled or machined at assembly from a 1:1 PDF. Print at 100% (no fit-to-page) and measure the 50 mm bar on the sheet before drilling. The pattern is the placeholder in `cad/params.py`. If the seller STEP disagrees, do not drill the placeholder.
+
+| PDF | Part | Drill / machine at assembly | Already in the STEP, used to pin the sheet |
+|---|---|---|---|
+| `export/templates/module_plate_stator_notch.pdf` | Module plate | 6× Ø4.5 stator bolts on Ø72, phase 15°. Cable notch 38 mm wide at 245°. | Column holes Ø4.5 |
+| `export/templates/output_adapter_flange_bore.pdf` | Output adapter | 6× Ø3.4 flange screws on Ø44, phase 15°. Centre bore Ø12. | IF-02 insert drills and Ø4 dowels |
+| `export/templates/output_spacer_flange_bore.pdf` | Output spacer | Same flange screws. Centre bore Ø12. | Ø8 tip pockets |
+| `export/templates/module_ring_centre_bore.pdf` | Module ring | Centre bore Ø12. | IF-02 pattern, rotated 180° |
+| `export/templates/hub_distal_centre_bore.pdf` | Distal hub | Centre bore Ø12. | IF-02 clearance holes and dowels |
+| `export/templates/hub_proximal_elbow_centre_bore.pdf` | Elbow proximal hub | Centre bore Ø12. | IF-02 pattern (rotated 180°) and this hub's index holes |
+| `export/templates/hub_proximal_knee_centre_bore.pdf` | Knee proximal hub | Centre bore Ø12. | IF-02 pattern (rotated 180°) and this hub's index holes |
+
+Regenerate the sheets with `python3 cad/sim/templates.py`. The view on each sheet is from +Z. Do not mirror the print.
+
 ## BOM delta (stops)
 
 Against the PM v6.1 estimate of **$684.11**. Nothing is ordered. Detail and links are in `docs/bom_mechanical.md`.
@@ -126,3 +142,7 @@ and (0, −20), 6.35 mm 6061-T651, centre bore Ø12, 2.5 N·m. Kit plates are
 clearance / slip. The ring and the output adapter carry the inserts and the
 press fit. The pattern is asymmetric, so a kit fits one way and the 0° mark
 repeats.
+
+## Phase 2
+
+Do not fabricate. The elbow slip clutch (D-009 option, not adopted) and the distal angle sensor mount (pins 18/19, part TBD) stay Phase 2. This model has no solid for either.

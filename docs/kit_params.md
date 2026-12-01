@@ -33,9 +33,9 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Kit ID resistor (IF-03) | 10 kΩ | 22 kΩ |
 | Usable range (REQ-01/02) | 0°–120° | 0°–90° |
 | Hard stop min / max (D-008 provisional, see mech_calcs §5.1) | −5° / 125° | **0° / 95°** |
-| Software soft limit min / max (REQ-10) | **5° / 115°** | **5° / 85°** |
-| REQ-10 margin, min end / max end (≥ 5°) | 10° / 10° | **5° (exactly)** / 10° |
-| Software-limited range (soft max − soft min) | 110° | 80° |
+| Software soft limit min / max (REQ-10) | **0° / 120°** per D-016 | **5° / 90°** per D-016 |
+| REQ-10 margin, min end / max end (≥ 5°) | **5° / 5°** per D-016 | **5° / 5°** per D-016 |
+| Software-limited range (soft max − soft min) | **120°** per D-016 | **85°** per D-016 |
 | Travel between hard stops | 130° | 95° |
 | Max overtravel past a hard stop (calc., limit 3°, QA-T-M08; inertia TBD) | 1.65° | 2.44° |
 | Stop bumper (PU Shore A ~90) | 20 × 6.35 × 4 mm | 20 × 6.35 × 4 mm |
@@ -60,8 +60,10 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Regen power, human + kit: 1.0 / 1.6 rad/s | 3.4 W / 5.4 W | 12.8 W / 20.4 W |
 | Regen bound if the limb back-drives at the torque limit: 1.0 / 1.6 rad/s | 8.0 W / 12.8 W | 16.0 W / 25.6 W |
 
+Soft limits in the table are per D-016. Elbow 0° / 120° and knee 5° / 90° each sit 5° inside the hard stops. REQ-01/02 usable ranges are unchanged. Knee 0° is not a soft limit; that would need the hard stop moved.
+
 Stop angle options (mech_calcs §5.1):
-- **Elbow option (not adopted, not in the week-2 CAD):** medical prefers **−3°** at extension. Hard stops −3° / 125°, soft limits unchanged 5° / 115° → extension margin 8° (≥ 5° ✓). The 2.10 mm shim (40·tan 3°) is not modeled; the week-2 hubs have no separate 0° pin hole for it (see `cad/README.md` A18).
+- **Elbow option (not adopted, not in the week-2 CAD):** medical prefers **−3°** at extension. Hard stops −3° / 125°. Soft limits per D-016 are 0° / 120°, so that option's extension margin would be 3°, under the 5° minimum. The 2.10 mm shim (40·tan 3°) is not modeled; the week-2 hubs have no separate 0° pin hole for it (see `cad/README.md` A18).
 - **Superseded by D-008:** knee −2° and −5° extension stops, the knee −5° / 95° and −3° / 93° proposals, and the elbow −3° / 123° fallback with 2° / 118° soft limits.
 - Strap keep-out zones for cuff placement: medial elbow, lateral mid upper arm, fibular head.
 
