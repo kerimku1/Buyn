@@ -120,6 +120,26 @@ void test_human_stages_locked_unless_flag(void) {
                            stage_command_result(STATE_ARMED, STAGE_HUMAN_FIRST, true));
 }
 
+// D-015. Start 0.65 rad/s, ceiling 0.9. Rig trip stays 2.0.
+void test_d015_knee_human_trip(void) {
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, kKneeHumanTripStartRadS);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.9f, kKneeHumanTripCeilingRadS);
+  TEST_ASSERT_TRUE(kKneeHumanTripStartRadS < kKneeHumanTripCeilingRadS);
+
+  const MotionLimits first = stage_limits(STAGE_HUMAN_FIRST, KIT_KNEE, 22.0f);
+  TEST_ASSERT_FALSE(first.motion_allowed);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kKneeHumanTripStartRadS, first.overspeed_rad_s);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, knee_human_overspeed_trip(kStageHumanFirstOmega));
+
+  const MotionLimits vol = stage_limits(STAGE_HUMAN_VOLUNTEER, KIT_KNEE, 22.0f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kKneeHumanTripCeilingRadS, vol.overspeed_rad_s);
+  TEST_ASSERT_TRUE(vol.overspeed_rad_s > kKneeHumanTripStartRadS);
+  TEST_ASSERT_TRUE(vol.overspeed_rad_s < kOverspeedRatio * kStageHumanVolunteerOmega);
+
+  const MotionLimits rig = stage_limits(STAGE_RIG_FULL, KIT_KNEE, 22.0f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, rig.overspeed_rad_s);
+}
+
 void test_move_time_clamp_respects_effective_omega(void) {
   const float dq = deg_to_rad(90.0f);
   // Rig trip is min(1.3*2, 2) = 2. Planned peak is 0.8*2 = 1.6 rad/s.
@@ -163,6 +183,7 @@ int main(int argc, char** argv) {
   RUN_TEST(test_set_limit_can_only_lower);
   RUN_TEST(test_stage_change_only_in_idle);
   RUN_TEST(test_human_stages_locked_unless_flag);
+  RUN_TEST(test_d015_knee_human_trip);
   RUN_TEST(test_move_time_clamp_respects_effective_omega);
   return UNITY_END();
 }

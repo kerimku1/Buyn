@@ -396,31 +396,32 @@ void loop() {
     g_arm_pulse = false;
   }
 
-  // Kit change keeps the hook it already had. EMG_BAD uses that same
-  // other_fault input. safety.cpp is unchanged and still forces torque 0.
-  // A rejected calibration is not a fault; ARM stays refused.
+  // Pin 6 cut is not an active cause once the state is FAULT, so RESET
+  // can restart the heartbeat before the latch closes. E-stop still blocks
+  // it. The stub driver is not expecting frames (not a CAN_TIMEOUT).
   const bool power_cut = cut_readback_is_cut(hal_cut_pin_high());
-  // A cut bus in FAULT is not an active cause. RESET is accepted while
-  // pin 6 still reads cut, so pin 5 can toggle before the person closes
-  // the hardware latch. E-stop (pin 2) still blocks RESET.
-  FaultCode other_fault = s1_reported_fault(g_state, power_cut, g_boot_cut_missing);
-  if (other_fault == FAULT_NONE && watched.kit_changed) {
-    other_fault = FAULT_KIT_CHANGED;
-  } else if (other_fault == FAULT_NONE && g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok) {
-    other_fault = FAULT_KIT_CHANGED;
-  } else if (other_fault == FAULT_NONE && emg_fault_is_active(g_state, g_latched, emg.quality_bad)) {
-    other_fault = FAULT_EMG_BAD;
-  }
-
   SafetyInput sin = {};
   sin.estop_fault = hal_estop_fault();
   sin.can_timeout = act_link_lost();
-  sin.other_fault = other_fault;
+  sin.can_expecting = false;
+  sin.other_fault = s1_reported_fault(g_state, power_cut, g_boot_cut_missing);
   sin.reset_request = reset_request;
   sin.loop_overrun = overrun;
   sin.latched_fault = g_latched;
   sin.tau_request_nm = tau_req;
+  sin.tau_limit_nm = lim.tau_nm;
   sin.overspeed_rad_s = lim.overspeed_rad_s;
+  sin.q_rad = q;
+  sin.qd_rad_s = qd;
+  sin.feedback_valid = act.valid;
+  if (kit) {
+    sin.q_soft_min = kit->q_soft_min;
+    sin.q_soft_max = kit->q_soft_max;
+  }
+  sin.kit_changed = watched.kit_changed ||
+                    (g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok);
+  sin.emg_bad = emg_fault_is_active(g_state, g_latched, emg.quality_bad);
+  sin.state = g_state;
   const SafetyOutput sout = safety_evaluate(sin);
   // Re-init (and never enable) happens inside safety_command when
   // RESET was accepted. QA-T-S08.

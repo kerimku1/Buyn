@@ -155,6 +155,7 @@ void test_power_cut_latches_in_motion_but_does_not_block_reset(void) {
   TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(s1_reported_fault(STATE_IDLE, true, false)));
 
   SafetyInput sin = {};
+  sin.state = STATE_FAULT;
   sin.latched_fault = FAULT_POWER_CUT;
   sin.reset_request = true;
   sin.other_fault = s1_reported_fault(STATE_FAULT, true, false);
@@ -205,6 +206,7 @@ void test_hb_stop_then_reset_restarts_heartbeat_before_arm(void) {
 
   // E-stop is released. Pin 6 still reads cut. RESET is accepted.
   sin = {};
+  sin.state = STATE_FAULT;
   sin.latched_fault = FAULT_POWER_CUT;
   sin.reset_request = true;
   sin.estop_fault = false;

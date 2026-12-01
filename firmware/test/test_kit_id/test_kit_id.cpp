@@ -48,22 +48,22 @@ static void expect_deg(float rad, float deg) {
   TEST_ASSERT_FLOAT_WITHIN(0.02f, deg, rad_to_deg(rad));
 }
 
-// REQ-10 / QA-T-S01. Placeholder soft stops are 5 deg inside the
-// provisional hard stops, not the old 2..118 / 2..88 figures.
+// REQ-10 / QA-T-S01 / D-016. Soft stops are exactly 5 deg inside the
+// hard stops. ARCHITECTURE.md still says elbow 5..115 and knee 5..85.
 void test_req10_soft_margin_inside_hard_stops(void) {
   expect_deg(kKitElbow.q_min, 0.0f);
   expect_deg(kKitElbow.q_max, 120.0f);
   expect_deg(kKitElbow.q_hard_min, -5.0f);
   expect_deg(kKitElbow.q_hard_max, 125.0f);
-  expect_deg(kKitElbow.q_soft_min, 5.0f);
-  expect_deg(kKitElbow.q_soft_max, 115.0f);
+  expect_deg(kKitElbow.q_soft_min, 0.0f);
+  expect_deg(kKitElbow.q_soft_max, 120.0f);
 
   expect_deg(kKitKnee.q_min, 0.0f);
   expect_deg(kKitKnee.q_max, 90.0f);
   expect_deg(kKitKnee.q_hard_min, 0.0f);
   expect_deg(kKitKnee.q_hard_max, 95.0f);
   expect_deg(kKitKnee.q_soft_min, 5.0f);
-  expect_deg(kKitKnee.q_soft_max, 85.0f);
+  expect_deg(kKitKnee.q_soft_max, 90.0f);
 
   const KitParams* kits[] = {&kKitElbow, &kKitKnee};
   for (size_t i = 0; i < 2; ++i) {
@@ -81,16 +81,16 @@ void test_req10_soft_margin_inside_hard_stops(void) {
   TEST_ASSERT_EQUAL_INT(5, knee_ext);
   TEST_ASSERT_TRUE(knee_ext >= 5);
   TEST_ASSERT_EQUAL_INT(95, kKneeHardMaxDeg);
-  TEST_ASSERT_EQUAL_INT(85, kKneeSoftMaxDeg);
-  TEST_ASSERT_TRUE((kKneeHardMaxDeg - kKneeSoftMaxDeg) >= 5);
+  TEST_ASSERT_EQUAL_INT(90, kKneeSoftMaxDeg);
+  TEST_ASSERT_EQUAL_INT(5, kKneeHardMaxDeg - kKneeSoftMaxDeg);
 
-  // Elbow hard stops are -5/125. Soft stays 5/115, a 10 deg margin.
+  // D-016. Elbow hard stops stay -5/125. Soft is 0/120, margin exactly 5.
   const int elbow_ext = kElbowSoftMinDeg - kElbowHardMinDeg;
   const int elbow_flex = kElbowHardMaxDeg - kElbowSoftMaxDeg;
   TEST_ASSERT_EQUAL_INT(-5, kElbowHardMinDeg);
   TEST_ASSERT_EQUAL_INT(125, kElbowHardMaxDeg);
-  TEST_ASSERT_EQUAL_INT(10, elbow_ext);
-  TEST_ASSERT_EQUAL_INT(10, elbow_flex);
+  TEST_ASSERT_EQUAL_INT(5, elbow_ext);
+  TEST_ASSERT_EQUAL_INT(5, elbow_flex);
   TEST_ASSERT_TRUE(elbow_ext >= 5);
   TEST_ASSERT_TRUE(elbow_flex >= 5);
 
