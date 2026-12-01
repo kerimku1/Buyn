@@ -1,0 +1,225 @@
+# Incoming Inspection Checklist (CTP-7)
+
+Printable shop checklist for parts bought in Shenzhen, and the same checks again in Boston. One section per page.
+
+**Tools:** eyes, a multimeter, and calipers. The actuator pre-payment jog (item 1.8) also needs a current-limited 24 V supply and the seller’s Type-C config tool; do that only at the seller’s bench, before paying.
+
+**Sources:** `docs/team/05_QUALITY.md` (CTP-7), P1 part table in `electronics/README.md`. Actuator SKU and several pass criteria come from EE’s CTP-6 questions (team chat). `docs/china/shopping_list.md` is not on main yet. Machined dimensions come from `cad/RFQ/` (ME, in progress) — do not invent numbers.
+
+**Safety:** do not put electrodes on a person. Do not short a PSU to “test” protection. Do not plug a Teensy USB cable into a laptop when a power bank is on VIN. Reject any Shenzhen substitute for US-order isolation parts (Adafruit 2107, ISO1042).
+
+| Inspector | Date | Place (Shenzhen shop / Boston) | Receipt / lot refs |
+|---|---|---|---|
+|  |  |  |  |
+
+---
+
+## 1. Actuator
+
+**Spec:** OpenELAB / SteadyWin **SW-GIM8108-8-S68-2E** (EE, CTP-6; not named in `electronics/README.md`). The GDS68 driver is the onboard controller. Power/CAN connector: GDS68 manual calls an XT30 2+2; the P1 table lists AMASS XT30U-M / XT30U-F (2-pole, 15 A with 18 AWG, 500 V DC) and flags that mismatch as partial.
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 1.1 | Model / label | Printed SKU is **SW-GIM8108-8-S68-2E**. Brand marks look genuine (SteadyWin / OpenELAB). | Read the nameplate. Photograph it. | ☐ |
+| 1.2 | GDS68 driver | The GDS68 driver board is present and seated, no cracked PCB, no burnt parts. | Visual. | ☐ |
+| 1.3 | CAN interface | CAN connector is present and undamaged. Mating plug is in the kit or on the counter. | Visual. Confirm the actual connector against the GDS68 manual (expect XT30 2+2, not a 2-pole XT30U alone). | ☐ |
+| 1.4 | Output-side encoder | Output-side encoder is present, cable/connector intact. Motor-side encoder (if separate) also present. | Visual. Both encoder connectors must be there. | ☐ |
+| 1.5 | Mating plugs | Mating plugs match the actuator’s power, CAN, and encoder connectors, and are included or bought with the unit. | Trial-fit by hand. Do not force. Record connector types on the photo card. | ☐ |
+| 1.6 | Free spin | Rotor turns smoothly by hand, no grind, no catch, no loose parts. | Turn the output by hand. Do not apply power for this check. | ☐ |
+| 1.7 | Damage | No dents, bent shaft, cracked housing, or damaged wires. | Visual, all sides. | ☐ |
+| 1.8 | Pre-payment bench (seller’s tools) | Unit powers, jogs, both encoders read, firmware version is recorded. | Before paying: power from a **current-limited 24 V** supply (limit per seller / GDS68 guidance; TBD if the seller has no figure). Connect the Type-C config tool. Jog both directions. Read both encoders. Write the firmware version below. | ☐ |
+| 1.9 | Serial number | Serial is readable and photographed with the receipt. | Photo per §7. Write S/N: _______________  FW: _______________ | ☐ |
+
+**Reject if:** the SKU does not match; the GDS68, CAN interface, or output-side encoder is missing; connectors or mates are wrong or damaged; it binds or is damaged; or the pre-payment jog / dual-encoder read fails.
+
+---
+
+## 2. 24 V PSU
+
+**Spec:** Mean Well **LRS-150-24** (`electronics/README.md`). Printed current / wattage is not restated in that file — use the official LRS-150-24 label. EE (CTP-6): certified to **IEC 62368-1 or better**; DC output isolated from mains earth; short-circuit and over-voltage protection stated.
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 2.1 | Genuine marks | Mean Well name, model **LRS-150-24**, hologram / security marks if that series uses them. No misspellings, poor print, or odd fonts. | Visual vs a known Mean Well layout if you have a photo. Flag counterfeit risk. | ☐ |
+| 2.2 | Printed ratings | Label says 24 V output and the current (or wattage) for LRS-150-24. Input range is printed. | Read the label. Photograph it. If current is missing or lower than that model, reject. | ☐ |
+| 2.3 | Safety marks | IEC 62368-1 (or better) mark is on the label or a datasheet in hand. SCP and OVP are stated. | Read the label / datasheet. Do **not** short the output in the shop. | ☐ |
+| 2.4 | Earth terminal | A chassis earth terminal is present and solid. | Visual and tug by hand. | ☐ |
+| 2.5 | Earth continuity | Continuity from the IEC inlet earth pin to the chassis earth terminal. Open = fail. | Multimeter continuity / low ohms. | ☐ |
+| 2.6 | Output isolated from mains earth | No continuity from DC+ or DC− to earth / chassis. | Multimeter continuity, PSU unplugged. | ☐ |
+| 2.7 | No rattle | No loose hardware or debris inside. | Shake gently by ear. | ☐ |
+
+**Reject if:** it is not a genuine Mean Well LRS-150-24; 24 V or the model current is not printed; there is no IEC 62368-1 (or better) mark; there is no earth terminal; earth continuity is open; DC output is tied to earth; or it rattles.
+
+---
+
+## 3. E-stop, relay and fuses
+
+**Spec** (`electronics/README.md`):
+
+- **Relay K1:** TE V23134-A0053-C643 (5-1393302-1), 1 Form C, 24 V coil, 324 Ω, NO break **20 A at 28 V DC**. Socket: TE VCF4-1000 (Mini-ISO; socket current rating unverified).
+- **2NC e-stop (Snc1, Snc2):** two NC contact blocks, one mushroom. Exact P1 part is **unverified / TBD (EE)**. The mushroom does not carry the motor bus; coil current is about 74 mA at 24 V. EE (CTP-6): printed **DC rating ≥ 24 V DC** and a printed **DC current** on the contact block — if either is missing, reject. AC-only ratings are not acceptable. (A 1-NC unit such as Schneider XB5AS8442 is the wrong part.)
+- **F1:** Littelfuse 028707.5U, **7.5 A, 32 V DC**, interrupt 1000 A at 32 V DC, ATO blade. Holder: ATO, leads for 18 AWG — holder P/N unverified.
+- **F2:** Multicomp Pro MST 1A 250V, **1 A**, 250 V, radial slow-blow. Holder P/N unverified.
+
+Ask for the datasheet **before buying** the relay, socket, e-stop, and holders. AC-only ratings do not count.
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 3.1 | Relay markings | Part is TE V23134-A0053-C643 (5-1393302-1). Coil 24 V. DC contact rating printed or on the datasheet in hand: NO **20 A at 28 V DC**. | Visual + datasheet. Reject AC-only. | ☐ |
+| 3.2 | Relay click and contacts | Coil clicks. With coil off: NO is open, NC is closed. With 24 V on the coil (seller bench or later in Boston): NO closes, NC opens. | Multimeter continuity on the contact pins. | ☐ |
+| 3.3 | Relay socket | TE VCF4-1000 Mini-ISO, relay seats fully. Current rating on the datasheet if printed; otherwise note “unverified” and do not exceed the relay’s 20 A DC figure. | Visual and hand fit. | ☐ |
+| 3.4 | E-stop form | One mushroom, **two NC** blocks (2NC). Not a 1-NC unit. | Count the blocks. | ☐ |
+| 3.5 | E-stop DC ratings | Each contact block has a **printed DC voltage ≥ 24 V DC** and a **printed DC current**. If either is absent, reject. AC-only (e.g. AC-15 only) is a reject. | Read the block, not just the seller’s verbal claim. Photograph the print. | ☐ |
+| 3.6 | E-stop latch and click | Press latches; twist/pull releases. Contacts click. | Hand operate 3 times. | ☐ |
+| 3.7 | E-stop NC/NO continuity | Released: each NC is closed (continuity). Latched: each NC is open. If a block has an NO, it is the inverse. | Multimeter on the terminals, PSU off. | ☐ |
+| 3.8 | F1 fuse and holder | Fuse is Littelfuse 028707.5U or equivalent ATO blade marked **7.5 A, 32 V DC** (interrupt 1000 A at 32 V DC). Holder is ATO, leads suit 18 AWG. AC-only fuse rating is a reject. | Read the stamp. Continuity through a good fuse. Holder P/N is TBD (EE) if unlabelled. | ☐ |
+| 3.9 | F2 fuse and holder | Fuse is Multicomp Pro MST 1A 250V or equivalent radial slow-blow marked **1 A**. Holder fits that fuse. | Read the stamp. Continuity through a good fuse. Holder P/N is TBD (EE) if unlabelled. | ☐ |
+
+**Reject if:** any DC voltage or current rating is missing or below the spec; the rating is AC-only; the e-stop is not 2NC or does not latch; a relay or e-stop contact does not match the meter check; or a fuse / holder is the wrong type.
+
+---
+
+## 4. Machined parts
+
+**Spec:** key dimensions, threads, finish and flatness vs the drawings in **`cad/RFQ/`** (ME is writing this package now). Do not invent dimensions. If a drawing is missing, hold the part and mark TBD (ME).
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 4.1 | Drawing and qty | Each part matches its `cad/RFQ/` drawing and the ordered quantity. | Stamp / bag label vs drawing number. | ☐ |
+| 4.2 | Key dimensions | Every dimension marked on the drawing is within the stated tolerance. | Calipers. Record actuals on the print or a photo of the print. | ☐ |
+| 4.3 | Threads | Threads gauge or start cleanly by hand with the specified fastener; no crossed or shallow threads. | Correct bolt or tap, by hand only. | ☐ |
+| 4.4 | Deburring | Edges are deburred; no sharp burrs on holes, pockets, or interface faces. | Visual and fingertip (careful). | ☐ |
+| 4.5 | Anodize / finish | Finish matches the drawing callout (anodize colour/type, or raw, as specified). No bare patches where coat is required, no heavy scratches. | Visual vs the drawing. If the drawing has no finish callout, record “as received” and hold for ME. | ☐ |
+| 4.6 | Interface-plate flatness | Kit / module interface plates are flat enough that a straight edge shows no obvious rock or gap beyond the drawing tolerance (or, if none is given, no visible daylight / rock). | Straight edge or the mating plate plus feeler / visual. Calipers on thickness at several points. | ☐ |
+
+**Reject if:** a key dimension is out of tolerance; threads are bad; burrs remain; the finish is wrong; an interface plate is visibly warped; or there is no drawing to check against.
+
+---
+
+## 5. Electronics modules
+
+**Counterfeit risk is high** on market-stall “Adafruit”, “Teensy”, “Pololu”, isolation ICs, and CAN transceivers. Compare chip markings with the datasheet photos. Reject clones.
+
+### 5A. Shenzhen-buy modules and discretes
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 5.1 | ISO1042 — do not buy in Shenzhen | The isolated CAN transceiver (**ISO1042 Click**, U6, plus actuator-end 120 Ω) is **US-order only**. | If a seller offers a substitute, **reject it**. Inspect the US part in Boston (§5B). | ☐ |
+| 5.2 | USB isolator — do not buy in Shenzhen | Adafruit **2107** is **US-order only**. | Same: reject any Shenzhen substitute. Boston only (§5B). | ☐ |
+| 5.3 | Teensy, MyoWare, electrodes | Teensy 4.1, MyoWare, and electrodes are **US-order only** (`docs/team/00_TEAM_OVERVIEW.md`). | Reject Shenzhen substitutes. Boston only (§5B). | ☐ |
+| 5.4 | Buck U1 | Genuine Pololu **D24V10F5**. | Board markings, logo, and build quality. | ☐ |
+| 5.5 | Schottky D1 | onsemi **MBR1645G**, 16 A, 45 V, TO-220. | Package marking vs a genuine photo. No cold solder if pre-soldered. | ☐ |
+| 5.6 | Q1 | ST **2N5551** (LCSC C596306), NPN, 160 V, 600 mA, TO-92. | Marking. | ☐ |
+| 5.7 | D3 | Littelfuse **SMAJ33A**. | Marking. | ☐ |
+| 5.8 | Cbuck | ≥ 33 µF, ≥ 50 V (buck input). | Printed value on the part. | ☐ |
+| 5.9 | Connectors and wire | Actuator mates as in §1.5. JST-XH (Adafruit 4423 / 2.5 mm XH) if bought. Motor wire **18 AWG**; signal wire **22–24 AWG**. | Markings and a caliper check of wire OD if unmarked (confirm vs a known sample). | ☐ |
+| 5.10 | Solder quality (any pre-built board bought here) | No cold joints, bridges, lifted pads, or burnt flux on parts we will actually use. | Visual, magnification if available. | ☐ |
+
+### 5B. Boston-only (US-order parts)
+
+Inspect when the US order arrives. Do not use a Shenzhen stand-in.
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 5.11 | Adafruit 2107 | Official Adafruit 2107. Board has **ADuM4160** and **ADuM5000** (the board is limited by the ADuM5000). Chip markings match Analog devices. No cold joints. | Visual under light. Photograph the ICs. | ☐ |
+| 5.12 | ISO1042 Click | Official ISO1042 Click (or the specified ISO1042 module). Chip marking **ISO1042**. 120 Ω actuator-end terminator present in the kit. No cold joints. | Visual. Photograph the IC. | ☐ |
+| 5.13 | Teensy 4.1 | Genuine PJRC **Teensy 4.1**. Do not cut VUSB–VIN until the Boston build procedure says to. | Visual vs PJRC photos. | ☐ |
+| 5.14 | MyoWare + electrodes | Correct MyoWare board (powered from 3.3 V only, never 5 V — leads to be marked MAX 3.3 V at build). Electrodes are the specified US parts. | Visual. Do not put electrodes on a person at incoming inspection. | ☐ |
+
+**Reject if:** a US-only part was bought or substituted in Shenzhen; a chip marking is missing or wrong (especially ADuM4160 / ADuM5000 / ISO1042); solder is cold or bridged; or a discrete / wire / connector does not match the P1 table.
+
+---
+
+## 6. Logic power bank (Anker A1229)
+
+**Spec:** Anker 313 Power Bank, PowerCore 10K, model **A1229**, 10,000 mAh (`electronics/README.md`). Used on Teensy VIN for electrode sessions, with VUSB–VIN pads cut; bank not on a charger. Residual S3 from the PR #44 review: the bank can shut off at light load.
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 6.1 | Genuine unit | Model **A1229**, Anker 313 / PowerCore 10K branding, clean print, expected ports (USB-A listed, USB-C listed at 15 W max). Packaging and cable look genuine. | Visual. Flag counterfeit risk. Photograph the model label. | ☐ |
+| 6.2 | Basic function | It powers a USB load and reports charge on its indicator. | Short USB-A or USB-C check with a known load or meter. | ☐ |
+| 6.3 | Soak at low load | It stays on for a full planned electrode-session duration at light load (Teensy-class current). | In Boston (or in the shop if a light USB load is available): connect a light load, leave it running, watch for auto shut-off. Record start/stop times. | ☐ |
+| 6.4 | Trickle / low-current mode | If it shuts off in 6.3, enable the bank’s trickle (low-current) mode per the Anker A1229 instructions, and repeat the soak. It must stay on. | Follow the official A1229 / 313 guide. Do not use this bank for electrode sessions until the soak passes. | ☐ |
+
+**Reject if:** it is not a genuine A1229, or it will not stay on at light load even with trickle mode enabled. Hold (do not use with electrodes) if the soak has not been run yet.
+
+---
+
+## 7. Record keeping
+
+Photograph **every** accepted or rejected item with its receipt (and the serial / rating label in the same frame when there is one). Save under `docs/china/`.
+
+**File naming:**
+
+```
+docs/china/YYYYMMDD_<place>_<part>_<sn-or-qty>_<result>.jpg
+```
+
+- `<place>`: `SZ` (Shenzhen) or `BOS` (Boston).
+- `<part>`: short id, e.g. `actuator`, `psu-LRS-150-24`, `estop`, `relay-F4`, `fuse-F1`, `anker-A1229`, `adum-2107`, `iso1042`, `plate-<drawing>`.
+- `<sn-or-qty>`: serial if present, else `qtyN`.
+- `<result>`: `pass`, `fail`, or `hold`.
+- Receipt-only shot: `docs/china/YYYYMMDD_<place>_receipt_<vendor>_<part>.jpg`.
+- Actuator firmware note: keep a line in the trip notes or `docs/china/YYYYMMDD_SZ_actuator_<sn>_fw.txt`.
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 7.1 | Photo + receipt | Every line in §9 has at least one photo with the receipt. | Scroll the `docs/china/` folder before leaving the shop, and again in Boston. | ☐ |
+| 7.2 | Names | Files follow the pattern above. | Visual. | ☐ |
+
+**Reject if:** an item has no receipt photo (treat as incomplete inspection; do not close the lot).
+
+---
+
+## 8. Supplier quality questions (input to CTP-6)
+
+Ask these of any supplier (actuator, CNC, electronics). Record the answers in the trip notes for PM (`docs/china/questions.md`).
+
+**Q1 — Inspection before shipping**
+- EN: Do you inspect every unit before shipping? Which checks are performed, and can we have a copy of the inspection record?
+- 简体中文：发货前是否对每件产品进行检验？具体检查哪些项目？能否提供检验记录？
+
+**Q2 — ISO 9001 / 13485 status**
+- EN: Are you certified to ISO 9001 or ISO 13485? May we see a current certificate?
+- 简体中文：贵司是否通过 ISO 9001 或 ISO 13485 认证？可否出示有效证书？
+
+**Q3 — Material certificates**
+- EN: Can you provide material certificates (for example mill certificates) for the metals and plastics in this order?
+- 简体中文：本订单所用的金属和塑料，能否提供材质证明（例如材质报告 / 材质单）？
+
+**Q4 — Sample before the batch**
+- EN: Can you supply one sample for inspection and approval before you start the full batch?
+- 简体中文：批量生产前，能否先提供一件样品供我们检验和确认？
+
+**Q5 — Return / defect policy**
+- EN: What is your return and defect policy? How long is the window, and who pays return shipping for defective parts?
+- 简体中文：退货和不良品政策是什么？期限多长？不良品的退货运费由谁承担？
+
+| Supplier | Q1 insp. | Q2 ISO | Q3 material certs | Q4 sample | Q5 returns | Notes |
+|---|---|---|---|---|---|---|
+|  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |
+
+---
+
+## 9. Accept / reject summary
+
+| Section | Qty rec. | Qty acc. | Qty rej. / hold | Result (Accept / Reject / Hold) | Inspector initials |
+|---|---|---|---|---|---|
+| 1 Actuator SW-GIM8108-8-S68-2E |  |  |  |  |  |
+| 2 PSU Mean Well LRS-150-24 |  |  |  |  |  |
+| 3 E-stop, relay, fuses |  |  |  |  |  |
+| 4 Machined parts (`cad/RFQ/`) |  |  |  |  |  |
+| 5A Electronics (Shenzhen) |  |  |  |  |  |
+| 5B Electronics (Boston, US-only) |  |  |  |  |  |
+| 6 Anker A1229 power bank |  |  |  |  |  |
+| 7 Record keeping |  |  |  |  |  |
+
+**Lot decision:** ☐ Accept all  ☐ Accept with holds (list)  ☐ Reject (list)
+
+Holds / rejects and reasons:
+
+________________________________________________________________
+
+Inspector: ________________  Date: ________  Place: SZ / BOS
+
