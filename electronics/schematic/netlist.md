@@ -9,7 +9,7 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Ref | What | Why it is open |
 |---|---|---|
 | Q1 | ST 2N5551, 160 V, 600 mA | Chosen. The 3.3 kΩ base resistor and the 10 kΩ base–emitter resistor have no catalog page loaded |
-| Rbleed | 87a bleed resistor | C of the GDS68 is TBD. Example only: 11 Ω, 0.58 J pulse, about 105 W peak |
+| Rbleed | D-017 PLACEHOLDER ~6.8 Ω on 87a only | Candidate Ohmite RH3R0DB6R80J, energy 5.34 J on the 30-series page. Re-size after C is measured. Not across the live bus |
 | D2 | Series diode, cathode toward pin 86 | No part number priced |
 | Cbuck | ≥ 33 µF, ≥ 50 V, at the buck input | Unpriced |
 | F1, holder | 7.5 A blade and holder | Unpriced |
@@ -40,7 +40,8 @@ D3   SMAJ33A             A=CLAMP_MID  K=COIL_85
 Q1   2N5551              C=COIL_85  E=COIL_LO  B=Q1_BASE
 Rq1  3.3 kΩ TBD          COIL_86 to Q1_BASE
 Rq1be 10 kΩ TBD          Q1_BASE to COIL_LO
-Rbleed TBD               A=BLEED_87A  B=BLEED_0V
+Rbleed PLACEHOLDER ~6.8Ω A=BLEED_87A  B=BLEED_0V
+                     D-017. Only while K1 is off
 U1   D24V10F5            VIN=24V_BUCK  GND=BUCK_0V  +5V=VCC2
 Cbuck TBD                +=24V_BUCK  -=BUCK_0V
 Dled power LED           A=24V_LED_K  K=PSU_NV
@@ -57,6 +58,8 @@ One coil path from that fused node: `COIL_FEED` → NC #1 → `COIL_86` → wind
 Phase 1 does not use the heartbeat optocoupler. `Q1_BASE` comes from `COIL_86` through Rq1, so the base is high only while NC #1 is closed. Rq1be holds the base low when that contact is open. At 24 V the coil is 24 / 324 Ω ≈ 74 mA. Rq1 at 3.3 kΩ gives (24 − 0.7) / 3300 ≈ 7 mA of base current, a forced beta near 10. Opening the e-stop removes that drive. Pin 5 cannot hold the coil on.
 
 One bus path: `24V_PSU` → S1 → `24V_PSU_SW` → D1 → `24V_SW` → F1 → `24V_FUSED` → pin 87 → pin 30 → `24V_MOTOR` → `24V_ACT` → Jgds. `BLEED_87A` reaches `24V_MOTOR` only while the coil is off. `PE` stays on the mains earth pin. It is not `LGND`.
+
+**Rbleed, D-017.** PLACEHOLDER about **6.8 Ω**. At 24 V that is 24 / 6.8 ≈ **3.5 A** and 24² / 6.8 ≈ **85 W**, so it is never across the live bus. Pulse energy is E = ½ C V². It does not sit in the opening contact, so it does not delay the REQ-12 cut.
 
 `BUCK_0V`, `BLEED_0V`, `COIL_LO`, and `GND_MOT` all land on `PSU_NV`.
 

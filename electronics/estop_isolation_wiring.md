@@ -189,7 +189,7 @@ The TE F4 1 Form C sheet gives operate time **7 ms typical** and release time **
 
 The GDS68 input capacitance is still **TBD**. SteadyWin GIM8108-8 使用手册 rev 1.4, sections 2.2, 2.3, and 2.4.1, and the GIM6010-8 manual rev 2.2 do not state a bus capacitance. Measure C at the GDS68 power pins with the supply harness disconnected before R is frozen.
 
-Example only, not a part to order: at 1000 µF, R ≤ 11.6 Ω, so **11 Ω**. Energy is ½CV² = ½ × 1000 µF × 34² ≈ **0.58 J**. The peak is V²/R = 34² / 11 ≈ **105 W**, and it decays. The supply is open while 87a is closed, so this is not a continuous load. The resistor’s pulse-energy rating must be at least that **0.58 J** (in general at least ½C × 34² once C is measured), and it must tolerate the V²/R peak. Value, pulse rating, and gauge stay **TBD**. Nothing is ordered.
+**D-017. PLACEHOLDER ~6.8 Ω**, candidate Ohmite RH3R0DB6R80J. The [30-series page](https://www.ohmite.com/30-series-datasheet/) lists that 6.8 Ω row at **5.34 J** and a fusing current of 8.43 A. At 24 V, 6.8 Ω is 24 / 6.8 ≈ **3.5 A** and 24² / 6.8 ≈ **85 W**, so it must not sit on the live bus. It is switched in only on pin 87a, after 87–30 has opened. It is not in series with that opening, so it does not delay the REQ-12 cut. Pulse energy is **E = ½ C V²**. At the assumed 1000 µF and 34 V, E ≈ **0.58 J** and the peak is 34² / 6.8 ≈ **170 W**. Exact ohms wait on measured C. Nothing is ordered.
 
 W17 and W18 are that bleed: 24V_MOTOR (pin 30) through 87a to −V, and only while the relay is open.
 

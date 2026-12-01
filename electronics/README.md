@@ -22,7 +22,7 @@ P2 is not built in Phase 1. Those rows stay **TBD-P2**. P1 is the rig.
 | D2 | series diode across the coil, with D3 | P1 |
 | D3 | Littelfuse SMAJ33A | P1 |
 | Q1 | coil low-side transistor, ≥ 100 V | P1 |
-| Rbleed | 87a bleed resistor. Value waits on measured C | P1 |
+| Rbleed | D-017 PLACEHOLDER ~6.8 Ω on 87a only. Candidate Ohmite RH3R0DB6R80J. Not across the live bus | P1 |
 | U1 | Pololu D24V10F5 | P1 |
 | Cbuck | ≥ 33 µF, ≥ 50 V at the buck input | P1 |
 | Dled, Rled | 24V_MOTOR LED and series resistor | P1 |
@@ -93,30 +93,36 @@ Nothing here is ordered. A row is unverified when this pass did not load a page 
 | Q1 | ST 2N5551, LCSC C596306 | NPN, 160 V, 600 mA, TO-92. Coil current is about 74 mA | [LCSC C596306](https://www.lcsc.com/product-detail/C596306.html) | Page loaded 2026-11-29, stock 380. Price not copied |
 | Schottky | onsemi MBR1645G | 16 A, 45 V, TO-220 | [onsemi MBR1645](https://www.onsemi.com/products/discrete-power-modules/schottky-diodes-schottky-rectifiers/mbr1645) and [datasheet](https://www.onsemi.com/pdf/datasheet/mbr1635-d.pdf) | Ratings loaded 2026-11-29. LCSC C232403 also lists it |
 | 7.5 A fuse | Littelfuse 028707.5U | 7.5 A, 32 V DC, interrupt 1000 A at 32 V DC | [Littelfuse 028707.5U](https://www.littelfuse.com/products/fuses-overcurrent-protection/fuses/automotive-fuses/blade-fuses-shunt/atof/287/028707-5u) | Page loaded 2026-11-29 |
-| 7.5 A holder | — | ATO blade, leads sized for 18 AWG | — | **Unverified.** No holder page loaded |
-| 1 A fuse | Multicomp Pro MST 1A 250V | 1 A, 250 V, radial slow-blow | [Newark 95M6780](https://www.newark.com/multicomp-pro/mst-1a-250v/fuse-radial-slow-blow-1a/dp/95M6780) | Link is the one already in the BOM. **Not re-loaded 2026-11-29** |
-| 1 A holder | — | fits the radial fuse | — | **Unverified.** No page loaded |
-| 2NC e-stop | — | Two NC blocks. Coil current is about 74 mA at 24 V. The mushroom does not carry the motor bus | — | **Unverified.** Schneider XB5AS8442 states DC-13 0.5 A at 24 V, but that complete unit is **1 NC**, so it is not this part ([datasheet](https://media.distrelec.com/Web/Downloads/_t/ds/Schneider-XB5AS8442_eng_tds.pdf)). Baomain NPBM22-R02R is 2 NC and its page does not state a 24 V DC break. No 2NC unit with a printed 24 V DC rating, and no contactor alternative, was loaded |
-| Relay socket | TE VCF4-1000 | Mini-ISO plug-in. Current rating was not stated on the page used for the BOM | [Newark 17M3156](https://www.newark.com/te-connectivity/vcf4-1000/relay-socket/dp/17M3156) | **Current rating unverified** |
-| Actuator connector | AMASS XT30U-M / XT30U-F | 15 A with 18 AWG, 500 V DC, 2 poles | [XT30U notes](https://www.rotorama.com/assets/docs/bae76e5fdfd79e5ff9e41b743533a9f2/47768-1/amass-xt30u-konektor-manual-en.pdf) | **Partial.** The GDS68 manual names an XT30 2+2 (power and CAN). This link is the 2-pole XT30U, not the 2+2 |
-| Kit, EMG, CAN housings | Adafruit 4423 JST-XH kit | 2.5 mm XH housings | [Adafruit 4423](https://www.adafruit.com/product/4423) | Link is from the E1 BOM. **Not re-loaded 2026-11-29** |
-| Motor wire | 18 AWG | Team minimum for the 7.5 A fuse | — | **Unverified.** No product page loaded |
-| Signal wire | 22–24 AWG | Signals, not the motor bus | [Adafruit 1311](https://www.adafruit.com/product/1311) is 22 AWG | Link is from the E1 BOM. **Not re-loaded 2026-11-29** |
+| 7.5 A holder | Littelfuse 0FHA0001ZXJ | ATO in-line, 20 A max, 32 V DC, 16 AWG leads. Continuous current on the product page is 15 A | [Littelfuse 0FHA0001ZXJ](https://www.littelfuse.com/products/fuses-overcurrent-protection/fuse-holders-fuse-blocks-accessories/fuse-holders/in-line-fuse-holders/ato-fha/0fha0001zxj) | Page loaded 2026-12-01 |
+| 1 A fuse | Multicomp Pro MST 1A 250V | 1 A, 250 VAC, slow-blow, radial. Breaking 100 A AC. The page leaves DC voltage and DC breaking blank | [Newark 95M6780](https://www.newark.com/multicomp-pro/mst-1a-250v/fuse-radial-slow-blow-1a/dp/95M6780) | Page loaded 2026-12-01. **24 V DC rating unverified** |
+| 1 A holder | — | must fit the MST radial body and state a current | — | **TBD.** No holder page loaded that names this fuse |
+| 2NC e-stop | Schneider XB5AS8444 | 2 NC, turn to release. Datasheet electrical durability: DC-13 **0.5 A at 24 V**. Coil is 74 mA, so this covers the coil. It does **not** cover the 7.5 A motor bus. The bus stays on the F4 NO contact (20 A at 28 V DC). The SE.com page also prints “1 NC” in one field; the datasheet says 2 NC. Count the blocks on the unit | [XB5AS8444 datasheet](https://media.distrelec.com/Web/Downloads/_t/ds/Schneider-XB5AS8444_eng_tds.pdf) and [SE.com](https://www.se.com/us/en/product/XB5AS8444/emergency-stop-switching-off-harmony-xb5-plastic-red-mushroom-40mm-22mm-trigger-latching-turn-to-release-2nc/) | Datasheet and product page loaded 2026-12-01. No DC contactor page was loaded, so none is selected |
+| Relay socket | TE VCF4-1000 (1393310-3) | PCB Mini-ISO, 5 pins. Newark prints current rating as “-” | [Newark 17M3156](https://www.newark.com/te-connectivity/vcf4-1000/relay-socket/dp/17M3156) and [TE connector sheet](https://www.te.com/commerce/DocumentDelivery/DDEController?Action=showdoc&DocId=Data+Sheet%7FVCF4-X0000-A001%7F0114%7Fpdf%7FEnglish%7FENG_DS_VCF4-X0000-A001_0114_VCF4_0114.pdf%7F4-1419106-0) | **Current still TBD.** Neither loaded page states amps |
+| Actuator connector | Amass XT30(2+2) | Catalog: 20 A max with 16 AWG, signal pin 1 A, 500 V DC. 18 AWG current for this housing is not on that page | [Amass catalog PDF](https://www.china-amass.com/public/upload/20260104/74e6647439105e99603a15c87f51b59e.pdf) | Page loaded 2026-12-01. A separate TME sheet for the PCB plug says 80 V DC, so do not mix the two voltage numbers |
+| Kit, EMG, CAN housings | Adafruit 4423 | 2.5 mm JST-XH compatible kit, 560 pieces | [Adafruit 4423](https://www.adafruit.com/product/4423) | Page loaded 2026-12-01, in stock, $24.95 |
+| Motor wire | 18 AWG silicone, ProtoSupplies | 150 × 0.08 mm tinned copper, silicone 600 V, −60 to 200 °C. The page does not state ampacity | [ProtoSupplies 18 AWG](https://protosupplies.com/product/silicone-wire-18awg-ultra-flexible/) | Page loaded 2026-12-01, $0.55/ft. Ampacity **not stated** |
+| Signal wire | Adafruit 1311 | 22 AWG solid, UL AWM 1007, 300 V, 80 °C | [Adafruit 1311](https://www.adafruit.com/product/1311) | Page loaded 2026-12-01, in stock, $15.95 |
+| Q1 base resistor | Yageo FMF-50FTE52-3K3, LCSC C1376446 | 3.3 kΩ, ±1%, 0.5 W. (24 − 0.7) / 3300 ≈ 7.1 mA into the 74 mA coil, forced beta about 10. Dissipation about 0.16 W | [LCSC C1376446](https://www.lcsc.com/product-detail/C1376446.html) | Page loaded 2026-12-01. The 10 kΩ base–emitter resistor still has **no page** |
+| Bleed, D-017 | Ohmite RH3R0DB6R80J | 6.8 Ω in the 30-series SMD row: energy **5.34 J**, fusing energy 22.41 J, current to fuse 8.43 A. Series table: 3 W, 200 V. PLACEHOLDER until C is measured. Not across the live bus | [Ohmite 30 series](https://www.ohmite.com/30-series-datasheet/) | Page loaded 2026-12-01. Nothing ordered |
 | Power bank | Anker 313 Power Bank, PowerCore 10K, model A1229 | 10,000 mAh. Page lists a USB-A port and says PowerIQ charges up to 2.4 A. USB-C is listed at 15 W max. The spec block does not print a separate “5 V” on the USB-A line | [Anker A1229](https://www.anker.com/products/a1229) | Page loaded 2026-11-29. Listed price **$25.99**. The same page shows “$6 OFF” and “Save $6.15”; checkout was not completed |
 | VUSB–VIN cut | cut the pads on the Teensy | Separates the bank on VIN from VUSB | [PJRC Teensy 4.1](https://www.pjrc.com/store/teensy41.html) | No purchase. $0 |
 
-P1 still uses Q1 in series with NC #1. The heartbeat optocoupler is omitted in Phase 1. The base is fed from pin 86 through a 3.3 kΩ, 0.5 W resistor (about 7 mA at 24 V, so the 74 mA coil is a forced beta near 10). A 10 kΩ from base to emitter holds the base off when NC #1 is open. Neither resistor has a catalog page loaded, so both stay unverified. Opening the e-stop still removes base drive. This is not a second e-stop path.
+P1 still uses Q1 in series with NC #1. The heartbeat optocoupler is omitted in Phase 1. The base resistor is Yageo FMF-50FTE52-3K3, 3.3 kΩ, 0.5 W, from pin 86. At 24 V that is (24 − 0.7) / 3300 ≈ 7.1 mA, against a 74 mA coil, so the forced beta is about 10. The resistor dissipates about 0.16 W. A 10 kΩ from base to emitter still has no catalog page. Opening the e-stop still removes base drive. This is not a second e-stop path.
+
+Still **TBD** after this pass: the 1 A fuse’s DC rating (the Newark page leaves it blank), the 1 A holder, the VCF4-1000 current, the 10 kΩ base–emitter resistor, and ampacity of the 18 AWG page. QA simulation criteria are not on `main` yet.
 
 ## Contents
 
 | Path | What it is |
 |---|---|
 | [block_diagram.md](block_diagram.md) | **E1** — system block diagram and power architecture |
+| [BUILD_GUIDE.md](BUILD_GUIDE.md) | Phase-1 wiring steps, each with a check. Nothing ordered |
+| [bringup.md](bringup.md) | Phase-1 bring-up table, with a blank measured column |
+| [sim/](sim/) | Theoretical coil and bleed models. Not a bench pass |
 | [estop_isolation_wiring.md](estop_isolation_wiring.md) | **E2 start** — e-stop and isolation wiring (REQ-12, REQ-16). Proposal, nothing ordered |
 | [bom_electronics.md](bom_electronics.md) | **E1** — electronics BOM draft (prices 10 Nov 2026). E-stop row is a candidate; do not order |
 | [schematic/](schematic/) | **E2** in the v1 role guide (git history) — system schematic (clean drawing). Nothing ordered |
 | `harness.md` | **E5** — harness drawing and pinout table (IF-04), due W5 |
-| `bringup.md` | **E6** — bring-up report (voltages, CAN link, e-stop test), due W6 |
 | `isolation.md` | **E7** — isolation plan for human testing (REQ-16), due W7 |
 
 Lab-only deliverables (no repo file required until results are written up): **E3** EMG front end on the bench (W4), **E4** control box build (W5).
