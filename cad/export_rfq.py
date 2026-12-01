@@ -1,0 +1,1107 @@
+"""Write the Shenzhen CNC quote package under cad/RFQ/.
+
+    python3 cad/export_rfq.py
+
+Uses the solids in cad/model.py and the numbers in cad/params.py. Features that
+still depend on the seller's actuator STEP are left solid and called out on
+the drawing as drill-at-assembly. The script does not change the design.
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+import tempfile
+from pathlib import Path
+
+import cadquery as cq
+import cairosvg
+from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+from OCP.TopAbs import TopAbs_IN
+from OCP.gp import gp_Pnt
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import drawings  # noqa: E402
+import layout  # noqa: E402
+import model  # noqa: E402
+from params import (  # noqa: E402
+    ACTUATOR_LENGTH,
+    ACTUATOR_OD,
+    BLOCK_AXIAL,
+    BLOCK_RAD,
+    BLOCK_TAN,
+    CABLE_ANGLE_DEG,
+    CABLE_NOTCH_W,
+    CENTER_BORE_D,
+    COLUMN_ANGLES,
+    COLUMN_BOLT_SPACING,
+    COLUMN_R,
+    COLUMN_RADIAL,
+    COLUMN_TANGENTIAL,
+    COLUMN_Z0,
+    COLUMN_Z1,
+    CUFF_WALL,
+    DISTAL_LEVER_R0,
+    EAR_INNER_R,
+    EAR_OUTER_EXTRA,
+    EAR_WIDTH,
+    HUB_OD,
+    HUB_R,
+    IF02_BOLTS,
+    IF02_BOLT_CLEAR_D,
+    IF02_DOWELS,
+    IF02_DOWEL_D,
+    IF02_DOWEL_SLIP_D,
+    IF02_THREAD_D,
+    KITS,
+    LEVER_BOLT_R,
+    LEVER_DOWEL_R,
+    LEVER_H,
+    LEVER_T,
+    M5_CLEAR_D,
+    M5_TAP_D,
+    MODULE_PLATE,
+    MODULE_Z0,
+    OUTPUT_BOLT_N,
+    OUTPUT_BOLT_R,
+    PIN_FROM_FACE,
+    PIN_FROM_INNER,
+    PIN_IN_BLOCK,
+    PLATE_T,
+    PROX_LEVER_R0,
+    PROX_Z0,
+    RING_R,
+    RING_Z0,
+    SPACER_OD,
+    SPACER_T,
+    STATOR_BOLT_N,
+    STATOR_BOLT_R,
+    STOP_BOLTS,
+    STOP_CB_D,
+    STOP_CB_DEPTH,
+    STOP_HOLE_D,
+    STOP_PARTS,
+    STOP_PIN_D,
+    STOP_PIN_L,
+    TAB_OFFSET_DEG,
+    TAB_TIP_R,
+    TAB_WIDTH,
+    TIP_POCKET_D,
+    polar,
+)
+
+ROOT = Path(__file__).resolve().parent
+RFQ = ROOT / "RFQ"
+
+AL_MAT = "Material: 6061-T6 / T651"
+AL_FINISH = "Finish: clear anodize, or as-machined. Quote both."
+DEBURR = "Deburr all edges."
+
+
+def _inside(shape, x: float, y: float, z: float) -> bool:
+    probe = BRepClass3d_SolidClassifier(shape.wrapped, gp_Pnt(x, y, z), 1e-6)
+    probe.Perform(gp_Pnt(x, y, z), 1e-6)
+    return probe.State() == TopAbs_IN
+
+
+def _cyl(x: float, y: float, r: float, z0: float, z1: float) -> cq.Shape:
+    return (
+        cq.Workplane("XY")
+        .center(x, y)
+        .circle(r)
+        .extrude(z1 - z0)
+        .translate((0, 0, z0))
+        .val()
+    )
+
+
+def _fuse(shape: cq.Shape, tools: list[cq.Shape]) -> cq.Shape:
+    if not tools:
+        return shape
+    acc = tools[0]
+    for tool in tools[1:]:
+        acc = acc.fuse(tool)
+    return shape.fuse(acc).clean()
+
+
+def _drop_z(shape: cq.Shape, z0: float) -> cq.Shape:
+    if abs(z0) < 1e-9:
+        return shape
+    return shape.translate(cq.Vector(0, 0, -z0))
+
+
+def _column_bolts(angle: float) -> list[tuple[float, float]]:
+    cx, cy = polar(COLUMN_R, angle)
+    tx, ty = polar(1.0, angle + 90.0)
+    d = COLUMN_BOLT_SPACING / 2.0
+    return [(cx + tx * d, cy + ty * d), (cx - tx * d, cy - ty * d)]
+
+
+def _flange_xy() -> list[tuple[float, float]]:
+    from params import OUTPUT_BOLT_PHASE_DEG
+
+    pts = []
+    for k in range(OUTPUT_BOLT_N):
+        ang = OUTPUT_BOLT_PHASE_DEG + k * (360.0 / OUTPUT_BOLT_N)
+        pts.append(polar(OUTPUT_BOLT_R, ang))
+    return pts
+
+
+def _stator_xy() -> list[tuple[float, float]]:
+    from params import STATOR_BOLT_PHASE_DEG
+
+    pts = []
+    for k in range(STATOR_BOLT_N):
+        ang = STATOR_BOLT_PHASE_DEG + k * (360.0 / STATOR_BOLT_N)
+        pts.append(polar(STATOR_BOLT_R, ang))
+    return pts
+
+
+def plate_for_quote(shape: cq.Shape) -> cq.Shape:
+    """Module plate with the stator holes and the cable notch filled back in."""
+    plate = (
+        cq.Workplane("XY")
+        .box(MODULE_PLATE, MODULE_PLATE, PLATE_T, centered=(True, True, False))
+        .translate((0, 0, MODULE_Z0))
+        .val()
+    )
+    notch = (
+        cq.Workplane("XY")
+        .box(90.0, CABLE_NOTCH_W, PLATE_T + 4.0, centered=(False, True, False))
+        .translate((ACTUATOR_OD / 2.0, 0, MODULE_Z0 - 2.0))
+        .rotate((0, 0, 0), (0, 0, 1), CABLE_ANGLE_DEG)
+        .val()
+    )
+    tools = [plate.intersect(notch)]
+    z0, z1 = MODULE_Z0, MODULE_Z0 + PLATE_T
+    for x, y in _stator_xy():
+        tools.append(_cyl(x, y, 2.4, z0, z1))
+    return _drop_z(_fuse(shape, tools), MODULE_Z0)
+
+
+def _fill_center(shape: cq.Shape, z0: float, z1: float) -> cq.Shape:
+    return _fuse(shape, [_cyl(0.0, 0.0, CENTER_BORE_D / 2.0 + 0.15, z0, z1)])
+
+
+def _fill_flange(shape: cq.Shape, z0: float, z1: float) -> cq.Shape:
+    tools = [_cyl(x, y, 1.85, z0, z1) for x, y in _flange_xy()]
+    return _fuse(shape, tools)
+
+
+def prepare(name: str, shape: cq.Shape) -> cq.Shape:
+    """Return the solid to send out. TBD-STEP holes are filled."""
+    if name == "module_plate":
+        return plate_for_quote(shape)
+    if name == "module_ring":
+        return _drop_z(_fill_center(shape, RING_Z0, RING_Z0 + PLATE_T), RING_Z0)
+    if name == "output_spacer":
+        shape = _fill_center(shape, 0.0, SPACER_T)
+        return _fill_flange(shape, 0.0, SPACER_T)
+    if name == "output_adapter":
+        shape = _fill_center(shape, 0.0, PLATE_T)
+        return _fill_flange(shape, 0.0, PLATE_T)
+    if name == "hub_distal":
+        return _fill_center(shape, 0.0, PLATE_T)
+    if name.startswith("hub_proximal"):
+        return _drop_z(_fill_center(shape, PROX_Z0, PROX_Z0 + PLATE_T), PROX_Z0)
+    return shape
+
+
+def _expect(shape, x, y, z, want: bool, label: str, failures: list[str]) -> None:
+    got = _inside(shape, x, y, z)
+    if got != want:
+        failures.append(f"{label}: material={got}, expected {want} at ({x:.2f}, {y:.2f}, {z:.2f})")
+
+
+def check_release(parts: dict[str, cq.Shape], failures: list[str]) -> None:
+    """Confirm TBD-STEP cuts are solid and the real holes are still open.
+
+    Plates that were moved onto Z=0 are checked on their mid-plane.
+    """
+    z = PLATE_T / 2.0
+    plate = parts["module_plate"]
+    sx, sy = _stator_xy()[0]
+    _expect(plate, sx, sy, z, True, "plate stator hole filled", failures)
+    nx, ny = polar(55.0, CABLE_ANGLE_DEG)
+    _expect(plate, nx, ny, z, True, "plate cable notch filled", failures)
+    cx, cy = _column_bolts(COLUMN_ANGLES[0])[0]
+    _expect(plate, cx, cy, z, False, "plate column hole open", failures)
+
+    adapter = parts["output_adapter"]
+    fx, fy = _flange_xy()[0]
+    _expect(adapter, fx, fy, z, True, "adapter flange hole filled", failures)
+    _expect(adapter, 0.0, 0.0, z, True, "adapter centre bore filled", failures)
+    _expect(adapter, 20.0, 20.0, z, False, "adapter IF-02 hole open", failures)
+    _expect(adapter, 20.0, 0.0, z, False, "adapter dowel open", failures)
+
+    zs = SPACER_T / 2.0
+    spacer = parts["output_spacer"]
+    _expect(spacer, fx, fy, zs, True, "spacer flange hole filled", failures)
+    _expect(spacer, 0.0, 0.0, zs, True, "spacer centre bore filled", failures)
+    _expect(spacer, 20.0, 20.0, zs, False, "spacer tip pocket open", failures)
+
+    _expect(parts["module_ring"], 0.0, 0.0, z, True, "ring centre bore filled", failures)
+    _expect(parts["module_ring"], -20.0, 0.0, z, False, "ring dowel open", failures)
+    _expect(parts["hub_distal"], 0.0, 0.0, z, True, "distal centre bore filled", failures)
+    _expect(parts["hub_distal"], 20.0, 0.0, z, False, "distal dowel open", failures)
+    _expect(parts["hub_proximal_elbow"], 0.0, 0.0, z, True, "elbow hub centre filled", failures)
+    _expect(parts["hub_proximal_elbow"], -20.0, 0.0, z, False, "elbow hub dowel open", failures)
+
+    block = parts["sb_elb_ext"]
+    _expect(block, 0.0, 0.0, -1.0, False, "block pin bore open", failures)
+    _expect(block, 0.0, 0.0, -11.2, True, "block pin bore blind", failures)
+
+
+# ---------------------------------------------------------------------------
+# Drawings
+# ---------------------------------------------------------------------------
+
+def _sheet(filename: str, title: str) -> drawings.Sheet:
+    return drawings.Sheet(filename, title, AL_MAT)
+
+
+def _stamp(sh: drawings.Sheet, title: str, material: str, finish: str, qty: str, origin: str) -> None:
+    sh.rect(8, 8, 404, 281, "#222", 0.55)
+    sh.rect(8, 246, 404, 43, "#222", 0.4, "#f4f7f8")
+    sh.text(14, 258, title, size=4.0, weight="bold")
+    sh.text(14, 266, material, size=2.8)
+    sh.text(14, 273, finish, size=2.8)
+    sh.text(14, 281, DEBURR, size=3.2, weight="bold")
+    sh.text(250, 258, qty, size=2.7)
+    sh.text(250, 266, f"Units mm. Do not scale. {origin}", size=2.5, fill="#333")
+    sh.text(250, 273, "Machine the STEP. This sheet controls fits and the notes.", size=2.5, fill="#333")
+    sh.text(250, 281, "BUYN RFQ  ·  solid circle = cut  ·  dashed red = do not cut", size=2.5, fill="#333")
+
+
+def _fit(bb, x0, y0, x1, y1, pad=14.0, max_scale=8.0):
+    w = max(bb.xmax - bb.xmin, 0.1)
+    h = max(bb.ymax - bb.ymin, 0.1)
+    scale = min((x1 - x0 - 2 * pad) / w, (y1 - y0 - 2 * pad) / h, max_scale)
+    ox = (x0 + x1) / 2.0 - scale * (bb.xmin + bb.xmax) / 2.0
+    oy = (y0 + y1) / 2.0 + scale * (bb.ymin + bb.ymax) / 2.0
+    return ox, oy, scale
+
+
+def _pt(ox, oy, scale, x, y):
+    return ox + scale * x, oy - scale * y
+
+
+def _circle(sh, ox, oy, scale, x, y, r, **kw):
+    cx, cy = _pt(ox, oy, scale, x, y)
+    sh.circle(cx, cy, max(scale * r, 0.35), **kw)
+
+
+def _poly(sh, ox, oy, scale, pts, close=True, **kw):
+    if "sw" in kw:
+        kw["w"] = kw.pop("sw")
+    mapped = [_pt(ox, oy, scale, x, y) for x, y in pts]
+    seq = mapped + mapped[:1] if close else mapped
+    for a, b in zip(seq, seq[1:]):
+        sh.line(a[0], a[1], b[0], b[1], **kw)
+
+
+def _overall(sh, ox, oy, scale, bb):
+    sx0, sy_top = _pt(ox, oy, scale, bb.xmin, bb.ymax)
+    sx1, sy_bot = _pt(ox, oy, scale, bb.xmax, bb.ymin)
+    w = bb.xmax - bb.xmin
+    h = bb.ymax - bb.ymin
+    sh.dim_h(min(sx0, sx1), max(sx0, sx1), sy_bot + 1.5, f"{w:.2f}", above=False)
+    sh.dim_v(min(sy_top, sy_bot), max(sy_top, sy_bot), max(sx0, sx1) + 1.0, f"{h:.2f}")
+
+
+def _table(sh, x, y, rows, title: str) -> float:
+    sh.text(x, y, title, size=3.0, weight="bold")
+    y += 4.2
+    for dx, word in ((0, "X"), (22, "Y"), (44, "Dia")):
+        sh.text(x + dx, y, word, size=2.3, fill="#555")
+    sh.text(x + 60, y, "What", size=2.3, fill="#555")
+    y += 3.6
+    for hx, hy, dia, note in rows:
+        sh.text(x, y, f"{hx:.2f}", size=2.35)
+        sh.text(x + 22, y, f"{hy:.2f}", size=2.35)
+        sh.text(x + 44, y, f"Ø{dia:.2f}", size=2.35)
+        sh.text(x + 60, y, note, size=2.35)
+        y += 3.45
+    return y + 1.5
+
+
+def _lines(sh, x, y, heading, lines, fill="#111", gap=3.5) -> float:
+    sh.text(x, y, heading, size=2.9, weight="bold", fill=fill)
+    y += 4.0
+    for line in lines:
+        sh.text(x, y, line, size=2.45, fill=fill)
+        y += gap
+    return y + 1.0
+
+
+def _save_pdf(sh: drawings.Sheet, folder: Path, stem: str, svg_dir: Path) -> None:
+    sh.filename = stem + ".svg"
+    sh.save(svg_dir)
+    svg = svg_dir / sh.filename
+    text = svg.read_text(encoding="utf-8")
+    if DEBURR not in text:
+        raise RuntimeError(f"{stem} drawing is missing the deburr note")
+    folder.mkdir(parents=True, exist_ok=True)
+    cairosvg.svg2pdf(url=str(svg), write_to=str(folder / f"{stem}.pdf"))
+
+
+def _export_step(shape: cq.Shape, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cq.exporters.export(shape, str(path))
+    opened = cq.importers.importStep(str(path))
+    if opened.val().Volume() <= 0:
+        raise RuntimeError(f"{path.name} reopened empty")
+
+
+def _ear(angle: float, r0: float, length: float, width: float):
+    a = math.radians(angle)
+    ca, sa = math.cos(a), math.sin(a)
+    pts = []
+    for lx, ly in ((r0, -width / 2), (r0 + length, -width / 2), (r0 + length, width / 2), (r0, width / 2)):
+        pts.append((lx * ca - ly * sa, lx * sa + ly * ca))
+    return pts
+
+
+def draw_module_plate(folder, shape, svg_dir):
+    sh = _sheet("module_plate.svg", "Module plate")
+    _stamp(sh, "Module plate", f"{AL_MAT}, 6.35 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226)
+    half = MODULE_PLATE / 2.0
+    _poly(sh, ox, oy, scale, [(-half, -half), (half, -half), (half, half), (-half, half)], sw=0.5)
+    for ang in COLUMN_ANGLES:
+        _poly(sh, ox, oy, scale, _ear(ang, 46.0, 28.0, 18.0), sw=0.4)
+    for ang in COLUMN_ANGLES:
+        for x, y in _column_bolts(ang):
+            _circle(sh, ox, oy, scale, x, y, 2.25, stroke="#1d4e89", sw=0.35)
+    _circle(sh, ox, oy, scale, 0, 0, STATOR_BOLT_R, stroke="#9b1c1c", sw=0.35, dash="1.4 0.9")
+    ang = math.radians(CABLE_ANGLE_DEG)
+    a = _pt(ox, oy, scale, 46 * math.cos(ang), 46 * math.sin(ang))
+    b = _pt(ox, oy, scale, 78 * math.cos(ang), 78 * math.sin(ang))
+    sh.line(a[0], a[1], b[0], b[1], "#9b1c1c", 0.4, dash="1.6 0.8")
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    rows = []
+    for ang in COLUMN_ANGLES:
+        for x, y in _column_bolts(ang):
+            rows.append((x, y, 4.5, f"column, {ang:.0f}°"))
+    y = _table(sh, 252, 20, rows, "Holes to machine")
+    y = _lines(
+        sh,
+        252,
+        y + 2,
+        "Critical",
+        [
+            "Square 120.00 × 120.00 mm.",
+            "Thickness 6.35 mm.",
+            "Blue size includes the three ears.",
+            "Column holes Ø4.50, 8.00 mm apart.",
+        ],
+    )
+    _lines(
+        sh,
+        252,
+        y + 1,
+        "Do not cut — TBD-STEP",
+        [
+            "Stator bolts: 6× M4 on the",
+            "dashed Ø72 circle. Drill at",
+            "assembly. Leave the metal solid.",
+            "Cable notch, 38 mm wide at 245°.",
+            "Machine at assembly. The dashed",
+            "line is only the direction.",
+        ],
+        fill="#9b1c1c",
+    )
+    _save_pdf(sh, folder, "module_plate", svg_dir)
+
+
+def draw_ring(folder, shape, svg_dir):
+    sh = _sheet("module_ring.svg", "Module IF-02 ring")
+    _stamp(sh, "Module IF-02 ring", f"{AL_MAT}, 6.35 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226)
+    _circle(sh, ox, oy, scale, 0, 0, RING_R, sw=0.5)
+    length = COLUMN_R + 8.0 - (RING_R - 4.0)
+    for ang in COLUMN_ANGLES:
+        _poly(sh, ox, oy, scale, _ear(ang, RING_R - 4.0, length, 16.0), sw=0.4)
+        for x, y in _column_bolts(ang):
+            _circle(sh, ox, oy, scale, x, y, 2.25, stroke="#1d4e89", sw=0.35)
+    for x, y in IF02_BOLTS:
+        _circle(sh, ox, oy, scale, -x, -y, IF02_THREAD_D / 2.0, stroke="#1d4e89", sw=0.4)
+    for x, y in IF02_DOWELS:
+        _circle(sh, ox, oy, scale, -x, -y, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.45)
+    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.4, dash="1.3 0.8")
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    rows = [(-x, -y, IF02_THREAD_D, "M4 insert drill") for x, y in IF02_BOLTS]
+    rows += [(-x, -y, IF02_DOWEL_D, "dowel press") for x, y in IF02_DOWELS]
+    for ang in COLUMN_ANGLES:
+        for x, y in _column_bolts(ang):
+            rows.append((x, y, 4.5, f"column, {ang:.0f}°"))
+    y = _table(sh, 252, 18, rows, "Holes to machine")
+    y = _lines(
+        sh,
+        252,
+        y + 1,
+        "Critical",
+        [
+            "Disc Ø80. Thickness 6.35 mm.",
+            "Blue size includes the ears.",
+            "Bolts on a 40.00 mm square.",
+            "Dowel press Ø4.00.",
+            "Insert drill Ø4.20. We supply",
+            "the steel inserts. Do not tap.",
+            "Pattern is rotated 180°.",
+            "Dowels at (−20, 0), (0, +20).",
+        ],
+    )
+    _lines(
+        sh,
+        252,
+        y,
+        "Do not cut — TBD-STEP",
+        ["Ø12 centre bore. Drill at", "assembly. Leave it solid."],
+        fill="#9b1c1c",
+    )
+    _save_pdf(sh, folder, "module_ring", svg_dir)
+
+
+def _if02_rows(rotate180: bool, bolt_d: float, bolt_note: str, dowel_d: float, dowel_note: str):
+    sign = -1.0 if rotate180 else 1.0
+    rows = [(sign * x, sign * y, bolt_d, bolt_note) for x, y in IF02_BOLTS]
+    rows += [(sign * x, sign * y, dowel_d, dowel_note) for x, y in IF02_DOWELS]
+    return rows
+
+
+def draw_adapter(folder, shape, svg_dir):
+    sh = _sheet("output_adapter.svg", "Output adapter")
+    _stamp(sh, "Output adapter", f"{AL_MAT}, 6.35 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226, max_scale=3.2)
+    _circle(sh, ox, oy, scale, 0, 0, HUB_R, sw=0.55)
+    for x, y in IF02_BOLTS:
+        _circle(sh, ox, oy, scale, x, y, IF02_THREAD_D / 2.0, stroke="#1d4e89", sw=0.4)
+    for x, y in IF02_DOWELS:
+        _circle(sh, ox, oy, scale, x, y, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.45)
+    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.4, dash="1.3 0.8")
+    _circle(sh, ox, oy, scale, 0, 0, OUTPUT_BOLT_R, stroke="#9b1c1c", sw=0.35, dash="1.5 0.9")
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    rows = _if02_rows(False, IF02_THREAD_D, "M4 insert drill", IF02_DOWEL_D, "dowel press")
+    y = _table(sh, 252, 18, rows, "Holes to machine")
+    y = _lines(
+        sh,
+        252,
+        y + 1,
+        "Critical",
+        [
+            "Disc Ø64.00. Thickness 6.35 mm.",
+            "Bolts on a 40.00 mm square,",
+            "(±20, ±20).",
+            "Dowels Ø4.00 press at",
+            "(+20, 0) and (0, −20).",
+            "Insert drill Ø4.20. We supply",
+            "the inserts. Do not tap.",
+            "+X is the distal lever at 0°.",
+        ],
+    )
+    _lines(
+        sh,
+        252,
+        y,
+        "Do not cut — TBD-STEP",
+        [
+            "Dashed Ø12: centre bore.",
+            "Drill at assembly.",
+            "Dashed Ø44: actuator flange",
+            "screws, 6 places. Drill at",
+            "assembly. Do not drill a",
+            "placeholder pattern.",
+        ],
+        fill="#9b1c1c",
+    )
+    _save_pdf(sh, folder, "output_adapter", svg_dir)
+
+
+def draw_spacer(folder, shape, svg_dir):
+    sh = _sheet("output_spacer.svg", "Output spacer, 4 mm")
+    _stamp(sh, "IF-02 output spacer", f"{AL_MAT}, 4.00 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226, max_scale=2.6)
+    _circle(sh, ox, oy, scale, 0, 0, SPACER_OD / 2.0, sw=0.55)
+    for x, y in IF02_BOLTS:
+        _circle(sh, ox, oy, scale, x, y, TIP_POCKET_D / 2.0, stroke="#1d4e89", sw=0.4)
+    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.4, dash="1.3 0.8")
+    _circle(sh, ox, oy, scale, 0, 0, OUTPUT_BOLT_R, stroke="#9b1c1c", sw=0.35, dash="1.5 0.9")
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    rows = [(x, y, TIP_POCKET_D, "M4 tip pocket") for x, y in IF02_BOLTS]
+    y = _table(sh, 252, 18, rows, "Holes to machine")
+    y = _lines(
+        sh,
+        252,
+        y + 1,
+        "Critical",
+        [
+            "Disc Ø80.00. Thickness 4.00 mm.",
+            "Four Ø8.00 pockets, through,",
+            "on the 40 mm bolt square.",
+            "Pockets are clearance for",
+            "our M4 screw tips. No thread.",
+        ],
+    )
+    _lines(
+        sh,
+        252,
+        y,
+        "Do not cut — TBD-STEP",
+        [
+            "Dashed Ø12: centre bore.",
+            "Drill at assembly.",
+            "Dashed Ø44: flange screws.",
+            "Drill at assembly. Same",
+            "pattern as the adapter.",
+        ],
+        fill="#9b1c1c",
+    )
+    _save_pdf(sh, folder, "output_spacer", svg_dir)
+
+
+def draw_distal(folder, shape, svg_dir):
+    sh = _sheet("hub_distal.svg", "Distal hub")
+    _stamp(sh, "Distal hub (both kits)", f"{AL_MAT}, 6.35 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226, max_scale=1.6)
+    _circle(sh, ox, oy, scale, 0, 0, HUB_R, sw=0.5)
+    outer = LEVER_BOLT_R[1] + EAR_OUTER_EXTRA
+    _poly(sh, ox, oy, scale, _ear(0.0, EAR_INNER_R, outer - EAR_INNER_R, EAR_WIDTH), stroke="#333", sw=0.4)
+    half = TAB_WIDTH / 2.0
+    x_root = math.sqrt(max(HUB_R ** 2 - half ** 2, 0.0))
+    x_tip = math.sqrt(max(TAB_TIP_R ** 2 - half ** 2, 0.0))
+    a = math.radians(TAB_OFFSET_DEG)
+    ca, sa = math.cos(a), math.sin(a)
+    tab = []
+    for x, y in ((x_root, half), (x_tip, half), (x_tip, -half), (x_root, -half)):
+        tab.append((x * ca - y * sa, x * sa + y * ca))
+    _poly(sh, ox, oy, scale, tab, sw=0.5)
+    for x, y in IF02_BOLTS:
+        _circle(sh, ox, oy, scale, x, y, IF02_BOLT_CLEAR_D / 2.0, stroke="#1d4e89", sw=0.35)
+    for x, y in IF02_DOWELS:
+        _circle(sh, ox, oy, scale, x, y, IF02_DOWEL_SLIP_D / 2.0, stroke="#111", sw=0.4)
+    for r in LEVER_BOLT_R:
+        _circle(sh, ox, oy, scale, r, 0.0, M5_TAP_D / 2.0, stroke="#1d4e89", sw=0.4)
+    _circle(sh, ox, oy, scale, LEVER_DOWEL_R, 0.0, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.45)
+    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.35, dash="1.2 0.8")
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    rows = _if02_rows(False, IF02_BOLT_CLEAR_D, "M4 clearance", IF02_DOWEL_SLIP_D, "dowel slip")
+    for r in LEVER_BOLT_R:
+        rows.append((r, 0.0, M5_TAP_D, "M5 tap drill, in lug"))
+    rows.append((LEVER_DOWEL_R, 0.0, IF02_DOWEL_D, "dowel press, in lug"))
+    y = _table(sh, 252, 16, rows, "Holes to machine")
+    y = _lines(
+        sh,
+        252,
+        y,
+        "Critical",
+        [
+            "Disc Ø64. Plate 6.35 mm.",
+            "Blue size is the whole outline.",
+            "Lug on the inner face, 6.35 mm,",
+            "so 12.70 mm at the lug.",
+            "Lug from r=36 to r=112, width 28.",
+            "Dowel slip Ø4.02 on the disc.",
+            "Dowel press Ø4.00 in the lug.",
+            "Tab 16 mm wide, tip r=52,",
+            "centreline −60° from +X.",
+            "Root fillet R4, see the STEP.",
+            "One hub serves both kits.",
+        ],
+    )
+    _lines(
+        sh,
+        252,
+        y,
+        "Do not cut — TBD-STEP",
+        ["Dashed Ø12 centre bore.", "Drill at assembly."],
+        fill="#9b1c1c",
+    )
+    _save_pdf(sh, folder, "hub_distal", svg_dir)
+
+
+def draw_prox(folder, shape, kit: str, svg_dir):
+    sh = _sheet(f"hub_proximal_{kit}.svg", f"Proximal hub, {kit}")
+    _stamp(
+        sh,
+        f"Proximal hub, {kit}",
+        f"{AL_MAT}, 6.35 mm plate",
+        AL_FINISH,
+        "Qty 1 / 3 / 10 sets",
+        "X,Y from the joint axis.",
+    )
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226, max_scale=1.5)
+    _circle(sh, ox, oy, scale, 0, 0, HUB_R, sw=0.45)
+    recs = layout.stop_records(kit)
+    for a0, a1 in layout.lobe_spans(recs):
+        outer = []
+        inner = []
+        n = 18
+        for i in range(n + 1):
+            ang = math.radians(a0 + (a1 - a0) * i / n)
+            outer.append((53.0 * math.cos(ang), 53.0 * math.sin(ang)))
+            ang_b = math.radians(a1 - (a1 - a0) * i / n)
+            inner.append((HUB_R * math.cos(ang_b), HUB_R * math.sin(ang_b)))
+        _poly(sh, ox, oy, scale, outer + inner, sw=0.4)
+    outer = LEVER_BOLT_R[1] + EAR_OUTER_EXTRA
+    _poly(sh, ox, oy, scale, _ear(180.0, EAR_INNER_R, outer - EAR_INNER_R, EAR_WIDTH), sw=0.4)
+    for x, y in IF02_BOLTS:
+        _circle(sh, ox, oy, scale, -x, -y, IF02_BOLT_CLEAR_D / 2.0, stroke="#1d4e89", sw=0.3)
+    for x, y in IF02_DOWELS:
+        _circle(sh, ox, oy, scale, -x, -y, IF02_DOWEL_SLIP_D / 2.0, stroke="#111", sw=0.35)
+    for r in LEVER_BOLT_R:
+        _circle(sh, ox, oy, scale, -r, 0.0, M5_TAP_D / 2.0, stroke="#1d4e89", sw=0.35)
+    _circle(sh, ox, oy, scale, -LEVER_DOWEL_R, 0.0, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.4)
+    for ang in layout.index_holes(recs):
+        x, y = polar(40.0, ang)
+        _circle(sh, ox, oy, scale, x, y, 2.5, stroke="#6c3483", sw=0.3)
+    for rec in recs:
+        for x, y in rec["bolts"]:
+            _circle(sh, ox, oy, scale, x, y, STOP_HOLE_D / 2.0, stroke="#1d4e89", sw=0.35)
+    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.35, dash="1.2 0.8")
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    rows = _if02_rows(True, IF02_BOLT_CLEAR_D, "M4 clearance", IF02_DOWEL_SLIP_D, "dowel slip")
+    for r in LEVER_BOLT_R:
+        rows.append((-r, 0.0, M5_TAP_D, "M5 tap drill"))
+    rows.append((-LEVER_DOWEL_R, 0.0, IF02_DOWEL_D, "dowel press"))
+    for ang in layout.index_holes(recs):
+        x, y = polar(40.0, ang)
+        rows.append((x, y, 5.0, f"index Ø5, {ang:.2f}°"))
+    for rec in recs:
+        for x, y in rec["bolts"]:
+            rows.append((x, y, STOP_HOLE_D, f"stop, {rec['name'][:3]}"))
+    y = _table(sh, 252, 14, rows, "Holes to machine")
+    pins = ", ".join(f"{r['pin_deg']:.2f}°" for r in recs)
+    _lines(
+        sh,
+        252,
+        min(y, 168),
+        "Critical",
+        [
+            "Disc Ø64. Thickness 6.35 mm.",
+            "Blue size is the whole outline.",
+            "Lever ear along −X, full thickness.",
+            "Index Ø5.00 at r=40.",
+            f"Adopted pins {pins}.",
+            "Stop holes Ø6.00 only at the",
+            "points in the table. No arc slot.",
+            "Dowel slip Ø4.02. Press Ø4.00",
+            "is the lever dowel at r=80.",
+        ],
+    )
+    _lines(
+        sh,
+        252,
+        214,
+        "Do not cut — TBD-STEP",
+        ["Dashed Ø12 centre bore.", "Drill at assembly."],
+        fill="#9b1c1c",
+    )
+    _save_pdf(sh, folder, f"hub_proximal_{kit}", svg_dir)
+
+
+def _slot_ends(stations, slider):
+    if len(stations) == 1:
+        a = stations[0] - slider - M5_CLEAR_D / 2.0
+        b = stations[0] + slider + M5_CLEAR_D / 2.0
+    else:
+        a = min(stations) - slider - M5_CLEAR_D / 2.0
+        b = max(stations) + slider + M5_CLEAR_D / 2.0
+    return a, b
+
+
+def draw_lever(folder, shape, stem, title, length, r0, stations, slider, svg_dir):
+    sh = _sheet(stem + ".svg", title)
+    _stamp(sh, title, f"{AL_MAT}, 25.4 × 6.35 bar", AL_FINISH, "Qty 1 / 3 / 10 sets", "X from the joint axis, not the blank end.")
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 20, 400, 120, pad=16, max_scale=1.4)
+    _poly(
+        sh,
+        ox,
+        oy,
+        scale,
+        [(r0, -LEVER_H / 2), (length, -LEVER_H / 2), (length, LEVER_H / 2), (r0, LEVER_H / 2)],
+        sw=0.5,
+    )
+    end = _pt(ox, oy, scale, r0, LEVER_H / 2.0)
+    sh.text(end[0], end[1] - 2.4, f"blank end, X={r0:.0f}", size=2.6, weight="bold")
+    rows = [(r, 0.0, M5_CLEAR_D, "M5 clearance") for r in LEVER_BOLT_R]
+    rows.append((LEVER_DOWEL_R, 0.0, IF02_DOWEL_SLIP_D, "dowel slip"))
+    for r, y, dia, _note in rows:
+        _circle(sh, ox, oy, scale, r, y, dia / 2.0, stroke="#1d4e89", sw=0.35)
+    extra = []
+    if slider > 0:
+        a, b = _slot_ends(stations, slider)
+        _poly(
+            sh,
+            ox,
+            oy,
+            scale,
+            [
+                (a, -M5_CLEAR_D / 2),
+                (b, -M5_CLEAR_D / 2),
+                (b, M5_CLEAR_D / 2),
+                (a, M5_CLEAR_D / 2),
+            ],
+            stroke="#1d4e89",
+            sw=0.4,
+        )
+        extra = [
+            f"Slot X {a:.2f} to {b:.2f}, width Ø{M5_CLEAR_D:.2f}, round ends.",
+            "One slot. Cuff stations "
+            + ", ".join(f"{s:.0f}" for s in stations)
+            + f", travel ±{slider:.0f} mm.",
+        ]
+    else:
+        for s in stations:
+            for r in (s - 10.0, s + 10.0):
+                if r0 < r < length - 8:
+                    _circle(sh, ox, oy, scale, r, 0.0, M5_CLEAR_D / 2.0, stroke="#1d4e89", sw=0.35)
+                    rows.append((r, 0.0, M5_CLEAR_D, "cuff hole"))
+        extra = ["Two cuff holes, ±10 mm about the station. No slot."]
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    y = _table(sh, 16, 136, rows, "Holes to machine")
+    _lines(
+        sh,
+        250,
+        132,
+        "Critical",
+        [
+            f"Bar 25.40 × 6.35 mm.",
+            f"Blank starts at X={r0:.0f} and",
+            f"ends at X={length:.0f} (axis to tip).",
+            f"Blank length {length - r0:.2f} mm.",
+            "M5 clearance Ø5.50 at X=60",
+            "and X=100.",
+            "Dowel slip Ø4.02 at X=80.",
+            "Tip corners R2.",
+            *extra,
+            "Y=0 is the bar centreline.",
+        ],
+    )
+    _save_pdf(sh, folder, stem, svg_dir)
+
+
+def _bolt_sep(pair) -> float:
+    return math.hypot(pair[0][0] - pair[1][0], pair[0][1] - pair[1][1])
+
+
+def draw_block(folder, shape, kit: str, name: str, svg_dir):
+    pn, mark = STOP_PARTS[(kit, name)]
+    stem = pn.lower().replace("-", "_")
+    shim = KITS[kit]["shim_ext" if name == "extension" else "shim_flex"]
+    bolts = STOP_BOLTS[(kit, name)]
+    sh = _sheet(stem + ".svg", pn)
+    _stamp(sh, f"{pn}   mark {mark}", f"{AL_MAT}, one piece", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the pin bore.")
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 16, 230, 200, pad=18, max_scale=4.5)
+    x0 = -PIN_FROM_INNER
+    y0 = PIN_FROM_FACE - BLOCK_TAN
+    _poly(
+        sh,
+        ox,
+        oy,
+        scale,
+        [(x0, y0), (x0 + BLOCK_RAD, y0), (x0 + BLOCK_RAD, PIN_FROM_FACE), (x0, PIN_FROM_FACE)],
+        sw=0.55,
+    )
+    _circle(sh, ox, oy, scale, 0, 0, STOP_PIN_D / 2.0, stroke="#6c3483", sw=0.45)
+    for x, y in bolts:
+        _circle(sh, ox, oy, scale, x, y, 2.25, stroke="#1d4e89", sw=0.4)
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    # Side view, hub face on the right. Depths are called out, not scaled to the plan.
+    sh.rect(250, 150, 70, 28, sw=0.5)
+    x_blind = 250 + 70 * (1 - PIN_IN_BLOCK / BLOCK_AXIAL)
+    sh.line(x_blind, 156, 320, 156, "#6c3483", 0.35)
+    sh.line(x_blind, 172, 320, 172, "#6c3483", 0.35)
+    sh.line(x_blind, 156, x_blind, 172, "#6c3483", 0.35)
+    face = _pt(ox, oy, scale, ( -PIN_FROM_INNER + BLOCK_RAD) / 2.0, PIN_FROM_FACE)
+    sh.text(face[0], face[1] - 2.0, "contact face", size=2.4, anchor="middle")
+    sh.text(250, 146, "Side: distal face at left, hub face at right. 12 mm thick.", size=2.3)
+    sh.text(250, 186, f"Blind bore {PIN_IN_BLOCK:.2f} deep. Does not break the distal face.", size=2.3)
+    rows = [(0.0, 0.0, STOP_PIN_D, "pin bore, blind")]
+    if shim > 0:
+        for x, y in bolts:
+            rows.append((x, y, 4.5, "M4 clearance"))
+        bore_note = [
+            f"Each bolt: Ø4.50 through, plus",
+            f"Ø{STOP_CB_D:.1f} × {STOP_CB_DEPTH:.0f} counterbore",
+            "on the distal face.",
+        ]
+    else:
+        for x, y in bolts:
+            rows.append((x, y, 4.2, "hole, 11 deep"))
+        bore_note = [
+            "Each bolt: Ø4.20, 11.00 mm",
+            "deep from the hub face.",
+            "No counterbore. M4×16 head",
+            "sits on the hub.",
+        ]
+    y = _table(sh, 250, 18, rows, "Holes  (from the pin)")
+    _lines(
+        sh,
+        250,
+        y + 1,
+        "Critical",
+        [
+            "Blank 30.00 × 21.00 × 12.00 mm.",
+            "X from −8 to +13, Y from −24 to +6.",
+            "Pin is 6.00 mm from the contact",
+            "face (+Y) and 8.00 mm from the",
+            "inner edge.",
+            f"Bolt spacing {_bolt_sep(bolts):.2f} mm.",
+            "This spacing fits only this stop.",
+            f"Engrave {mark}, 0.4 mm deep,",
+            "on the distal face.",
+            *bore_note,
+            f"Stop offset {shim:.2f} mm.",
+            "No loose shim, no face step.",
+            "The offset says which stop",
+            "this bolt pattern belongs to.",
+        ],
+    )
+    _save_pdf(sh, folder, stem, svg_dir)
+
+
+def draw_pin(folder, shape, svg_dir):
+    sh = _sheet("stop_pin.svg", "Stop pin")
+    _stamp(
+        sh,
+        "Stop pin  Ø5 × 16",
+        "Material: hardened steel, ISO 8734 type A or equivalent",
+        "Finish: as supplied. Do not anodize.",
+        "Qty 4 per set (4 / 12 / 40)",
+        "Views only.",
+    )
+    sh.rect(40, 70, STOP_PIN_L * 6, STOP_PIN_D * 6, sw=0.7)
+    sh.circle(40 + STOP_PIN_L * 6 + 36, 70 + STOP_PIN_D * 3, STOP_PIN_D * 3, sw=0.7)
+    sh.dim_h(40, 40 + STOP_PIN_L * 6, 58, f"length {STOP_PIN_L:.2f}", above=False)
+    sh.text(40 + STOP_PIN_L * 6 + 36, 70 + STOP_PIN_D * 3, "Ø5", size=3.2, anchor="middle")
+    _lines(
+        sh,
+        40,
+        130,
+        "Critical",
+        [
+            "Diameter Ø5.00 to Ø5.02.",
+            "Length 16.00 mm.",
+            "One pin per stop block. The bore in the block is blind, 9.65 mm deep.",
+            "4 pins per set: two in the elbow kit and two in the knee kit.",
+            "Quote a ground dowel pin if that is cheaper than machining.",
+        ],
+    )
+    _save_pdf(sh, folder, "stop_pin", svg_dir)
+
+
+def draw_column(folder, shape, svg_dir):
+    length = COLUMN_Z1 - COLUMN_Z0
+    sh = _sheet("module_column.svg", "Module column")
+    _stamp(sh, "Module column  (3 per set)", f"{AL_MAT}, 8 × 12 bar", AL_FINISH, "Qty 3 per set (3 / 9 / 30)", "Views only.")
+    sh.rect(36, 40, length * 1.6, COLUMN_TANGENTIAL * 1.6, sw=0.55)
+    sh.dim_h(36, 36 + length * 1.6, 28, f"length {length:.3f}  — confirm before cutting", above=False)
+    sh.dim_v(40, 40 + COLUMN_TANGENTIAL * 1.6, 36 + length * 1.6 + 2, f"{COLUMN_TANGENTIAL:.0f}")
+    sh.rect(36, 100, length * 1.6, COLUMN_RADIAL * 1.6, sw=0.55)
+    sh.dim_v(100, 100 + COLUMN_RADIAL * 1.6, 36 + length * 1.6 + 2, f"{COLUMN_RADIAL:.0f}")
+    # End view
+    sh.rect(300, 40, COLUMN_TANGENTIAL * 3, COLUMN_RADIAL * 3, sw=0.55)
+    for y in (-COLUMN_BOLT_SPACING / 2.0, COLUMN_BOLT_SPACING / 2.0):
+        sh.circle(300 + (COLUMN_TANGENTIAL / 2.0 + y) * 3, 40 + COLUMN_RADIAL * 1.5, 2.25 * 3, stroke="#1d4e89", sw=0.4)
+    sh.text(300, 78, "End view. Holes on the 12 mm face.", size=2.4)
+    _lines(
+        sh,
+        36,
+        140,
+        "Critical",
+        [
+            "Section 8.00 mm radial × 12.00 mm tangential.",
+            "Two Ø4.50 holes, 8.00 mm apart, through the full length, centred on the 12 mm face.",
+            "Same hole spacing as the module plate and the ring.",
+            "Three columns per set. They are the same part.",
+        ],
+    )
+    _lines(
+        sh,
+        36,
+        175,
+        "Confirm length before cutting — TBD-STEP",
+        [
+            f"The length {length:.3f} mm is for a {ACTUATOR_LENGTH:.0f} mm actuator, which is a placeholder.",
+            f"Real length = {RING_Z0:.3f} mm + the measured actuator length.",
+            "Do not finish the ends until we confirm that length.",
+        ],
+        fill="#9b1c1c",
+    )
+    _save_pdf(sh, folder, "module_column", svg_dir)
+
+
+def draw_cuff(folder, shape, stem, title, length, width, svg_dir):
+    sh = _sheet(stem + ".svg", title)
+    _stamp(
+        sh,
+        title + "   OPTIONAL",
+        "Material: nylon, SLA or MJF",
+        "Finish: as printed. Optional quote, not part of the metal price.",
+        "Qty 1 / 3 / 10 sets",
+        "Views only.",
+    )
+    ox, oy, scale = _fit(shape.BoundingBox(), 30, 30, 300, 180, pad=16, max_scale=1.6)
+    _poly(
+        sh,
+        ox,
+        oy,
+        scale,
+        [
+            (-length / 2, -width / 2),
+            (length / 2, -width / 2),
+            (length / 2, width / 2),
+            (-length / 2, width / 2),
+        ],
+        sw=0.5,
+    )
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    _lines(
+        sh,
+        30,
+        200,
+        "Critical",
+        [
+            f"Pad {length:.0f} × {width:.0f} mm, wall {CUFF_WALL:.0f} mm.",
+            "Quote this solid. It is a flat pad.",
+            "Break all edges. No sharp corner toward the limb.",
+            "This page is the optional print quote. It is not an aluminium part.",
+        ],
+    )
+    # Machined sheets carry the deburr sentence. Keep the same words so a
+    # shop that prints the note treats the edge the same way.
+    sh.text(30, 232, DEBURR, size=3.0, weight="bold")
+    _save_pdf(sh, folder, stem, svg_dir)
+
+
+def build_shapes() -> dict[str, cq.Shape]:
+    shapes = {
+        "module_plate": model.module_plate(),
+        "module_column": model.module_column(),
+        "module_ring": model.module_ring(),
+        "output_spacer": model.output_spacer(),
+        "output_adapter": model.output_adapter(),
+        "hub_distal": model.hub_distal(),
+        "hub_proximal_elbow": model.hub_proximal("elbow"),
+        "hub_proximal_knee": model.hub_proximal("knee"),
+        "stop_pin": model.stop_pin(),
+    }
+    for (kit, name), (pn, _mark) in STOP_PARTS.items():
+        shapes[pn.lower().replace("-", "_")] = model.stop_block(kit, name)
+    for kit, cfg in KITS.items():
+        shapes[f"lever_{kit}_proximal"] = model.lever(
+            cfg["proximal_length"], "prox", (cfg["prox_cuff_r"],), 0.0, PROX_LEVER_R0
+        )
+        shapes[f"lever_{kit}_distal"] = model.lever(
+            cfg["distal_length"], "dist", cfg["dist_cuff_stations"], cfg["dist_slider"], DISTAL_LEVER_R0
+        )
+        shell_p, _foam_p = model.cuff_and_foam(cfg["prox_cuff_size"][0], cfg["prox_cuff_size"][1], cfg["limb_prox_r"])
+        shell_d, _foam_d = model.cuff_and_foam(cfg["dist_cuff_size"][0], cfg["dist_cuff_size"][1], cfg["limb_dist_r"])
+        shapes[f"cuff_{kit}_proximal"] = shell_p
+        shapes[f"cuff_{kit}_distal"] = shell_d
+    return shapes
+
+
+def main() -> int:
+    print("Building solids")
+    raw = build_shapes()
+    released = {name: prepare(name, shape) for name, shape in raw.items()}
+    failures: list[str] = []
+    check_release(released, failures)
+    if failures:
+        print("RELEASE CHECK FAILED")
+        for item in failures:
+            print(" ", item)
+        return 1
+
+    families = {
+        "module_plate": "plates",
+        "module_ring": "plates",
+        "hub_distal": "plates",
+        "hub_proximal_elbow": "plates",
+        "hub_proximal_knee": "plates",
+        "output_spacer": "plates",
+        "lever_elbow_proximal": "levers",
+        "lever_elbow_distal": "levers",
+        "lever_knee_proximal": "levers",
+        "lever_knee_distal": "levers",
+        "output_adapter": "output_adapter",
+        "sb_elb_ext": "stop_blocks",
+        "sb_elb_flx": "stop_blocks",
+        "sb_kne_ext": "stop_blocks",
+        "sb_kne_flx": "stop_blocks",
+        "stop_pin": "stop_pins",
+        "module_column": "rig_parts",
+        "cuff_elbow_proximal": "cuffs",
+        "cuff_elbow_distal": "cuffs",
+        "cuff_knee_proximal": "cuffs",
+        "cuff_knee_distal": "cuffs",
+    }
+
+    print("Exporting STEP")
+    for name, family in families.items():
+        _export_step(released[name], RFQ / family / f"{name}.step")
+        print(f"  {family}/{name}.step")
+
+    print("Drawing PDF")
+    with tempfile.TemporaryDirectory() as tmp:
+        svg_dir = Path(tmp)
+        draw_module_plate(RFQ / "plates", released["module_plate"], svg_dir)
+        draw_ring(RFQ / "plates", released["module_ring"], svg_dir)
+        draw_spacer(RFQ / "plates", released["output_spacer"], svg_dir)
+        draw_adapter(RFQ / "output_adapter", released["output_adapter"], svg_dir)
+        draw_distal(RFQ / "plates", released["hub_distal"], svg_dir)
+        draw_prox(RFQ / "plates", released["hub_proximal_elbow"], "elbow", svg_dir)
+        draw_prox(RFQ / "plates", released["hub_proximal_knee"], "knee", svg_dir)
+        for kit, cfg in KITS.items():
+            draw_lever(
+                RFQ / "levers",
+                released[f"lever_{kit}_proximal"],
+                f"lever_{kit}_proximal",
+                f"Proximal lever, {kit}",
+                cfg["proximal_length"],
+                PROX_LEVER_R0,
+                (cfg["prox_cuff_r"],),
+                0.0,
+                svg_dir,
+            )
+            draw_lever(
+                RFQ / "levers",
+                released[f"lever_{kit}_distal"],
+                f"lever_{kit}_distal",
+                f"Distal lever, {kit}",
+                cfg["distal_length"],
+                DISTAL_LEVER_R0,
+                cfg["dist_cuff_stations"],
+                cfg["dist_slider"],
+                svg_dir,
+            )
+        for kit, name in (("elbow", "extension"), ("elbow", "flexion"), ("knee", "extension"), ("knee", "flexion")):
+            pn = STOP_PARTS[(kit, name)][0].lower().replace("-", "_")
+            draw_block(RFQ / "stop_blocks", released[pn], kit, name, svg_dir)
+        draw_pin(RFQ / "stop_pins", released["stop_pin"], svg_dir)
+        draw_column(RFQ / "rig_parts", released["module_column"], svg_dir)
+        for kit, cfg in KITS.items():
+            for end, size in (("proximal", cfg["prox_cuff_size"]), ("distal", cfg["dist_cuff_size"])):
+                stem = f"cuff_{kit}_{end}"
+                draw_cuff(RFQ / "cuffs", released[stem], stem, f"Cuff, {kit} {end}", size[0], size[1], svg_dir)
+
+    missing = []
+    for name, family in families.items():
+        for ext in (".step", ".pdf"):
+            path = RFQ / family / f"{name}{ext}"
+            if not path.is_file() or path.stat().st_size < 500:
+                missing.append(str(path))
+    if missing:
+        print("MISSING")
+        for item in missing:
+            print(" ", item)
+        return 1
+    print(f"Wrote {len(families)} parts under {RFQ}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
