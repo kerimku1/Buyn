@@ -16,6 +16,7 @@ Not built in Phase 1. No new Phase 1 circuit.
 
 - Latch release and ARM are two actions. The release action does not arm, and releasing the e-stop does not arm.
 - Heartbeat healthy, e-stop released, no release and no ARM: relay stays open.
+- Release pulse with no ARM: relay stays open. `LATCH_Q` may be high. `Q1_ARM` stays low.
 - ARM while the latch is still cut: relay stays open.
 - After a real ARM, stopping the heartbeat opens the relay, and the heartbeat coming back does not close it again until release and then ARM.
 

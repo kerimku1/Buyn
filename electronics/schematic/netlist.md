@@ -21,7 +21,7 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Rcan | 120 Ω at the actuator end | Unpriced. Omit if the GDS68 terminator is built in |
 | Jgds | GDS68 power and CAN housing | TBD |
 | Rq1, Rq1be | 3.3 kΩ 0.5 W from `COIL_86` to the Q1 base, and 10 kΩ from that base to `COIL_LO` | Values set for the 74 mA coil. Catalog numbers not loaded |
-| Q1 drive | Heartbeat optocoupler from `LATCH_Q` into Q1 | Phase 2 only. Omitted in Phase 1. Q1 is not on `WATCHDOG_DRIVE` |
+| Q1 drive | Phase 2 optocoupler. LED from `Q1_ARM` only | TBD-P2. `Q1_ARM` is ARM AND the heartbeat path, enabled by `LATCH_Q`. `LATCH_Q` does not drive the LED. Omitted in Phase 1 |
 | Usense6 | Sense optocoupler for pin 6, plus its motor-side LED resistor | TBD. LED from `24V_MOTOR` to `PSU_NV` only while the relay is closed. Output transistor pulls `CUT_READ` to `LGND`. Pin 6 is never on `24V_MOTOR` |
 | Ri2c, Usense | I2C pull-ups and the distal-hub angle sensor | TBD. Nets `I2C_SDA` and `I2C_SCL` stay on logic GND |
 
@@ -167,12 +167,17 @@ Urel 74HC00 gate          LATCH_RELEASE = NOT (BTN_PULSE AND HEALTH)
 Ulatch SN74HC74N          1D=LGND  1CLK=LGND  (unused)
                           1Q=LATCH_Q
                           powers up cut because HEALTH is low until the monostable runs
-Uopto_hb Everlight 4N35   LED anode from LATCH_Q through 560 Ω to the LED
+                          LATCH_Q is an enable only. It has no wire to a LED or to Q1
+Uarm 74HC00 gates         Q1_ARM = ARM AND HEALTH AND LATCH_Q
+                          ARM is a separate operator action, not the release pulse
+                          LATCH_Q only enables this gate. It does not source it
+Uopto_hb Everlight 4N35   LED anode from Q1_ARM through 560 Ω to the LED
                           LED cathode=LGND
-                          LED lit only while LATCH_Q is high (cut released)
+                          LED stays dark if ARM is absent, even when LATCH_Q is high
                           phototransistor drives WATCHDOG_DRIVE on PSU_NV
+                          WATCHDOG_DRIVE is the only Phase 2 path that may drive Q1
                           not fitted in Phase 1
-                          Phase 1 base is Q1_BASE from COIL_86, not this net
+                          Phase 1 base stays Q1_BASE from COIL_86
                           Viso 5000 Vrms, UL file E214129
 Uopto_cut Everlight 4N35  LED anode from 24V_MOTOR through two 4.7 kΩ in series
                           LED cathode=PSU_NV
@@ -184,7 +189,7 @@ Ri2c TBD                  3V3 to I2C_SDA and 3V3 to I2C_SCL
 Usense TBD                SDA=I2C_SDA  SCL=I2C_SCL  GND=LGND  V+=3V3
 ```
 
-In this draft, and not in the Phase 1 build, `HEARTBEAT` would reach Q1 only inside Uopto_hb. That LED is on logic GND and follows `LATCH_Q`, not pin 6. Pin 6 is `CUT_READ` with the Teensy INPUT_PULLUP. HIGH means power cut and LOW means power on, matching `kCutStateHighIsCut = true` in PR #40. The only device that may pull `CUT_READ` low is Uopto_cut’s output transistor, and it conducts only while the relay is closed and its LED has `24V_MOTOR`. The pin itself never touches `24V_MOTOR`. An open sense lead, an unpowered LED, or a failed-open opto leaves the pull-up in charge, so the pin stays HIGH and firmware treats the bus as cut.
+In this draft, and not in the Phase 1 build, the heartbeat path reaches Q1 only inside Uopto_hb, and only while `Q1_ARM` is high. `LATCH_Q` enables that gate and does not drive the LED. A release pulse with no ARM leaves the LED dark and the relay open. Pin 6 is unchanged. The LED is on logic GND and does not follow pin 6. Pin 6 is `CUT_READ` with the Teensy INPUT_PULLUP. HIGH means power cut and LOW means power on, matching `kCutStateHighIsCut = true` in PR #40. The only device that may pull `CUT_READ` low is Uopto_cut’s output transistor, and it conducts only while the relay is closed and its LED has `24V_MOTOR`. The pin itself never touches `24V_MOTOR`. An open sense lead, an unpowered LED, or a failed-open opto leaves the pull-up in charge, so the pin stays HIGH and firmware treats the bus as cut.
 
 ## Latch release and ARM (D-018)
 
@@ -192,21 +197,19 @@ DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. No new
 
 The latch powers up cut (`LATCH_Q` low), because `HEALTH` is low until pin 5 has been toggling. `HEALTH` is `MONO_OK` AND the e-stop released. A lost heartbeat or a pressed e-stop drives `HEALTH` low and holds pin 1 (/CLR) low. The latch does not set itself again.
 
-The release action only pulses `LATCH_RELEASE` (active low into 74HC74 pin 4), and only while `HEALTH` is high. That pulse is not an ARM command. ARM is a later, separate action. One press must not do both. Releasing the mushroom is not ARM either, and it does not close the relay by itself (T-03 R-1).
-
-**Flag.** The draft still lets `LATCH_Q` turn Q1 on as soon as the release pulse is accepted, which would close the relay before ARM. T-03 R-1 and R-2 say the relay stays open until the separate ARM action. This note does not add the gate that would hold Q1 off until ARM. Until that is designed, do not build the draft.
+The release action only pulses `LATCH_RELEASE` (active low into 74HC74 pin 4), and only while `HEALTH` is high. That sets `LATCH_Q` high. `LATCH_Q` does not connect to Q1. `Q1_ARM` is ARM AND `HEALTH` AND `LATCH_Q`, and that net is the only one that may light the optocoupler. After release, with no ARM, `Q1_ARM` stays low and the relay stays open (T-03 R-1, R-2). One press must not do both. Releasing the mushroom is not ARM.
 
 Operator order:
 
 1. Release the e-stop. The latch stays cut. The relay stays open. The system is not armed.
 2. Firmware RESET clears the fault and pin 5 toggles. The latch stays cut. Still not armed.
-3. Latch-release action only, with the heartbeat healthy and the e-stop released. This is not ARM. Do not command motion.
+3. Latch-release action only, with the heartbeat healthy and the e-stop released. `LATCH_Q` may go high. The relay stays open. This is not ARM.
 4. Separate ARM action, after the release. The relay may close only on this action (R-2). Pin 6 then reads LOW. Motion is allowed only after ARM.
 
 Bring-up (design only, not a Phase 1 test):
 
 - E-stop released, heartbeat healthy, no release and no ARM: relay open, not armed (R-1).
-- Latch release with no ARM: not armed. No motion command. The relay must not be treated as armed.
+- Release pulse with no ARM: relay stays open. `LATCH_Q` may be high. `Q1_ARM` stays low. Not armed.
 - ARM with the latch still cut: relay stays open (R-2 fails closed).
 - Heartbeat stops after ARM: relay opens and stays open when the heartbeat resumes (R-3, R-4).
 - Logic power cycle: relay open, bus below 1 V (R-5).

@@ -373,13 +373,11 @@ DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open P
 
 Pins 5, 6, 18, and 19 are in the table above. They are approved IF-04 uses per D-012. They are not built in Phase 1.
 
-**How the new pins stay on the logic side.** `HEARTBEAT`, `CUT_READ`, `I2C_SDA`, and `I2C_SCL` are all referenced to logic GND. Pin 6 is not tied to `24V_MOTOR`. Pin 5 drives the logic-side monostable. The latch output, `LATCH_Q`, drives the heartbeat optocoupler’s LED (Everlight 4N35, 5000 Vrms, not ordered), which is lit only while the latch has released the cut. That opto’s phototransistor drives `WATCHDOG_DRIVE` on the motor side. It is the only crossing from the heartbeat to Q1. Pin 6 is a separate sense. Its INPUT_PULLUP holds `CUT_READ` HIGH. A second Everlight 4N35, also not ordered, has its LED on the motor side of the barrier, fed from `24V_MOTOR` only while the relay is closed, and its output transistor on the logic side between `CUT_READ` and logic GND. That transistor is the only pull-down. Open the sense lead, remove power from the LED, or fail the opto open, and the pin stays HIGH. HIGH means cut. If a later sensor had to report some other 24 V-side node, that wire would need its own isolator or a divider plus a clamp to 3.3 V and logic GND. The I2C pull-ups are to 3.3 V, value TBD, not ordered. The angle-sensor part is still TBD (the name AS5600 was requested; its datasheet is not cited here).
+**How the new pins stay on the logic side.** `HEARTBEAT`, `CUT_READ`, `I2C_SDA`, and `I2C_SCL` are all referenced to logic GND. Pin 6 is not tied to `24V_MOTOR`. Pin 5 drives the logic-side monostable. `LATCH_Q` only enables the gate. It does not drive the heartbeat optocoupler. The LED (Everlight 4N35, 5000 Vrms, not ordered) is lit from `Q1_ARM`, which is ARM AND the heartbeat path AND `LATCH_Q`. The opto’s phototransistor drives `WATCHDOG_DRIVE` on the motor side. That is the only Phase 2 crossing toward Q1, and it stays off until ARM. Pin 6 is a separate sense. Its INPUT_PULLUP holds `CUT_READ` HIGH. A second Everlight 4N35, also not ordered, has its LED on the motor side of the barrier, fed from `24V_MOTOR` only while the relay is closed, and its output transistor on the logic side between `CUT_READ` and logic GND. That transistor is the only pull-down. Open the sense lead, remove power from the LED, or fail the opto open, and the pin stays HIGH. HIGH means cut. If a later sensor had to report some other 24 V-side node, that wire would need its own isolator or a divider plus a clamp to 3.3 V and logic GND. The I2C pull-ups are to 3.3 V, value TBD, not ordered. The angle-sensor part is still TBD (the name AS5600 was requested; its datasheet is not cited here).
 
-**Latch release and ARM, D-018.** Design only. `LATCH_RELEASE` is active low into 74HC74 pin 4 (1/PRE). It is a press-edge spike, NAND-gated so the pulse exists only while `HEALTH` is high (`MONO_OK` and the e-stop released). `HEALTH` is also 74HC74 pin 1 (1/CLR). Pin 1 low forces cut. The latch powers up cut. A lost heartbeat or a pressed e-stop holds cut. **The release pulse is not ARM.** ARM is a second operator action. Releasing the mushroom is not ARM and does not close the relay by itself.
+**Latch release and ARM, D-018.** Design only. `LATCH_RELEASE` is active low into 74HC74 pin 4 (1/PRE). It is a press-edge spike, NAND-gated so the pulse exists only while `HEALTH` is high (`MONO_OK` and the e-stop released). `HEALTH` is also 74HC74 pin 1 (1/CLR). Pin 1 low forces cut. The latch powers up cut. A lost heartbeat or a pressed e-stop holds cut. **The release pulse is not ARM, and it does not turn Q1 on.** `LATCH_Q` only enables `Q1_ARM`. The optocoupler LED is driven from `Q1_ARM` (ARM AND the heartbeat path AND `LATCH_Q`). After release, with no ARM, the relay stays open (T-03 R-1, R-2). ARM is a second operator action. Releasing the mushroom is not ARM.
 
-**Flag.** This draft still turns Q1 on from `LATCH_Q` at the release pulse, so the relay would close before ARM. T-03 R-1 and R-2 say the relay stays open until ARM. No gate is added here.
-
-Operator order: (1) release the e-stop, relay stays open, not armed; (2) firmware RESET and pin 5 toggles, still not armed; (3) latch-release action only, not ARM; (4) separate ARM, and only then may the relay close and pin 6 read LOW.
+Operator order: (1) release the e-stop, relay stays open, not armed; (2) firmware RESET and pin 5 toggles, still not armed; (3) latch-release action only, relay stays open, not ARM; (4) separate ARM, and only then may `Q1_ARM` go high, the relay close, and pin 6 read LOW.
 
 **Bring-up, new pins.** Measure against logic GND, not against `PSU_NV`.
 
@@ -487,7 +485,7 @@ DESIGN ONLY, Phase 2 (after Gate G6), not built in Phase 1, parts TBD-P2. Open P
 - Watchdog: a **retriggerable monostable**, 74LVC1G123 class, RC timeout **about 10 ms**, retriggered by each pin 5 edge. Candidate with a loaded datasheet: [TI SN74LVC1G123](https://www.ti.com/lit/ds/symlink/sn74lvc1g123.pdf) (SCES586E). It is a single retriggerable monostable, 1.65 V to 5.5 V, so 3.3 V logic is in range. Pulse width is set by an external resistor and capacitor. The datasheet’s published point is Cext = 0.1 µF and Rext = 10 kΩ → output pulse **1 to 1.1 ms**. About 10 ms is about ten times that RC product. The exact R and C are **TBD in E2** from the datasheet curves, not frozen here.
 - **Fast path and coil drop:** the monostable output crosses an **optocoupler** (part **TBD**, REQ-16) and drives a **low-side transistor in series with NC #1** in the relay coil circuit. The transistor **can only open**. It cannot bypass NC #1. That drops the coil, and the NO contact (30–87) opens the bus. A MOSFET high-side in the bus (part **TBD**) may sit in series with 30–87; it is not a substitute for the relay, and Pololu #2815 is not that part (rig only, §2). Use a GDS68 hardware enable **only if the manual shows one**. It does not.
 - **Relay:** §3. Coil feed is the PSU side, before 30–87, not 24V_MOTOR. Suppression is a diode plus SMAJ33A. Unsuppressed TE release is 2 ms typical; release **with** suppression is measured in QA-T-S06 and is in the budget below.
-- **Latch:** SN74HC74N, one flip-flop. It **powers up cut** (`LATCH_Q` low) because `HEALTH` is low until pin 5 is toggling. A lost heartbeat or a pressed e-stop drives `HEALTH` low and holds the latch in cut. It does not release itself. **D-018:** `LATCH_RELEASE` (active low, 74HC74 pin 4) is a release action gated by `HEALTH`. It is not ARM. ARM is a separate later action. A stuck release control cannot override a missing heartbeat or a pressed e-stop, and it must not arm. `LATCH_Q` drives the heartbeat optocoupler in this draft. It is not pin 6. The draft still connects that output toward Q1 at release; T-03 says the relay stays open until ARM, and this paragraph does not add that gate.
+- **Latch:** SN74HC74N, one flip-flop. It **powers up cut** (`LATCH_Q` low) because `HEALTH` is low until pin 5 is toggling. A lost heartbeat or a pressed e-stop drives `HEALTH` low and holds the latch in cut. It does not release itself. **D-018:** `LATCH_RELEASE` (active low, 74HC74 pin 4) is a release action gated by `HEALTH`. It is not ARM. ARM is a separate later action. A stuck release control cannot override a missing heartbeat or a pressed e-stop, and it must not arm. `LATCH_Q` enables `Q1_ARM` and does not drive the optocoupler or Q1. The optocoupler LED is driven only from `Q1_ARM`. It is not pin 6. A release pulse with no ARM leaves the relay open.
 - **Pin 6** (approved IF-04 use, D-012, net `CUT_READ`) is an INPUT_PULLUP. **HIGH = power cut, LOW = power on** (`kCutStateHighIsCut = true`, PR #40). The only pull-down is the logic-side output transistor of a sense optocoupler, conducting only while the relay is closed. **Pin 6 is never wired to `24V_MOTOR`.** An open wire, a dark LED, or a failed opto reads HIGH.
 - The heartbeat crosses to the motor-power side **only through the optocoupler**. Logic GND and motor GND stay separate (REQ-16). Do not power the coil from the Teensy.
 - **Layer 1 is not credited.** QA-F-01: the protocol spec documents no comm-loss watchdog. Duration-field behaviour after a lost link is not documented. This hardware watchdog is required.
@@ -498,8 +496,11 @@ flowchart TB
     LOOP["1 kHz loop"] --> PIN5["Teensy pin 5 heartbeat"]
     PIN5 --> MONO["74HC123 both edges<br/>about 10 ms"]
     BTN["latch release<br/>not ARM, D-018"] --> REL["LATCH_RELEASE<br/>74HC74 pin 4<br/>gated by HEALTH"]
-    REL --> LATCH["74HC74<br/>powers up CUT<br/>LATCH_Q"]
+    REL --> LATCH["74HC74<br/>powers up CUT<br/>LATCH_Q enables only"]
+    ARM["ARM action<br/>not the release"] --> GATE["Q1_ARM<br/>ARM and heartbeat<br/>enabled by LATCH_Q"]
     MONO --> LATCH
+    MONO --> GATE
+    LATCH --> GATE
     PIN6["Teensy pin 6 CUT_READ<br/>INPUT_PULLUP<br/>HIGH = cut"]
   end
 
@@ -517,7 +518,7 @@ flowchart TB
     RELAY --> VMOT["24V_MOTOR"]
   end
 
-  LATCH --> OPTO --> QLOW
+  GATE --> OPTO --> QLOW
   VMOT --> SNS --> PIN6
 ```
 
