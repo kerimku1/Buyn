@@ -16,3 +16,8 @@ Write a new row whenever a requirement, interface, budget, or scope changes.
 - [D-012](decisions/D-012.md) | 2026-11-17 | Align IF-04 (table now in `docs/requirements.md`; v1 EE guide is git history) to the logged EE design (`electronics/estop_isolation_wiring.md`; `electronics/schematic/netlist.md` from PR #37; e-stop and isolation from PR #32 and PR #36).
 - [D-013](decisions/D-013.md) | 2026-11-28 | Requirements and interfaces IF-01…IF-08 move to `docs/requirements.md` (single source).
 - [D-014](decisions/D-014.md) | 2026-11-28 | US-only parts (MyoWare, electrodes, Teensy 4.1, USB isolator) are ordered during the January trip (option B), not now.
+- [D-015](decisions/D-015.md) | 2026-12-01 | Knee human-test trip speed: start at 0.65 rad/s; 0.9 rad/s stays the ceiling, not the operating value.
+- [D-016](decisions/D-016.md) | 2026-12-01 | Widen soft limits to elbow 0–120° and knee 5–90° (keeps 5° hard-stop margin). REQ-01/02 values unchanged; knee 0° would need the hard stop moved.
+- [D-017](decisions/D-017.md) | 2026-12-01 | Change the 24V_MOTOR bleed resistor from 11 Ω to about 6.8 Ω, sized after the bus capacitance is measured.
+- [D-018](decisions/D-018.md) | 2026-12-01 | Phase 2 re-arm: e-stop release and ARM are separate actions (no single-button release+ARM).
+- [D-019](decisions/D-019.md) | 2026-12-01 | Torque-limit route: the driver's stored current limit is the primary route (D-009 route 1), plus a ~6 A driver supply-current cap (dc_max_positive_current).
