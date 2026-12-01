@@ -22,7 +22,7 @@ P2 is not built in Phase 1. Those rows stay **TBD-P2**. P1 is the rig.
 | D2 | series diode across the coil, with D3 | P1 |
 | D3 | Littelfuse SMAJ33A | P1 |
 | Q1 | coil low-side transistor, ≥ 100 V | P1 |
-| Rbleed | D-017 PLACEHOLDER ~6.8 Ω on 87a only. Not across the live bus. Part TBD until C is measured | P1 |
+| Rbleed, Fbleed | D-017 PLACEHOLDER 2.7 Ω on 87a, then a 4 A 32 V DC fuse. Not across the live bus | P1 |
 | U1 | Pololu D24V10F5 | P1 |
 | Cbuck | ≥ 33 µF, ≥ 50 V at the buck input | P1 |
 | Dled, Rled | 24V_MOTOR LED and series resistor | P1 |
@@ -40,7 +40,7 @@ P2 is not built in Phase 1. Those rows stay **TBD-P2**. P1 is the rig.
 | Ubank | logic-side power bank, electrode sessions | P1 |
 | pad cut | VUSB–VIN cut, so the bank cannot back-feed the 2107 | P1 |
 | pin 5 opto | heartbeat optocoupler | P2, TBD-P2 |
-| pin 6 | logic latch. D-018: release and ARM are two actions. Release never arms. Cut-sense optocoupler | P2, TBD-P2 |
+| pin 6 | CUT_READ only. D-018: ARM is a separate pulled-down net, not pin 4 or pin 6. Release never arms | P2, TBD-P2 |
 | pins 18/19 | I2C angle sensor and its pull-ups | P2, TBD-P2 |
 | REQ-20 | clutch or other torque-limit electronics | P2, TBD-P2 |
 

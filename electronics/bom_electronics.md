@@ -158,11 +158,12 @@ The circuit-quantity subtotal of the lines with a verified unit price is **$1.35
 | Re-arm NAND gates, two packages | XBLW SN74HC00N, C18723495, DIP-14 | 2 | $0.1609 | $0.32 | $0.80 (buy 5) | https://www.lcsc.com/product-detail/C18723495.html | 960 |
 | R_BE, 560 Ω, same reel as the heartbeat LED resistor | Yageo MFR-25JT-52-560R, C176528 | 1 | $0.0111 | $0.01 | already in the 50-piece line above | same page | **0** |
 | Coil low-side transistor, 160 V, 600 mA | ST 2N5551, C596306, TO-92 | 1 | $0.0317 | $0.03 | $0.63 (buy 20) | https://www.lcsc.com/product-detail/C596306.html | 560 |
-| Bleed resistor. D-017 PLACEHOLDER is about 6.8 Ω, not this 10 Ω part. Pulse rating was not on the 10 Ω page | part **TBD** | 1 | — | — | — | no pulse-rated 6.8 Ω page loaded | — |
+| Bleed resistor. D-017 PLACEHOLDER 2.7 Ω. Energy on the page is 6.87 J. Not ordered | Ohmite RH3R0DB2R70J | 1 | — | — | — | https://www.ohmite.com/30-series-datasheet/ | page loaded 2026-12-01, no shop price copied |
+| Bleed-leg fuse. 4 A, 32 V DC, I²t 14 A²s. Clears a live-bus fault the 7.5 A fuse will not. Not ordered | Littelfuse 0287004 | 1 | — | — | — | https://www.littelfuse.com/assetdocs/littelfuse_datasheet_287_atof_r2.7.pdf?assetguid=43dcdce8-8ca2-426f-8998-7e566f048d40 | datasheet loaded 2026-12-01, no shop price copied |
 
 Both optocouplers are the same Everlight 4N35. Its datasheet (DPC-0000045 Rev. 8) states Viso = **5000 Vrms** and UL/cUL file E214129. That datasheet does not print the words “UL1577”, so the standard’s name is **unverified**. The 5000 Vrms figure is on the datasheet.
 
-D-017 sets the bleed to about **6.8 Ω** after C is measured. The old 10 Ω / 5 W line is not that part: wrong value, and its page stated no pulse energy. At 24 V, 6.8 Ω is about 3.5 A and 85 W, so it must be on 87a only, never across the live bus. Pulse energy is E = ½ C V². Catalog part **TBD**. Nothing is ordered.
+D-017’s first placeholder was 6.8 Ω. That value misses the about-45 ms tolerance stack, so the placeholder is **2.7 Ω** (Ohmite RH3R0DB2R70J, 6.87 J) plus Littelfuse 0287004 in the bleed leg. Energy to cover is ½CV² + 0.71 J, about 1.29 J at 1000 µF, and 2× is 2.6 J. Nothing is ordered.
 
 **Unverified, no price loaded:** the two 100 nF timing capacitors, the 100 nF power-up capacitors on the monostable clears, and the 1 nF / 100 kΩ button-edge parts. No distributor page for those exact through-hole parts loaded on 2026-11-18.
 
