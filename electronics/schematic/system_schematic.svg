@@ -60,7 +60,7 @@
 <line x1="950" y1="160" x2="990" y2="160" stroke="#222" stroke-width="1.4"/>
 <text class="s" x="36" y="268">S1 joins 24V_PSU, 24V_PSU_SW, and 24V_PSU_AUX. 24V_MOTOR continues to 24V_ACT at the shunt node. GND_MOT returns to PSU −V.</text>
 <rect x="720" y="290" width="250" height="88" rx="4" fill="#fff" stroke="#222" stroke-width="1.2"/>
-<text class="t" x="728" y="306" font-weight="700">Rbleed  TBD</text>
+<text class="t" x="728" y="306" font-weight="700">Rbleed PLACEHOLDER 2.7 ohm</text>
 <text class="d" x="728" y="322">87a conducts only if the coil is off</text>
 <text class="s" x="728" y="338">from 87a</text>
 <text class="n" x="962" y="338" text-anchor="end">BLEED_87A</text>
