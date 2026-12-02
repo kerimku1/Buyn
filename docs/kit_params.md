@@ -31,7 +31,7 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Parameter | Elbow kit | Knee kit |
 |---|---|---|
 | Kit ID resistor (IF-03) | 10 kΩ | 22 kΩ |
-| Usable range (REQ-01/02) | 0°–120° | 0°–90° |
+| Usable range (REQ-01/02) | 0°–120° | 5°–90° |
 | Hard stop min / max (D-008 provisional, see mech_calcs §5.1) | −5° / 125° | **0° / 95°** |
 | Software soft limit min / max (REQ-10) | **0° / 120°** per D-016 | **5° / 90°** per D-016 |
 | REQ-10 margin, min end / max end (≥ 5°) | **5° / 5°** per D-016 | **5° / 5°** per D-016 |
@@ -60,7 +60,7 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Regen power, human + kit: 1.0 / 1.6 rad/s | 3.4 W / 5.4 W | 12.8 W / 20.4 W |
 | Regen bound if the limb back-drives at the torque limit: 1.0 / 1.6 rad/s | 8.0 W / 12.8 W | 16.0 W / 25.6 W |
 
-Soft limits in the table are per D-016. Elbow 0° / 120° and knee 5° / 90° each sit 5° inside the hard stops. REQ-01/02 usable ranges are unchanged. Knee 0° is not a soft limit; that would need the hard stop moved.
+Soft limits in the table are per D-016. Elbow 0° / 120° and knee 5° / 90° each sit 5° inside the hard stops. REQ-02 knee usable range is 5°–90° (D-022). REQ-01 is unchanged. Knee 0° is not a soft limit; that would need the hard stop moved.
 
 Stop angle options (mech_calcs §5.1):
 - **Elbow option (not adopted, not in the week-2 CAD):** medical prefers **−3°** at extension. Hard stops −3° / 125°. Soft limits per D-016 are 0° / 120°, so that option's extension margin would be 3°, under the 5° minimum. The 2.10 mm shim (40·tan 3°) is not modeled; the week-2 hubs have no separate 0° pin hole for it (see `cad/README.md` A18).

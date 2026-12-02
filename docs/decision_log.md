@@ -21,3 +21,6 @@ Write a new row whenever a requirement, interface, budget, or scope changes.
 - [D-017](decisions/D-017.md) | 2026-12-01 | Change the 24V_MOTOR bleed resistor from 11 Ω to about 6.8 Ω, sized after the bus capacitance is measured.
 - [D-018](decisions/D-018.md) | 2026-12-01 | Phase 2 re-arm: e-stop release and ARM are separate actions (no single-button release+ARM).
 - [D-019](decisions/D-019.md) | 2026-12-01 | Torque-limit route: the driver's stored current limit is the primary route (D-009 route 1), plus a ~6 A driver supply-current cap (dc_max_positive_current).
+- [D-020](decisions/D-020.md) | 2026-12-01 | Knee/elbow stop block gets an R0.30 fillet before the RFQ (Option B over accepting SF 1.45 provisionally). Implemented in PR #55.
+- [D-021](decisions/D-021.md) | 2026-12-02 | Bleed resistor changes from ~6.8 Ω (D-017) to 2.7 Ω (Ohmite RH3R0DB2R70J placeholder), with a Littelfuse 0287004 4 A fuse in the 87a bleed leg. Implemented in PR #52.
+- [D-022](decisions/D-022.md) | 2026-12-02 | REQ-02 knee range starts at 5° instead of 0°, matching the D-016 soft limit 5°–90°, closing the untestable 0°–5° gap QA raised in PR #54.
