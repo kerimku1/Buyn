@@ -11,7 +11,7 @@ You are not the medical partner. The human medical partner (a neurosurgeon in Ka
 
 | # | Request (from PM) | Your output | Length |
 |---|---|---|---|
-| MED-1 | Draft a message the owner can send to the medical partner to confirm REQ-01 (elbow 0–120°), REQ-02 (knee 0–90°), knee extension hard stop 0° (D-008) | 3 short questions, plain language, in English and Russian | ≤ 120 words |
+| MED-1 | Draft a message the owner can send to the medical partner to confirm REQ-01 (elbow 0–120°), REQ-02 (knee 5–90°), knee extension hard stop 0° (D-008) | 3 short questions, plain language, in English and Russian | ≤ 120 words |
 | MED-2 | Review the Phase-2 Human-Test Gate checklist once (from QA) | List of missing clinical safety items, if any | ≤ 10 bullets |
 | MED-3 | For CTP-5: what to observe clinically in Chinese rehab devices (fit, joint alignment, safety features, therapist workflow) | Checklist | ≤ 15 bullets |
 

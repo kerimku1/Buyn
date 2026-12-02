@@ -209,9 +209,9 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 | 4 | Compare the encoder to the protractor at 0°, 30°, 60°, 90°, and 120° (elbow only). Compare the output and motor-side encoders. | Within 2° (REQ-07 bound; a tighter limit is **TBD (SW/ME)**). Encoders agree. | ___ | ☐P ☐F |
 | 5 | Slow sweep to each soft limit, hand-guided with the bus off. At each limit read the gap to the hard stop. | **D-016:** elbow soft 0° and 120° against hard stops −5° and 125°; knee soft 5° and 90° against 0° and 95°. **Gap ≥ 5° at every end** (REQ-10). | gaps ___ | ☐P ☐F |
 | 6 | Powered, ≤ 2 N·m: command a target past the soft limit (`SET TARGET` clamps to q_min/q_max, not the soft stop). | Joint stops at the soft limit (soft wall). No contact with the hard stop. | stop at ___° | ☐P ☐F |
-| 7 | Reachable range. | Elbow 0–120° (REQ-01). Knee 5–90° = 85° of the 90° in REQ-02 (0–5° is not reachable under D-016). Record. | ___ | ☐P ☐F |
+| 7 | Reachable range. | Elbow 0–120° (REQ-01). Knee 5–90° (REQ-02, D-022). Record. | ___ | ☐P ☐F |
 
-**Pass:** all P. Step 7 knee result is reported to PM (REQ-02 open point). **Fail:** gap < 5° at any end.
+**Pass:** all P. **Fail:** gap < 5° at any end.
 
 ---
 

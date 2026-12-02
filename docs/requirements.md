@@ -7,7 +7,7 @@ The PM owns this table and changes it only after a logged decision.
 | ID | Requirement | Value | Owner | Verified by |
 |---|---|---|---|---|
 | REQ-01 | Elbow range of motion | 0°–120° flexion (provisional v1, pending medical-partner confirmation) | ME | QA-T-M02 |
-| REQ-02 | Knee range of motion (seated) | 0°–90° flexion (provisional v1, pending medical-partner confirmation) | ME | QA-T-M02 |
+| REQ-02 | Knee range of motion (seated) | 5°–90° flexion (provisional v1, pending medical-partner confirmation, D-022) | ME | QA-T-M02 |
 | REQ-03 | Elbow torque limit | ≤ 8 Nm (software), need ≈ 7 Nm worst case | CS | QA-T-S03 |
 | REQ-04 | Knee torque limit (motor share) | ≤ 16 Nm (software); motor gives ≤ 60% of required torque | CS | QA-T-S03 |
 | REQ-05 | Actuator peak torque | 22 Nm (hardware absolute limit) | EE/ME | datasheet |

@@ -104,7 +104,7 @@ Stop contact radius r_s = 40 mm → F = 25 / 0.040 = **625 N** (design load).
 - Travel between hard stops: elbow 125 − (−5) = **130°**; knee 95 − 0 = **95°**.
 - Knee extension stop at 0° means no hyperextension is built in. The old −5° (and −2°) knee extension options are **superseded by D-008**; the −5°/95° and −3°/93° knee proposals are withdrawn.
 - **Elbow option, not adopted:** medical prefers **−3°** at extension. Hard stops −3° / 125° with the same soft limits 5° / 115° → extension margin 5 − (−3) = **8°** ≥ 5° ✓ (flexion margin still 10°). Needs a **2.10 mm shim** (6061-T651 offcut) on the stop block face, checked in §5.3a. The old fallback of −3°/123° with 2°/118° soft limits is superseded.
-- **Open (flag F2):** with the soft limits at 5°/115° and 5°/85°, the software-limited range is 110° (elbow) and 80° (knee). REQ-01 reads 0–120° and REQ-02 0–90°, so the requirement wording and the soft limits need PM to reconcile.
+- **Open (flag F2):** with the soft limits at 5°/115° and 5°/85°, the software-limited range is 110° (elbow) and 80° (knee). REQ-01 reads 0–120° and REQ-02 5–90°, so the requirement wording and the soft limits need PM to reconcile.
 - **Overtravel (from §5.4, §5.7):** a rig-stage worst-case strike compresses the bumper by up to ≈ 2.4°, so the physical angle can reach about −2.4° at the knee extension stop (D-008 assumes 0°) and −6.7° at the elbow (−5° − 1.65°). In the human stage (§5.7) the overtravel is only 0.53° (elbow) / 1.04° (knee). Medical to confirm (flag F3).
 - QA's alternative stop pairs and the 127–135° elbow flexion stops are checked in §5.9.
 
@@ -571,7 +571,7 @@ Lever bar: 161.3 mm² × 2.70 g/cm³ = 0.436 kg/m. Hub plate Ø64×6.35 = π/4 �
 - **F7 (accepted-with-conditions, QA)** IF-02 Ø4 dowels rely on the lower-bound friction credit of §5.6 E (39.5 Nm; SF ≥ 2.4 knee 5 kg; without it 1.18 / 1.41 in bending). Conditions: **(a)** 2.5 Nm torque driver at every swap, logged; **(b)** IF-02 faces clean and dry, no lubricant; **(c)** paint witness line across each IF-02 joint, checked in §5.10. The swap checklist is in `docs/kit_params.md`. **If any condition cannot be met, the IF-02 dowels go to Ø5 through PM** (fallback SF 2.26 with no friction credit, §5.10 step 7).
 
 **Open**
-- **F2** Soft-limit windows (110° elbow / 80° knee) vs REQ-01/02 (0–120° / 0–90°); QA pair 1 (−5° / 125° hard, 0°–120° soft) meets REQ-01 exactly, pair 2 (−3° / 133° or 135° hard, 2°–122° soft) loses 0–2° (§5.9). PM to decide.
+- **F2** Soft-limit windows (110° elbow / 80° knee) vs REQ-01/02 (0–120° / 5–90°); QA pair 1 (−5° / 125° hard, 0°–120° soft) meets REQ-01 exactly, pair 2 (−3° / 133° or 135° hard, 2°–122° soft) loses 0–2° (§5.9). PM to decide.
 - **F3** Overtravel past the stops: rig stage up to 2.44° (knee) / 1.65° (elbow); human stages 0.38–1.15° (§5.7). Medical to confirm the knee 0° stop (D-008) and the overtravel.
 - **F5** Slip clutch 5 Nm vs 8 Nm elbow torque limit (option not adopted).
 - **F8 (S2, open until the seller gives the GIM8108-8 output shock rating)** The stop torque (52.6–77.6 Nm) passes through the gearbox. The stepped rig test (0.5 / 1.0 / 1.5 / 2.0 rad/s, §5.10) checks output backlash and no-load current after each step, scopes the 24 V bus (stop above 34 V) and uses the rig-only IF-08 stop-strike command logged per IF-07; a pass does not close F8.
