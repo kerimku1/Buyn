@@ -74,6 +74,8 @@ Ask for the datasheet **before buying** the relay, socket, e-stop, and holders. 
 | 3.7 | E-stop NC/NO continuity | Released: each NC is closed (continuity). Latched: each NC is open. If a block has an NO, it is the inverse. | Multimeter on the terminals, PSU off. | ☐ |
 | 3.8 | F1 fuse and holder | Fuse marked **7.5 A, 32 V DC** (Littelfuse 028707.5U or the same ratings on the stamp). Holder datasheet in hand: ATO blade, **≥ 7.5 A**, **≥ 32 V DC**. No datasheet, or AC-only, is a reject. | Read the stamp. Continuity through a good fuse. | ☐ |
 | 3.9 | F2 fuse and holder | Fuse marked **1 A** and a **DC voltage**. The Newark MST page lists 250 VAC and leaves DC voltage blank, so that listing alone is a **hold** until a datasheet states a DC voltage at least 33.6 V. Holder datasheet in hand: fits that fuse, **≥ 1 A**, and a DC voltage. No DC voltage is a reject. | Read the stamp and the datasheet. Continuity through a good fuse. | ☐ |
+| 3.10 | Bleed resistor, D-021 | Ohmite **RH3R0DB2R70J**, marked about **2.7 Ω**. The 30-series page lists energy **6.87 J**. It is sacrificial. Not ordered until C is measured. | Read the body marking. Datasheet energy ≥ 2.6 J. | ☐ |
+| 3.11 | Bleed fuse, D-021 | Littelfuse **0997004.WXN**, **4 A**, datasheet DC voltage **≥ 34 V** (this sheet says **58 V DC**, I²t 17 A²s). A 32 V-only sheet is a reject for this leg. | Read the stamp and the datasheet. Do not accept the product page alone if it prints a 32 V interrupt. | ☐ |
 
 **Reject if:** any DC voltage or current rating is missing or below the spec; the rating is AC-only; the e-stop is not 2NC or does not latch; a relay or e-stop contact does not match the meter check; or a fuse / holder is the wrong type.
 

@@ -49,7 +49,7 @@ Not in this file, still due Dec 20 in `tests/procedures/`: M06 kit swap, M07 cab
 ## P1-01 Pre-power inspection
 
 **REQ-05, 11, 13, 17 · F-05, F-13, F-20, F-21, F-22, F-24 · Owner on the day:** EE + ME · **Power:** off, PSU unplugged.
-**Equipment:** calibrated torque driver (3 mm hex), calipers, scale, multimeter, `tests/incoming_inspection.md` results, harness list (`estop_isolation_wiring.md`; `electronics/harness.md` is TBD (EE)).
+**Equipment:** calibrated torque driver (3 mm hex), calipers, scale, multimeter, `tests/incoming_inspection.md` results, harness list (the wire table in `estop_isolation_wiring.md`).
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -88,7 +88,7 @@ Not in this file, still due Dec 20 in `tests/procedures/`: M06 kit swap, M07 cab
 | 8 | Write the assembly ID (photo of the full wiring, firmware tag, date) on the result block. | The result applies to this assembly only. | ID ___ | ☐P ☐F |
 
 **Pass:** steps 4 and 6 both > 10 MΩ. **Fail:** anything ≤ 10 MΩ. No electrodes on anyone, no powered test with a person nearby, until fixed and retested.
-**Open:** isolation rating between poles of the e-stop contact blocks: **TBD (EE)**. `electronics/isolation.md` is not on `main` (**TBD (EE)**).
+**Open:** pole-to-pole resistance is the H03 measurement in `estop_isolation_wiring.md` (> 10 MΩ at 500 V DC). The XB5AS8444 datasheet states Ui 600 V and does not print a megohm figure. That H03 text is the rig pre-check; a separate `isolation.md` is not required for it.
 
 ---
 
@@ -100,7 +100,7 @@ Not in this file, still due Dec 20 in `tests/procedures/`: M06 kit swap, M07 cab
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
 | 1 | Laptop on battery, charger unplugged. Teensy on the bank (VIN), USB through the #2107. | Teensy boots. Serial opens. | ___ | ☐P ☐F |
-| 2 | Measure the 3.3 V rail and MyoWare V+. | 3.3 V on both. MyoWare V+ is never 5 V. Tolerance: **TBD (EE)**. | 3V3 ___ V Myo ___ V | ☐P ☐F |
+| 2 | Measure the 3.3 V rail and MyoWare V+. | MyoWare V+ equals the Teensy 3.3 V pin and is not 5 V. No tighter band is published. | 3V3 ___ V Myo ___ V | ☐P ☐F |
 | 3 | `STATUS` with no kit. | State IDLE, fault none, stage RIG_BRINGUP, kit `none`. | ___ | ☐P ☐F |
 | 4 | Kit ID, elbow resistor (10 kΩ). | A1 ≈ 1.65 V (ADC ≈ 2048). Kit `elbow`. | V ___ ADC ___ | ☐P ☐F |
 | 5 | Kit ID, knee resistor (22 kΩ). | A1 ≈ 2.27 V (ADC ≈ 2816). Kit `knee`. | V ___ ADC ___ | ☐P ☐F |
@@ -119,7 +119,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 ## P1-04 Motor-bus power-up and bus capacitance
 
 **REQ-12, D-017 · F-01, F-09, F-27 · Owner on the day:** EE · **Power:** current-limited 24 V supply.
-**Equipment:** current-limited 24 V supply (limit per seller / GDS68 guidance, **TBD (EE)** if the seller has no figure), isolated scope, multimeter, LCR meter (or a discharge-time rig), Type-C cable and the seller's config tool.
+**Equipment:** current-limited 24 V supply. If neither the GDS68 manual nor the seller states a current limit, do not power the unit and do not invent one. Also an isolated scope, multimeter, LCR meter (or a discharge-time rig), Type-C cable and the seller's config tool.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -152,7 +152,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 | 5 | Sense wire open (W28), then the button pressed. | Pin 2 HIGH, firmware latches `ESTOP`. Bus < 1 V within 50 ms (NC #1 is independent). | ___ ms | ☐P ☐F |
 | 6 | Sense wire shorted to LGND, button pressed. | Bus < 1 V within 50 ms. Pin 2 may read LOW (firmware blind). | ___ ms | ☐P ☐F |
 | 7 | With the e-stop pressed: meter across F4 87–30. | Open (no continuity). | ___ | ☐P ☐F |
-| 8 | After the series: contact resistance of 87–30 (closed). Compare with step 2. | Recorded. Any large rise is raised to EE. Limit **TBD (EE)**. | ___ mΩ | ☐P ☐F |
+| 8 | After the series: contact resistance of 87–30 (closed). Compare with step 2. | Recorded. The F4 sheet we use states no mΩ limit. Hold if the after value is higher than the before value. | ___ mΩ | ☐P ☐F |
 | 9 | Release and `RESET`, then `ARM`. | Firmware holds FAULT after release; `RESET` → IDLE; ARM is a separate action. | ___ | ☐P ☐F |
 | 10 | **Optional endurance:** 100 presses, contact resistance before and after (TRA T-10). | No weld; resistance change recorded. | ___ | ☐P ☐F |
 
@@ -167,10 +167,10 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
-| 1 | Bleed resistor cold: measure R. Read its pulse-energy rating from the datasheet. | About 6.8 Ω (placeholder). Pulse rating ≥ ½·C·34² (0.58 J at 1000 µF) and covers the V²/R peak (170 W). Part: **TBD (EE)**. | R ___ Ω rating ___ J | ☐P ☐F |
+| 1 | Bleed resistor cold: measure R. Read its pulse-energy rating from the datasheet. | D-021 placeholder **2.7 Ω**, Ohmite RH3R0DB2R70J, listed energy **6.87 J** (floor 2.6 J). Sacrificial. | R ___ Ω rating ___ J | ☐P ☐F |
 | 2 | Bleed not on the live bus: relay closed (e-stop released), measure the voltage across the resistor. | ≈ 0 V (87a open). No continuous load. | ___ V | ☐P ☐F |
-| 3 | Discharge from 24 V, stationary, 5 times. Time from relay opening to < 1 V. Fit τ. | τ ≈ R × C. Tolerance **TBD (EE)**. Decay time to 1 V from 24 V is ≈ R·C·ln 24. | τ ___ ms t ___ ms | ☐P ☐F |
-| 4 | Ten discharges back to back. Measure case temperature and R after. | No discolouration or smell. R unchanged within **TBD (EE)**. | T ___ °C R ___ Ω | ☐P ☐F |
+| 3 | Discharge from 24 V and from 34 V, stationary, 5 times. Time from relay opening to < 1 V. Fit τ. | τ ≈ R × C. Pass band is the part tolerance, **±5 %**, on R, and C within ±20 % of the P1-04 value. Decay to 1 V is R·C·ln(V/1). | τ ___ ms t ___ ms | ☐P ☐F |
+| 4 | Ten discharges back to back. Measure case temperature and R after. | No discolouration or smell. R stays inside **±5 %** of the cold reading (the part tolerance). | T ___ °C R ___ Ω | ☐P ☐F |
 | 5 | **Reference case:** disconnect the resistor, press the e-stop, time the bus to < 1 V. Reconnect. | Takes seconds, far over 50 ms. This shows that step 3 would catch a bleed that has failed open. | ___ s | ☐P ☐F |
 | 6 | Re-run P1-05 step 3 once after reconnecting. | < 1 V within 50 ms. | ___ ms | ☐P ☐F |
 
@@ -285,7 +285,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 |---|---|---|---|---|
 | 1 | Record bank label and state of charge. | Recorded. | ___ | ☐P ☐F |
 | 2 | Bring the device to ARMED with `LOG ON`. (ASSIST is not reachable on `main`: soak in ARMED and note it. Repeat in ASSIST when Software's week-7 PR lands.) | State ARMED, log running. | ___ | ☐P ☐F |
-| 3 | Soak for the set duration (**TBD (EE)**: the repo gives no minutes). | Bank stays on for the whole soak. `t_ms` never resets. | duration ___ min | ☐P ☐F |
+| 3 | Soak for the whole ARMED interval and the whole ASSIST interval. Record the minutes. The Anker page states no minute limit. | Bank stays on for both intervals. `t_ms` never resets. | duration ___ min | ☐P ☐F |
 | 4 | If the bank drops out: enable its trickle (low-current) mode and repeat from step 2. | Soak completes with trickle on. | mode ___ | ☐P ☐F |
 
 **Pass:** a full soak with no drop-out. **Fail:** any drop-out in the final configuration. No electrode run until this passes (and P1-02 on the same assembly).
@@ -345,7 +345,7 @@ PY
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
 | 1 | Add up part prices only (no shipping, tax or lab stock, per D-010) from `docs/budget.md`, `docs/bom_mechanical.md`, `electronics/bom_electronics.md`, and `docs/china/shopping_list.md` when merged. | **Phase 1 ≤ $550. Phase 1+2 ≤ $700.** | P1 $___ P1+2 $___ | ☐P ☐F |
-| 2 | Cross-check the known add-ons: CAD +$0.84 (M4×20 bolts), D-012 latch/opto parts ($1.35 to ~$5.82), the 6.8 Ω pulse resistor (**TBD (EE)** price), the heat plate (**TBD (PM)** price). | Included in the total. `docs/budget.md` showed $684.11 on `main`. | ___ | ☐P ☐F |
+| 2 | Cross-check the known add-ons: CAD +$0.84 (M4×20 bolts), D-012 latch/opto parts ($1.35 to ~$5.82), the D-021 2.7 Ω resistor (no shop price on the Ohmite page; leave it out of the dollar total), the heat plate (**TBD (PM)** price). | Included in the total. `docs/budget.md` showed $684.11 on `main`. | ___ | ☐P ☐F |
 | 3 | Check receipts against prices after purchase. | Each receipt photo is in `docs/china/` and matches. | ___ | ☐P ☐F |
 
 **Pass:** both caps met with a receipt for every line.

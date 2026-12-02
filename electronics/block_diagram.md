@@ -97,7 +97,7 @@ flowchart LR
 
   LAP["Laptop on battery<br/>charger unplugged"] --> ADUM["#2107<br/>data only"]
   ADUM -->|"D+ D− GND<br/>not the 5 V source"| USB["Teensy USB"]
-  BANK["Anker A1229<br/>not on a charger"] -->|"5 V to VIN<br/>VUSB-VIN pads cut"| VIN["Teensy VIN"]
+  BANK["Anker 313<br/>Phase 1 electrode runs only"] -->|"5 V to VIN<br/>VUSB-VIN pads cut"| VIN["Teensy VIN"]
   VIN --> REG["Teensy 3.3 V regulator"]
   REG --> V33["3.3 V logic"]
   V33 --> MYO["MyoWare V+"]

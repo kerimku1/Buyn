@@ -51,7 +51,7 @@ PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Te
 | Holder for that 1 A fuse | — | 1 | TBD | TBD | No confirmed unit price | **No** | No |
 | **CANDIDATE – NOT ORDERED.** Optional bus bulk capacitor. **50 V only; no 35 V parts** on this bus | Panasonic EEUFC1H222 | 1 | $4.02 | $4.02 | 2200 µF, 50 V. QA price | **No** | No |
 | BAT54S or similar Schottky clamp, A0 and A2, after 1 kΩ | BAT54S | 2 | TBD | TBD | Leads marked MAX 3.3 V | **No** | Yes |
-| USB power bank. Electrode sessions feed Teensy VIN. #2107 stays data-only. VUSB–VIN pads are cut. Not on a charger during a session | Anker 313 Power Bank (PowerCore 10K), model A1229 | 1 | $25.99 | $25.99 | https://www.anker.com/products/a1229 loaded 2026-11-29. Page lists $25.99, and also “$6 OFF” / “Save $6.15”; checkout was not completed. USB-A port, PowerIQ up to 2.4 A, USB-C 15 W max, 10,000 mAh. The spec block does not print a separate 5 V line for USB-A | **No** | No. This is the Phase-1 logic supply for electrode sessions |
+| USB power bank. **Phase 1 electrode runs only.** Feeds Teensy VIN. #2107 stays data-only. VUSB–VIN pads are cut. Not on a charger during a session. Not used for rig-only runs | Anker 313 Power Bank (PowerCore 10K), model A1229 | 1 | $25.99 | $25.99 | https://www.anker.com/products/a1229 loaded 2026-11-29. Page lists $25.99, and also “$6 OFF” / “Save $6.15”; checkout was not completed. USB-A port, PowerIQ up to 2.4 A, USB-C 15 W max, 10,000 mAh. The spec block does not print a separate 5 V line for USB-A | **No** | No. This is the Phase-1 logic supply for electrode sessions |
 | 24 V_MOTOR power LED (sold as a 25-pack of 5 mm red) | Adafruit 299 | 1 pack | $4.00 | $4.00 | https://www.adafruit.com/product/299 | **No** | Yes (need one LED; pack is the listed sell quantity) |
 | Series resistor for the 24 V LED (≈2.2 kΩ, ≥1/2 W) | — | 1 | TBD | TBD | No 1/2 W 2.2 kΩ page loaded | **No** | Yes |
 | Buzzer (Teensy pin 3) | Adafruit 160, piezo | 1 | $1.50 | $1.50 | https://www.adafruit.com/product/160 | **No** | Yes |
@@ -159,11 +159,11 @@ The circuit-quantity subtotal of the lines with a verified unit price is **$1.35
 | R_BE, 560 Ω, same reel as the heartbeat LED resistor | Yageo MFR-25JT-52-560R, C176528 | 1 | $0.0111 | $0.01 | already in the 50-piece line above | same page | **0** |
 | Coil low-side transistor, 160 V, 600 mA | ST 2N5551, C596306, TO-92 | 1 | $0.0317 | $0.03 | $0.63 (buy 20) | https://www.lcsc.com/product-detail/C596306.html | 560 |
 | Bleed resistor. D-017 PLACEHOLDER 2.7 Ω. Energy on the page is 6.87 J. Not ordered | Ohmite RH3R0DB2R70J | 1 | — | — | — | https://www.ohmite.com/30-series-datasheet/ | page loaded 2026-12-01, no shop price copied |
-| Bleed-leg fuse. 4 A, 32 V DC, I²t 14 A²s. Clears a live-bus fault the 7.5 A fuse will not. Not ordered | Littelfuse 0287004 | 1 | — | — | — | https://www.littelfuse.com/assetdocs/littelfuse_datasheet_287_atof_r2.7.pdf?assetguid=43dcdce8-8ca2-426f-8998-7e566f048d40 | datasheet loaded 2026-12-01, no shop price copied |
+| Bleed-leg fuse, D-021. 4 A, 58 V DC, I²t 17 A²s. Above the 34 V clamp. Not ordered | Littelfuse 0997004.WXN | 1 | — | — | — | https://www.littelfuse.com/assetdocs/littelfuse-datasheet-997-mini58v?assetguid=f4bf5724-5a40-4a44-8f08-c52ae959a5ef | datasheet loaded 2026-12-02, no shop price copied |
 
 Both optocouplers are the same Everlight 4N35. Its datasheet (DPC-0000045 Rev. 8) states Viso = **5000 Vrms** and UL/cUL file E214129. That datasheet does not print the words “UL1577”, so the standard’s name is **unverified**. The 5000 Vrms figure is on the datasheet.
 
-D-017’s first placeholder was 6.8 Ω. That value misses the about-45 ms tolerance stack, so the placeholder is **2.7 Ω** (Ohmite RH3R0DB2R70J, 6.87 J) plus Littelfuse 0287004 in the bleed leg. Energy to cover is ½CV² + 0.71 J, about 1.29 J at 1000 µF, and 2× is 2.6 J. Nothing is ordered.
+D-017’s first placeholder was 6.8 Ω. That value misses the about-45 ms tolerance stack, so the placeholder is **2.7 Ω** (Ohmite RH3R0DB2R70J, 6.87 J, D-021) plus Littelfuse 0997004.WXN (58 V DC) in the bleed leg. The resistor is sacrificial. Energy to cover is ½CV² + 0.71 J, about 1.29 J at 1000 µF, and 2× is 2.6 J. Nothing is ordered.
 
 **Unverified, no price loaded:** the two 100 nF timing capacitors, the 100 nF power-up capacitors on the monostable clears, and the 1 nF / 100 kΩ button-edge parts. No distributor page for those exact through-hole parts loaded on 2026-11-18.
 

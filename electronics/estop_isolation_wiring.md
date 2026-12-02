@@ -62,7 +62,7 @@ flowchart TB
 
   subgraph logic["Logic side"]
     LAP["Laptop on battery, not into the Teensy"]
-    BANK["Anker A1229 into VIN, pads cut"]
+    BANK["Anker 313, Phase 1 electrode runs only"]
     TEEN["Teensy 4.1"]
     NC2["E-stop NC #2"]
     MYO["MyoWare, 3.3 V, clamps"]
@@ -125,7 +125,7 @@ The clamp is across W11 only. Diode cathode on pin 86, diode anode to the SMAJ33
 | W14 | 24V_SW | MBR1645G cathode | 7.5 A fuse line | 18 AWG | Yellow | Ferrule. Schottky does not bypass the relay |
 | W15 | 24V_FUSED | 7.5 A fuse load | F4 pin 87, NO | 18 AWG | Yellow | Supply side of the NO contact. Socket must land 87a; confirm on the VCF4-1000 drawing. Not ordered |
 | W16 | 24V_MOTOR | F4 pin 30, common | TL431 shunt node | 18 AWG | Red | Load side. The NO pair 87–30 opens if the coil loses power |
-| W17 | BLEED_87A | F4 pin 87a, NC | Bleed resistor | 20 AWG | Red | Closed to pin 30 only while the coil is off. Resistor not ordered |
+| W17 | BLEED_87A | F4 pin 87a, NC | Littelfuse 0997004.WXN, then the D-021 2.7 Ω bleed | 20 AWG | Red | Fuse then resistor. Closed to pin 30 only while the coil is off. Not ordered |
 | W18 | BLEED_0V | Bleed resistor | PSU −V | 20 AWG | Black | No continuous bleeder across the live bus |
 | W19 | 24V_ACT | Shunt node | GDS68 V+ | 18 AWG | Red | Actuator power connector TBD. Was W17; same ends |
 | W20 | GND_MOT | GDS68 GND | PSU −V | 18 AWG | Black | Actuator connector TBD, ferrule at the PSU. Was W18; same ends |
@@ -150,7 +150,7 @@ The shunt (TL431, IRL540N, four HSA5022RJ as 2s2p) is wired at the W16/W19 node,
 |---|---|---|---|---|---|---|
 | W24 | USB_HOST | Laptop USB | Adafruit #2107 host port | as supplied | — | Data and host power into the isolator only. Was W22; same ends |
 | W25 | USB_DEV | #2107 device port | Teensy USB | as supplied | — | **Data only.** VUSB–VIN pads cut so this cable does not power the Teensy. Was W23; same ends |
-| W26 | VIN_5V | Anker A1229 USB-A +5 V | Teensy VIN | 22 AWG | Red | Logic side. Pads cut. Bank not on a charger. Do not plug the Teensy USB plug into the laptop. Was W24; same ends |
+| W26 | VIN_5V | Anker 313, Phase 1 electrode runs only | Teensy VIN | 22 AWG | Red | Logic side. Pads cut. Bank not on a charger. Not used on a rig-only run. Do not plug the Teensy USB plug into the laptop. Was W24; same ends |
 | W27 | LGND_BANK | Power bank GND | Teensy GND | 22 AWG | Black, tagged LGND | Same. Was W25; same ends |
 | W28 | ESTOP_SENSE | Teensy pin 2 | E-stop NC #2, terminal A | 24 AWG | Violet | INPUT_PULLUP to 3.3 V. No pull-down. Per D-007. Was W26; same ends |
 | W29 | ESTOP_LGND | NC #2, terminal B | Logic GND | 24 AWG | Black, tagged LGND | Released and intact = pin 2 LOW. Pressed, or this wire open, = pin 2 HIGH. Was W27; same ends |
@@ -189,9 +189,9 @@ The TE F4 1 Form C sheet gives operate time **7 ms typical** and release time **
 
 The GDS68 input capacitance is still **TBD**. SteadyWin GIM8108-8 使用手册 rev 1.4, sections 2.2, 2.3, and 2.4.1, and the GIM6010-8 manual rev 2.2 do not state a bus capacitance. Measure C at the GDS68 power pins with the supply harness disconnected before R is frozen.
 
-**D-017. PLACEHOLDER 2.7 Ω**, Ohmite RH3R0DB2R70J, in series with Littelfuse 0287004 (4 A, 32 V DC). 6.8 Ω misses the about-45 ms HB_STOP budget once resistor tolerance, capacitor tolerance, and a hot rise are stacked. 2.7 Ω at 1000 µF decays from 34 V to 1 V in 9.5 ms and still fits that budget if the hot resistance stays under about 1.8× nominal. The hot factor is not on the Ohmite page.
+**D-021. PLACEHOLDER 2.7 Ω**, Ohmite RH3R0DB2R70J, in series with Littelfuse 0997004.WXN (4 A, 58 V DC, I²t 17 A²s). The 32 V ATOF part is not used: 34 V is above 32 V. The resistor is sacrificial. 12.6 A at 34 V is near its 13.24 A fusing current, so H01 before every session is mandatory. 6.8 Ω misses the about-45 ms HB_STOP budget once resistor tolerance, capacitor tolerance, and a hot rise are stacked. 2.7 Ω at 1000 µF decays from 34 V to 1 V in 9.5 ms and still fits that budget if the hot resistance stays under about 1.8× nominal. The hot factor is not on the Ohmite page.
 
-At 24 V this resistor would draw about **8.9 A** and **210 W** if the contact overlap or a miswire put it across the live bus. The 7.5 A fuse does not clear that. The 4 A fuse does: its I²t is 14 A²s and the wanted pulse is about 0.5 A²s, while 8.9 A is above 200 % of 4 A, which the ATOF table opens in at most 5 s. Energy to rate is ½CV² plus 0.71 J regen, about **1.29 J** at 1000 µF, and the part is rated **6.87 J** (more than 2×). At most 6 cuts per minute. W18 lands on the PSU −V terminal, not through the coil or buck return.
+At 24 V this resistor would draw about **8.9 A** and **210 W** if the contact overlap or a miswire put it across the live bus. The 7.5 A fuse does not clear that. The 4 A, 58 V fuse does: its I²t is 17 A²s and the wanted pulse is about 0.5 A²s, while 8.9 A is above 200 % of 4 A. Energy to rate is ½CV² plus 0.71 J regen, about **1.29 J** at 1000 µF, and the part is rated **6.87 J** (more than 2×). At most 6 cuts per minute. W18 lands on the PSU −V terminal, not through the coil or buck return.
 
 W17 and W18 are that bleed: 24V_MOTOR (pin 30) through 87a, the 4 A fuse, and the resistor, to −V, and only while the relay is open.
 

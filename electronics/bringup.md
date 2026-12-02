@@ -4,7 +4,7 @@ Nothing is ordered. These checks are theoretical until they are run on the bench
 
 ## D-017 bleed
 
-The placeholder is 2.7 Ω plus the 4 A, 32 V DC fuse in that leg. 6.8 Ω does not keep the tolerance stack inside about 45 ms.
+D-021. The placeholder is 2.7 Ω (Ohmite RH3R0DB2R70J) plus Littelfuse 0997004.WXN, 4 A, 58 V DC. The 32 V ATOF fuse is not used. 6.8 Ω does not keep the tolerance stack inside about 45 ms. The resistor is sacrificial: 12.6 A at 34 V is near its 13.24 A fusing current. H01 before every session is mandatory, including after a fuse or resistor is replaced. Before any bleed part is ordered, the fuse datasheet in hand must show a DC voltage of at least 34 V. This sheet says 58 V. The product page also prints an interrupt at 32 V, so that page alone is not enough.
 
 1. PSU off. Coil off: 87 to 87a is open, and 87 to 30 is open. Coil on (24 V on the coil only, motor supply still off): 30 to 87a is open. Any continuity that says both contacts are closed is a reject.
 2. Overlap, at least 100 cycles. PSU off. Put 5 V on pin 87. Pull 87a down through 1 kΩ. Cycle the coil. Any pulse on 87a means the contacts overlap. Reject the relay.
@@ -35,6 +35,15 @@ Not built in Phase 1. No new Phase 1 part. `ARM_NET` is not pin 4. It is pulled 
 | Held at boot | ARM held high while power comes up, then release | Relay stays open. Pin 6 HIGH |
 | Held then release | ARM held, then the latch releases | Relay stays open. A held level is not a new edge |
 
-## Power bank, before any electrode run
+## Torque, until dead-CAN is tested
 
-Before any electrode run: do a full ARMED+ASSIST soak and confirm the Anker 313 bank stays on. If it drops out, enable its trickle (low-current) mode and repeat the soak; do not run electrodes until it passes.
+The rig stays at **≤ 2 N·m** until comm-loss (dead-CAN) behavior is answered and tested. Software owns the check: firmware reads the D-019 driver limit back at power-up and after `Set_Limits`, and refuses ARM if it does not match. This bring-up only records that the read-back passed. Do not raise the rig torque on an electrical pass alone.
+
+| # | Check | Pass |
+|---|---|---|
+| T1 | Commanded torque on the rig | ≤ 2 N·m |
+| T2 | D-019 limit read back at power-up and after `Set_Limits` | matches the stored limit, or ARM is refused (Software) |
+
+## Power bank, Phase 1 electrode runs only
+
+The Anker 313 is not the supply for a rig-only run. Before any electrode run: do a full ARMED+ASSIST soak and confirm the bank stays on. Record the minutes. If it drops out, enable its trickle mode and repeat the soak; do not run electrodes until it passes.
