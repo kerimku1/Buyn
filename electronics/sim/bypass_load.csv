@@ -1,0 +1,9 @@
+case,value
+open_ratio,0.215
+I_open_at_21p6_A,0.489
+I_open_at_23p5_A,0.532
+V_open_at_23p3_V,5.01
+P_closed_28p8_W,25.13
+P_closed_28p8_lowR_W,26.46
+P_closed_24p5_lowR_W,19.15
+I_fault_24V_A,1.967
