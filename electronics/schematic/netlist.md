@@ -12,13 +12,13 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 | Rbleed | 87a bleed, D-017 | **PLACEHOLDER 2.7 Ω**, Ohmite RH3R0DB2R70J, energy 6.87 J on the 30-series page. Not across the live bus |
 | D2 | Series diode, cathode toward pin 86 | No part number priced |
 | Cbuck | ≥ 33 µF, ≥ 50 V, at the buck input | Unpriced |
-| F1, holder | 7.5 A blade and holder | Unpriced |
+| F1, holder | Littelfuse 099707.5WXN, 7.5 A, 58 V DC, in 0FHM0001SXJ | Unpriced |
 | F2 holder | 1 A fuse holder | Fuse candidate is MST 1 A; holder unpriced |
 | Rbase, Rbe, Rpd, Rcomp, Ccomp | 10 kΩ, 560 Ω, 100 kΩ, 1 kΩ, 10 nF in the shunt | Unpriced |
 | Rled | LED series resistor, about 2.2 kΩ, ≥ 0.5 W | Unpriced |
 | Denv, Draw | BAT54S clamps | Unpriced |
 | Rpu, Rkit | IF-03 1% resistors | Unpriced. Values are still the IF-03 values |
-| Rcan | 120 Ω at the actuator end | Unpriced. Omit if the GDS68 terminator is built in |
+| Rcan | none fitted | The Click’s R2 and R3, 60.4 Ω each, are the terminator. No discrete resistor |
 | Jgds | GDS68 power and CAN housing | TBD |
 | Rq1, Rq1be | 3.3 kΩ 0.5 W from `COIL_86` to the Q1 base, and 10 kΩ from that base to `COIL_LO` | Values set for the 74 mA coil. Catalog numbers not loaded |
 | Q1 drive | Phase 2 optocoupler. LED from `Q1_ARM` only | TBD-P2. `Q1_ARM` is ARM AND the heartbeat path, enabled by `LATCH_Q`. `LATCH_Q` does not drive the LED. Omitted in Phase 1 |
@@ -30,7 +30,7 @@ Nets that appear in `estop_isolation_wiring.md` keep those names. `PSU_NV` is th
 ```
 PS1  LRS-150-24          +V=24V_PSU  -V=PSU_NV  PE=PE
 D1   MBR1645G            A=24V_PSU_SW  K=24V_SW
-F1   7.5 A TBD           line=24V_SW  load=24V_FUSED
+F1   099707.5WXN 7.5 A 58 V   line=24V_SW  load=24V_FUSED
 F2   1 A                 line=24V_PSU_AUX  load=24V_AUX
 K1   F4 1 Form C         87=24V_FUSED  30=24V_MOTOR  87a=BLEED_87A  86=COIL_86  85=COIL_85
 Snc1 e-stop NC #1        A=COIL_FEED  B=COIL_86
@@ -40,8 +40,8 @@ D3   SMAJ33A             A=CLAMP_MID  K=COIL_85
 Q1   2N5551              C=COIL_85  E=COIL_LO  B=Q1_BASE
 Rq1  3.3 kΩ TBD          COIL_86 to Q1_BASE
 Rq1be 10 kΩ TBD          Q1_BASE to COIL_LO
-Fbleed 0287004.U       line=BLEED_87A  load=BLEED_FUSED
-                     Littelfuse ATOF, 4 A, 32 V DC. I2t 14 A2s
+Fbleed 0997004.WXN      line=BLEED_87A  load=BLEED_FUSED
+                     Littelfuse MINI 58 V, 4 A, 58 V DC. I2t 17 A2s. D-021
 Rbleed RH3R0DB2R70J      A=BLEED_FUSED  B=BLEED_0V
                      PLACEHOLDER 2.7 Ω. Only while K1 is off
 U1   D24V10F5            VIN=24V_BUCK  GND=BUCK_0V  +5V=VCC2
@@ -61,13 +61,13 @@ Phase 1 does not use the heartbeat optocoupler. `Q1_BASE` comes from `COIL_86` t
 
 One bus path: `24V_PSU` → S1 → `24V_PSU_SW` → D1 → `24V_SW` → F1 → `24V_FUSED` → pin 87 → pin 30 → `24V_MOTOR` → `24V_ACT` → Jgds. `PE` stays on the mains earth pin. It is not `LGND`.
 
-**Rbleed, D-017. PLACEHOLDER 2.7 Ω.** Pin 87a, then Fbleed, then R, then the PSU −V terminal. It is not daisy-chained through the coil or buck return. With the coil on, 87a is open. The resistor is not in series with the opening contact, so it does not delay the REQ-12 cut. The F4 sheet does not give a break-before-make time, so an overlap or a welded NO is treated as a fault, not as impossible.
+**Rbleed, D-021 (was D-017). PLACEHOLDER 2.7 Ω.** The resistor is sacrificial: 12.6 A at 34 V is near the 13.24 A fusing current on the Ohmite page, so a live-bus fault may open the resistor before the fuse finishes clearing. H01 before every session is what catches a cooked-open bleed. Pin 87a, then Fbleed, then R, then the PSU −V terminal. It is not daisy-chained through the coil or buck return. With the coil on, 87a is open. The resistor is not in series with the opening contact, so it does not delay the REQ-12 cut. The F4 sheet does not give a break-before-make time, so an overlap or a welded NO is treated as a fault, not as impossible.
 
 6.8 Ω at 1000 µF finishes a nominal HB_STOP in 47.5 ms worst, which is inside 50 ms but not inside about 45 ms once R is +5 %, C is +20 %, and the wire can run hot. 2.7 Ω at 1000 µF decays from 34 V to 1 V in 9.5 ms. That decay can grow by about 1.8× (5 % resistor, 20 % capacitor, and up to about 79 % hot rise) and the HB_STOP total still stays near 45 ms. The hot rise is **not** on the Ohmite page, so measure it. If C is not 1000 µF, re-size.
 
 At 24 V, 2.7 Ω would draw 24 / 2.7 ≈ **8.9 A** and about **210 W** if it were across the live bus. It must not be. At 34 V the pulse is 12.6 A and about 430 W peak. Energy to absorb is **E = ½ C V² + 0.71 J** regen (T-08 knee case). At the assumed 1000 µF that is 0.58 + 0.71 = **1.29 J**. The part must be rated at least **2.6 J**. [Ohmite RH3R0DB2R70J](https://www.ohmite.com/30-series-datasheet/) is the 2.7 Ω row, energy **6.87 J**. Operating limit, not from that page: at most **6** cuts per minute, average about 0.13 W, and the H01×100 test waits at least 10 s between cuts.
 
-Fbleed is Littelfuse **0287004**, 4 A, **32 V DC**, typical I²t **14 A²s** ([ATOF datasheet](https://www.littelfuse.com/assetdocs/littelfuse_datasheet_287_atof_r2.7.pdf?assetguid=43dcdce8-8ca2-426f-8998-7e566f048d40)). The 1.29 J pulse is about 0.48 A²s, under 14 A²s, so the pulse should pass. A live-bus fault at 8.9 A is above 200 % of 4 A. That row of the time-current table opens in at most 5 s. The 7.5 A motor fuse does not see  this as an overload. Nothing is ordered.
+Fbleed is Littelfuse **0997004.WXN** (D-023), 4 A, **58 V DC**, interrupt **1000 A at 58 V DC**, typical I²t **17 A²s** ([MINI 58 V datasheet](https://www.littelfuse.com/assetdocs/littelfuse-datasheet-997-mini58v?assetguid=f4bf5724-5a40-4a44-8f08-c52ae959a5ef)). 58 V is above the 34 V clamp ceiling. A 58 V MINI fuse has a rejection key, so the holder is Littelfuse **0FHM0001SXJ**, 20 A, **58 V DC**, MINI blades ([FHM datasheet](https://www.littelfuse.com/assetdocs/littelfuse-fuse-holder-mini-fhm-datasheet.pdf?assetguid=339fa35e-eabc-45c5-9093-8abceaa8a2cf)), which that sheet says accepts 32 V and 58 V MINI fuses. The 1.29 J pulse is about 0.48 A²s, under 17 A²s. A live-bus fault at 8.9 A is above 200 % of 4 A. Nothing is ordered.
 
 `BUCK_0V`, `BLEED_0V`, `COIL_LO`, and `GND_MOT` all land on `PSU_NV`.
 
@@ -128,8 +128,7 @@ Cid 100 nF           KIT_ID to LGND
 Sbtn START/ARM       ARM_BTN to LGND
 U6  ISO1042 Click    VCC1=VCC1  GND1=LGND_CAN  TXD=CAN_TX  RXD=CAN_RX
                      VCC2=VCC2  GND2=GND2  CANH=CAN_H  CANL=CAN_L
-                     on-Click split 60.4 Ω + 60.4 Ω and 4.7 nF (about 121 Ω)
-Rcan 120 Ω TBD       CAN_H to CAN_L at Jgds, only if the GDS68 has no terminator
+                     on-Click R2 and R3, 60.4 Ω each, plus 4700 pF (120.8 Ω). Not jumpered. No discrete 120 Ω
 ```
 
 `3V3_MYO` and `VCC1` tie to Teensy `3V3`. `LGND_BANK`, `ESTOP_LGND`, `LGND_MYO`, and `LGND_CAN` tie to `LGND`. `GND2` ties to `PSU_NV`. No galvanic net crosses the #2107 or the ISO1042.

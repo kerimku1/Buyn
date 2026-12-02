@@ -1,0 +1,7 @@
+L_H,clamp,Vclamp_V,t_to_release_ms
+1.0,series diode + SMAJ33A min,37.4,1.338
+1.0,series diode + SMAJ33A max,41.3,1.24
+1.0,"Schottky only, not the design",0.45,6.634
+3.0,series diode + SMAJ33A min,37.4,4.014
+3.0,series diode + SMAJ33A max,41.3,3.719
+3.0,"Schottky only, not the design",0.45,19.901
