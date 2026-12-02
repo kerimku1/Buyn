@@ -18,7 +18,7 @@ enum DeviceState : uint8_t {
 // Latched faults. Torque reaction is owned by the safety module.
 enum FaultCode : uint8_t {
   FAULT_NONE = 0,
-  FAULT_ESTOP,         // REQ-12, pin 2 LOW. Hardware NC already cut 24 V.
+  FAULT_ESTOP,         // REQ-12, D-007: pin 2 HIGH. Hardware NC already cut 24 V.
   FAULT_NO_KIT,        // REQ-13
   FAULT_KIT_SHORT,     // REQ-13
   FAULT_KIT_UNKNOWN,   // REQ-13

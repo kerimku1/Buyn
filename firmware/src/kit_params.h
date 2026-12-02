@@ -4,15 +4,10 @@
 // PROVISIONAL except where a decision says otherwise. ME has not landed
 // docs/kit_params.md on main. Do not treat these numbers as measured.
 //
-// Elbow hard stops are -5/125 deg, matching Mechanical kit_params.md
-// (IF-06), confirmed by PM. Soft stops stay 5/115, a 10 deg margin.
-// Usable range stays 0..120 (REQ-01).
-//
-// Knee stops are D-008 (provisional, pending the medical partner).
-// Extension hard stop is 0 deg and soft extension stays at 5 deg, so the
-// REQ-10 margin is exactly 5 deg and the check is >=, not >. Flexion hard
-// stop is 95 deg and the soft flexion limit stays at 85 deg (margin 10).
-// Usable range stays 0..90 (REQ-02).
+// Elbow hard stops -5/125 (IF-06). Knee hard stops 0/95 (D-008).
+// D-016 soft limits: elbow 0..120, knee 5..90. ARCHITECTURE.md still
+// lists 5..115 and 5..85; D-016 wins. Margin stays exactly 5 deg.
+// Knee soft min stays 5; 0 deg would need the hard stop moved.
 //
 // m_distal and l_com stay 0 so gravity compensation cannot apply a guessed
 // torque. Kp/Kd are the CS starting gains, not an ME measurement.
@@ -29,15 +24,28 @@ constexpr int kElbowQMinDeg = 0;          // REQ-01
 constexpr int kElbowQMaxDeg = 120;        // REQ-01
 constexpr int kElbowHardMinDeg = -5;      // IF-06, confirmed by PM
 constexpr int kElbowHardMaxDeg = 125;
-constexpr int kElbowSoftMinDeg = 5;       // 10 deg inside the hard stop
-constexpr int kElbowSoftMaxDeg = 115;
+constexpr int kElbowSoftMinDeg = 0;       // D-016
+constexpr int kElbowSoftMaxDeg = 120;     // D-016
 
 constexpr int kKneeQMinDeg = 0;           // REQ-02
 constexpr int kKneeQMaxDeg = 90;          // REQ-02
 constexpr int kKneeHardMinDeg = 0;        // D-008 provisional extension stop
 constexpr int kKneeHardMaxDeg = 95;       // D-008 provisional flexion stop
-constexpr int kKneeSoftMinDeg = 5;        // REQ-10, exactly 5 deg inside 0
-constexpr int kKneeSoftMaxDeg = 85;
+constexpr int kKneeSoftMinDeg = 5;        // D-016, exactly 5 deg inside 0
+constexpr int kKneeSoftMaxDeg = 90;       // D-016, exactly 5 deg inside 95
+
+// D-015. Knee human-test overspeed trip starts at 0.65 rad/s.
+// 0.9 rad/s is the ceiling, not the operating value. Rig trips stay
+// min(1.3 * cap, 2.0) via stage_overspeed_trip.
+constexpr float kKneeHumanTripStartRadS = 0.65f;
+constexpr float kKneeHumanTripCeilingRadS = 0.9f;
+
+constexpr float knee_human_overspeed_trip(float omega_eff_rad_s) {
+  if (!(omega_eff_rad_s > 0.0f)) return 0.0f;
+  float trip = kOverspeedRatio * omega_eff_rad_s;
+  if (trip > kKneeHumanTripCeilingRadS) trip = kKneeHumanTripCeilingRadS;
+  return trip;
+}
 
 constexpr int kReq10MarginDeg = 5;
 
@@ -55,13 +63,12 @@ static_assert(kKneeSoftMinDeg - kKneeHardMinDeg >= kReq10MarginDeg,
 static_assert(kKneeHardMaxDeg - kKneeSoftMaxDeg >= kReq10MarginDeg,
               "REQ-10: knee soft max must be >= 5 deg inside the hard stop");
 static_assert(kKneeHardMaxDeg == 95, "D-008: knee flexion hard stop is 95 deg");
-static_assert(kKneeSoftMaxDeg == 85, "knee soft flexion limit stays 85 deg");
 static_assert(kElbowQMinDeg == 0 && kElbowQMaxDeg == 120, "REQ-01 range");
 static_assert(kKneeQMinDeg == 0 && kKneeQMaxDeg == 90, "REQ-02 range");
-static_assert(kElbowSoftMinDeg == 5 && kElbowSoftMaxDeg == 115,
-              "REQ-10 elbow placeholder is 5..115, not 2..118");
-static_assert(kKneeSoftMinDeg == 5 && kKneeSoftMaxDeg == 85,
-              "REQ-10 knee placeholder is 5..85, not 2..88");
+static_assert(kElbowSoftMinDeg == 0 && kElbowSoftMaxDeg == 120,
+              "D-016: elbow soft limits are 0..120 deg");
+static_assert(kKneeSoftMinDeg == 5 && kKneeSoftMaxDeg == 90,
+              "D-016: knee soft limits are 5..90 deg");
 
 // IF-03 divider, 12-bit. Windows are +/- this many counts around adc_center.
 // Spec: >3900 NO_KIT, <200 KIT_SHORT, anything else outside a window
