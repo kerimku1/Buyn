@@ -1,5 +1,8 @@
 # Buyn — Mechanical Hand Calculations (M3, draft v0.4)
 
+**Changelog (D-020, no version bump)**
+- Blind-bore corner R0.30 on all four stop blocks. §5.2's 63.5 mm² is the old 10 × 6.35 face; the current patch is 99.7 mm² in §5.6 G.
+
 **Changelog (week-2 CAD, integrated stops)**
 - **§5.6 G replaced.** The 3.50 mm offset is machined into one solid block (SB-ELB-EXT, SB-ELB-FLX, SB-KNE-FLX). There is no shim. The pin bore and the contact face are in that solid, so the stop force goes face → block section → pin → lobe with no friction joint. Those three stops are clamped by M4×20 into an ISO 4032 steel nut on the far side of the arc slot. Knee extension (SB-KNE-EXT) still threads M4×16 into the block; the slot is clearance only. Re-checked at **61.8 Nm** and **77.6 Nm**. The pin carries 100% of the tangential load (bolt holes have 0.25 mm radial clearance, the pin does not). Governing SF is the bolt proof load, **1.59** at 61.8 Nm and **1.57** at 77.6 Nm. Putting that load into the bolts as shear as well drops the interaction SF to 1.46 / 1.40, which is why that path is not used.
 
@@ -111,7 +114,7 @@ Stop contact radius r_s = 40 mm → F = 25 / 0.040 = **625 N** (design load).
 E* = [ (1−0.3²)/210 GPa + (1−0.33²)/68.9 GPa ]⁻¹ = 58.0 GPa
 p_max = √(F·E*/(π·L·R)) = √(625 × 58,000 / (π × 6.35 × 4)) = √(36,250,000 / 79.8) = **674 MPa** (v0.1: 693 MPa) > ~1.8·σy(6061) ≈ 500 MPa → **would dent the aluminium block** ✗
 
-**Chosen: flat-on-flat contact.** A tab milled into the distal hub plate hits a flat face on an aluminium stop block on the proximal hub plate, contact face ≥ 10 × 6.35 mm = 63.5 mm²:
+**Chosen: flat-on-flat contact.** A tab milled into the distal hub plate hits a flat face on an aluminium stop block on the proximal hub plate, contact face ≥ 10 × 6.35 mm = 63.5 mm² (v0.1 face). The current bumper seat is the wider backed patch in §5.6 G, 15.7 × 6.35 = 99.7 mm². Use 99.7 mm² for the present parts:
 - Contact pressure = 625 / 63.5 = **9.8 MPa** ✓ (SF = 276 / 9.8 ≈ 28 vs yield; v0.1 10.4 MPa)
 - A **polyurethane bumper** on the block face (replaces the v0.1 1.5 mm TPU pad) limits impact force; sized in §5.4. It is not structural — metal-on-metal check above applies once the bumper is fully compressed.
 - Tab root at the 625 N design load (in-plane, **w = 16 mm** — widened from 12 mm in v0.3, §5.6 — t = 6.35 mm, tab tip face 20 mm radial so the load centroid is at r = 42 mm, i.e. **10 mm from the root** at r = 32 mm): S = t·w²/6 = 6.35 × 16² / 6 = 270.9 mm³ → σ = 625 × 10 / 270.9 = 6,250 N·mm / 270.9 = **23.1 MPa**; with root fillet R4, Kt ≈ 1.5 → 34.6 MPa → SF = 276 / 34.6 = **8.0** ✓ (v0.1, w = 12, 5 mm arm: 21.7 MPa). The dynamic peak is checked in §5.6.

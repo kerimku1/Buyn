@@ -1,0 +1,156 @@
+{
+  "bbox_tol_mm": 0.05,
+  "volume_rel": 0.002,
+  "volume_abs_mm3": 2.0,
+  "parts": [
+    {
+      "part": "cuff_elbow_distal",
+      "file": "cad/RFQ/cuffs/cuff_elbow_distal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "cuff_elbow_proximal",
+      "file": "cad/RFQ/cuffs/cuff_elbow_proximal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "cuff_knee_distal",
+      "file": "cad/RFQ/cuffs/cuff_knee_distal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "cuff_knee_proximal",
+      "file": "cad/RFQ/cuffs/cuff_knee_proximal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "hub_distal",
+      "file": "cad/RFQ/plates/hub_distal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "hub_proximal_elbow",
+      "file": "cad/RFQ/plates/hub_proximal_elbow.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "hub_proximal_knee",
+      "file": "cad/RFQ/plates/hub_proximal_knee.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "lever_elbow_distal",
+      "file": "cad/RFQ/levers/lever_elbow_distal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "lever_elbow_proximal",
+      "file": "cad/RFQ/levers/lever_elbow_proximal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "lever_knee_distal",
+      "file": "cad/RFQ/levers/lever_knee_distal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "lever_knee_proximal",
+      "file": "cad/RFQ/levers/lever_knee_proximal.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "module_column",
+      "file": "cad/RFQ/rig_parts/module_column.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "module_plate",
+      "file": "cad/RFQ/plates/module_plate.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "module_ring",
+      "file": "cad/RFQ/plates/module_ring.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "output_adapter",
+      "file": "cad/RFQ/output_adapter/output_adapter.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "output_spacer",
+      "file": "cad/RFQ/plates/output_spacer.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "sb_elb_ext",
+      "file": "cad/RFQ/stop_blocks/sb_elb_ext.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "sb_elb_flx",
+      "file": "cad/RFQ/stop_blocks/sb_elb_flx.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "sb_kne_ext",
+      "file": "cad/RFQ/stop_blocks/sb_kne_ext.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "sb_kne_flx",
+      "file": "cad/RFQ/stop_blocks/sb_kne_flx.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part": "stop_pin",
+      "file": "cad/RFQ/stop_pins/stop_pin.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "problems": [],
+  "pass": true
+}

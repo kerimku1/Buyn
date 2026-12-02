@@ -1,0 +1,171 @@
+[
+  {
+    "case": "stop_pin_block",
+    "title": "Stop block, 77.6 N\u00b7m, governing fixed-band bound",
+    "load": "Governing block result is the fixed-band upper bound: 122.7 MPa, SF 2.25, at (\u22122.48, \u22120.34, \u22129.35) mm. The contour file is the distributed-reaction sensitivity (64.2 MPa, SF 4.30), not this governing number. Two separate runs, not a contact model. 61.8 N\u00b7m is the linear field times 61.8/77.6.",
+    "max_von_mises_mpa": 664.7,
+    "max_material": "hardened pin",
+    "sf": 1.805,
+    "sf_min_required": 1.5,
+    "pass": true,
+    "max_deflection_mm": 0.012,
+    "materials": [
+      {
+        "material": "6061-T6",
+        "yield_mpa": 276.0,
+        "max_von_mises_mpa": 122.742,
+        "sf": 2.2486190546023366,
+        "pass": true,
+        "xyz_mm": [
+          -2.477,
+          -0.34,
+          -9.35
+        ]
+      },
+      {
+        "material": "hardened pin",
+        "yield_mpa": 1200.0,
+        "max_von_mises_mpa": 664.7,
+        "sf": 1.805,
+        "pass": true,
+        "xyz_mm": [
+          -0.728,
+          2.392,
+          9.804
+        ]
+      }
+    ],
+    "balance": {
+      "reaction_n": [
+        -8.144041e-12,
+        1940.0,
+        2.38194e-12
+      ],
+      "applied_n": [
+        0.0,
+        -1940.0,
+        0.0
+      ],
+      "imbalance": 4.3738272792706105e-15
+    },
+    "contour": "cad/sim/contours/stop_pin_block.png",
+    "theoretical": true,
+    "element_order": 1,
+    "loaded_nodes": 54,
+    "face_delta_mm": 0.003044,
+    "k_lin_n_per_mm": 637319.3166885677,
+    "k_theta_nm_per_rad": 1019710.9067017084,
+    "peak_location": "Governing: fixed-band upper bound, 122.7 MPa, SF 2.25. Distributed reaction 64.2 MPa is sensitivity only."
+  },
+  {
+    "case": "lever_elbow_distal",
+    "title": "Distal elbow lever, 25 N\u00b7m",
+    "load": "Design torque 25 N\u00b7m (mech_calcs \u00a72). Tip force 108.7 N in the 25.4 mm direction, at 230 mm. The two M5 holes (r = 60 and r = 100) are fixed.",
+    "max_von_mises_mpa": 28.13279503884829,
+    "max_material": "6061-T6",
+    "sf": 9.810614253538422,
+    "sf_min_required": 1.5,
+    "pass": true,
+    "max_deflection_mm": 0.19974435774084434,
+    "materials": [
+      {
+        "material": "6061-T6",
+        "yield_mpa": 276.0,
+        "max_von_mises_mpa": 28.13279503884829,
+        "sf": 9.810614253538422,
+        "pass": true
+      }
+    ],
+    "balance": {
+      "reaction_n": [
+        -5.621281e-12,
+        -108.6957,
+        -2.429188e-10
+      ],
+      "applied_n": [
+        0.0,
+        108.69565217391303,
+        0.0
+      ],
+      "imbalance": 4.400000001282877e-07
+    },
+    "contour": "cad/sim/contours/lever_elbow_distal.png",
+    "theoretical": true,
+    "element_order": 1,
+    "loaded_nodes": null
+  },
+  {
+    "case": "lever_knee_distal",
+    "title": "Distal knee lever, 25 N\u00b7m",
+    "load": "Design torque 25 N\u00b7m (mech_calcs \u00a72). Tip force 71.4 N at 350 mm, the same supports as the elbow lever.",
+    "max_von_mises_mpa": 33.75307889150788,
+    "max_material": "6061-T6",
+    "sf": 8.177031816479424,
+    "sf_min_required": 1.5,
+    "pass": true,
+    "max_deflection_mm": 0.7023339967569935,
+    "materials": [
+      {
+        "material": "6061-T6",
+        "yield_mpa": 276.0,
+        "max_von_mises_mpa": 33.75307889150788,
+        "sf": 8.177031816479424,
+        "pass": true
+      }
+    ],
+    "balance": {
+      "reaction_n": [
+        3.870174e-10,
+        -71.42857,
+        -6.23414e-10
+      ],
+      "applied_n": [
+        0.0,
+        71.42857142857143,
+        0.0
+      ],
+      "imbalance": 2.0000002758329587e-08
+    },
+    "contour": "cad/sim/contours/lever_knee_distal.png",
+    "theoretical": true,
+    "element_order": 1,
+    "loaded_nodes": null
+  },
+  {
+    "case": "if02_plate",
+    "title": "IF-02 output adapter, 77.6 N\u00b7m",
+    "load": "Governing stop torque 77.6 N\u00b7m across IF-02 with no friction credit (mech_calcs \u00a75.6: 1,940 N on each dowel). The four M4 holes are fixed. The \u00d812 centre bore is the drilled-at-assembly condition.",
+    "max_von_mises_mpa": 90.93918017518538,
+    "max_material": "6061-T6",
+    "sf": 3.0349954713503373,
+    "sf_min_required": 1.5,
+    "pass": true,
+    "max_deflection_mm": 0.006012384464945668,
+    "materials": [
+      {
+        "material": "6061-T6",
+        "yield_mpa": 276.0,
+        "max_von_mises_mpa": 90.93918017518538,
+        "sf": 3.0349954713503373,
+        "pass": true
+      }
+    ],
+    "balance": {
+      "reaction_n": [
+        -1940.0,
+        -1940.0,
+        -8.956169e-13
+      ],
+      "applied_n": [
+        1940.0,
+        1940.0,
+        0.0
+      ],
+      "imbalance": 3.2644164089447117e-16
+    },
+    "contour": "cad/sim/contours/if02_plate.png",
+    "theoretical": true,
+    "element_order": 1,
+    "loaded_nodes": null
+  }
+]

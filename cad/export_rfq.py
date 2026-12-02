@@ -67,6 +67,7 @@ from params import (  # noqa: E402
     OUTPUT_BOLT_R,
     PIN_FROM_FACE,
     PIN_FROM_INNER,
+    BORE_END_R,
     PIN_IN_BLOCK,
     PLATE_T,
     PROX_LEVER_R0,
@@ -923,6 +924,14 @@ def draw_block(folder, shape, kit: str, name: str, svg_dir):
         "Critical",
         [
             "Blank 30.00 × 21.00 × 12.00 mm.",
+            f"Closed-end corner R{BORE_END_R:.2f} +0.10/-0.10.",
+            "Smallest allowed radius is R0.20.",
+            "Bore Ø5.00 +0.02/0, flat bottom.",
+            "Depth 9.65 ± 0.05 mm to the flat.",
+            "Not a drill point.",
+            "Pin Ø5.00-5.02, Loctite 648.",
+            "First article: pin gauge and",
+            "radius gauge or comparator.",
             "X from −8 to +13, Y from −24 to +6.",
             "Pin is 6.00 mm from the contact",
             "face (+Y) and 8.00 mm from the",
@@ -964,9 +973,17 @@ def draw_pin(folder, shape, svg_dir):
             "Diameter Ø5.00 to Ø5.02.",
             f"Hardness {PIN_HARDNESS}.",
             "Length 16.00 mm.",
-            "One pin per stop block. The bore in the block is blind, 9.65 mm deep.",
+            "Block end: chamfer ≥ 0.4 mm × 45°.",
+            "That end enters the blind bore.",
+            "Vent flat 0.25 mm deep, block end only,",
+            "about 10 mm long. Not on the lobe half.",
+            "Loctite 648 on the block end only.",
+            "No compound on the lobe or bumper side.",
+            "The flat vents the blind bore.",
+            "No vent hole in the block.",
+            "One pin per stop block. The bore is blind, 9.65 mm deep.",
             "4 pins per set: two in the elbow kit and two in the knee kit.",
-            "Quote a ground dowel pin if that is cheaper than machining.",
+            "Quote a ground dowel pin if it has the chamfer and the flat.",
         ],
     )
     _save_pdf(sh, folder, "stop_pin", svg_dir)
@@ -1119,14 +1136,14 @@ Stop bolts, one length only. {ext} {kne_ext}
 | Distal lever, elbow `levers/lever_elbow_distal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | Same hole fits. One slot, X 137.25 to 202.75, width 5.50, round ends | Blank runs from X=50 to X=230. |
 | Proximal lever, knee `levers/lever_knee_proximal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | Same hole fits as the elbow proximal lever | Blank runs from X=42 to X=230. |
 | Distal lever, knee `levers/lever_knee_distal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | One slot, X 227.25 to 272.75, width 5.50, round ends | Blank runs from X=50 to X=350. |
-| Stop block SB-ELB-EXT `stop_blocks/sb_elb_ext` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | 30 × 21 × 12 mm. Blind Ø5 bore, 9.65 deep. Bolt spacing 9.82 mm | One piece. No shim. Engrave ELB-EXT. {ext} |
-| Stop block SB-ELB-FLX `stop_blocks/sb_elb_flx` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank. Bolt spacing 13.15 mm | Engrave ELB-FLX. Elbow flexion only. {flx} |
-| Stop block SB-KNE-EXT `stop_blocks/sb_kne_ext` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank. Bolt spacing 16.21 mm. Bolt holes Ø4.20 × {STOP_TAP_DEPTH:.0f} deep, no counterbore | Engrave KNE-EXT. On-grid stop. {kne_ext} |
-| Stop block SB-KNE-FLX `stop_blocks/sb_kne_flx` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank. Bolt spacing 19.20 mm | Engrave KNE-FLX. Knee flexion only. {kne_flx} |
-| Stop pin `stop_pins/stop_pin` | 4 / 12 / 40 | Hardened steel, ISO 8734 type A, {PIN_HARDNESS} | Do not anodize | Ø5.00 to Ø5.02. Length 16.00 mm. {PIN_HARDNESS} | Two pins per kit. A ground dowel pin is fine. |
+| Stop block SB-ELB-EXT `stop_blocks/sb_elb_ext` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | 30 × 21 × 12 mm. Bore Ø5.00 +0.02/0, flat bottom, 9.65 ± 0.05 mm to the flat. Corner R0.30 +0.10/−0.10. Bolt spacing 9.82 mm | One piece. No shim. Engrave ELB-EXT. {ext} |
+| Stop block SB-ELB-FLX `stop_blocks/sb_elb_flx` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same bore callout. Bolt spacing 13.15 mm | Engrave ELB-FLX. Elbow flexion only. {flx} |
+| Stop block SB-KNE-EXT `stop_blocks/sb_kne_ext` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same bore callout. Bolt spacing 16.21 mm. Bolt holes Ø4.20 × {STOP_TAP_DEPTH:.0f} deep, no counterbore | Engrave KNE-EXT. On-grid stop. {kne_ext} |
+| Stop block SB-KNE-FLX `stop_blocks/sb_kne_flx` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same bore callout. Bolt spacing 19.20 mm | Engrave KNE-FLX. Knee flexion only. {kne_flx} |
+| Stop pin `stop_pins/stop_pin` | 4 / 12 / 40 | Hardened steel, ISO 8734 type A, {PIN_HARDNESS} | Do not anodize | Ø5.00 to Ø5.02. Length 16.00 mm. Block-end chamfer ≥ 0.4 mm. Vent flat 0.25 mm on the block end only. {PIN_HARDNESS} | Two pins per kit. Loctite 648 on the block end only. A ground dowel is fine if it has the chamfer and the flat. |
 | Module column `rig_parts/module_column` | 3 / 9 / 30 | 6061-T6/T651, 8 × 12 bar | Clear anodize or as-machined | Section 8.00 × 12.00. Two Ø4.50 holes, 8.00 mm apart, through | Three of the same part. Confirm the length before cutting. See below. |
 
-The four stop blocks are the same 30 × 21 × 12 mm piece except for the bolt pattern. The pin bore is 6.00 mm from the contact face and 8.00 mm from the inner edge on every block. Three of the stops sit 3.50 mm off the 10° grid (SB-ELB-EXT, SB-ELB-FLX, SB-KNE-FLX). SB-KNE-EXT sits on the grid. That offset is which stop the bolt pattern belongs to. There is no loose shim and no step to mill in the face. Do not interchange the blocks.
+The four stop blocks are the same 30 × 21 × 12 mm piece except for the bolt pattern. The pin bore is 6.00 mm from the contact face and 8.00 mm from the inner edge on every block. Blind bore Ø5.00 +0.02/0, flat bottom, depth 9.65 ± 0.05 mm to the flat. Closed-end corner R0.30 +0.10/−0.10 (minimum R0.20). Pin Ø5.00–5.02. Block-end chamfer at least 0.4 mm, and a 0.25 mm vent flat on the block end only (no vent hole in the block). Loctite 648 on the block end only, not on the lobe half. First article and one block per lot: pin gauge on the bore, radius gauge or optical comparator on the fillet. Three of the stops sit 3.50 mm off the 10° grid (SB-ELB-EXT, SB-ELB-FLX, SB-KNE-FLX). SB-KNE-EXT sits on the grid. That offset is which stop the bolt pattern belongs to. There is no loose shim and no step to mill in the face. Do not interchange the blocks.
 
 The three module columns are the standoffs beside the actuator. The table stand, the protractor and the dummy weights are not in this package.
 

@@ -1,0 +1,514 @@
+{
+  "kits": [
+    {
+      "kit": "elbow",
+      "hard_deg": [
+        -5.0,
+        125.0
+      ],
+      "soft_deg": [
+        0.0,
+        120.0
+      ],
+      "margin_deg": [
+        5.0,
+        5.0
+      ],
+      "worst_obstacle_mm": 1.0,
+      "extension_gap_mm": 0.0,
+      "flexion_gap_mm": 0.0,
+      "soft_min_bumper_mm": 1.9217240060544591,
+      "soft_max_bumper_mm": 1.9217240060544665,
+      "open_range_bumper_mm": 0.25,
+      "problems": [],
+      "pass": true,
+      "samples": [
+        {
+          "deg": -5.0,
+          "obstacle_mm": 1.9999999999999947,
+          "obstacle": "column_1",
+          "bumper_mm": {
+            "extension": 0.0,
+            "flexion": 1.988768052926005
+          }
+        },
+        {
+          "deg": -4.0,
+          "obstacle_mm": 1.9999999999999951,
+          "obstacle": "column_1",
+          "bumper_mm": {
+            "extension": 0.417393526814579,
+            "flexion": 1.9887680529260032
+          }
+        },
+        {
+          "deg": 0.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9217240060544591,
+            "flexion": 1.9887680529260063
+          }
+        },
+        {
+          "deg": 5.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260066,
+            "flexion": 1.9887680529260086
+          }
+        },
+        {
+          "deg": 10.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260046,
+            "flexion": 1.9887680529260086
+          }
+        },
+        {
+          "deg": 15.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260088,
+            "flexion": 1.9887680529260077
+          }
+        },
+        {
+          "deg": 20.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260081,
+            "flexion": 1.9887680529260054
+          }
+        },
+        {
+          "deg": 25.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260057,
+            "flexion": 1.9887680529260074
+          }
+        },
+        {
+          "deg": 30.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260061,
+            "flexion": 1.9887680529260072
+          }
+        },
+        {
+          "deg": 35.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260048,
+            "flexion": 1.9887680529260032
+          }
+        },
+        {
+          "deg": 40.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260037,
+            "flexion": 1.9887680529260023
+          }
+        },
+        {
+          "deg": 45.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260048,
+            "flexion": 1.988768052926007
+          }
+        },
+        {
+          "deg": 50.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260063,
+            "flexion": 1.9887680529260081
+          }
+        },
+        {
+          "deg": 55.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.988768052926005,
+            "flexion": 0.5270863240785372
+          }
+        },
+        {
+          "deg": 60.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260086,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 65.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260074,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 70.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260048,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 75.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.988768052926009,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 80.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260054,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 85.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260072,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 90.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260063,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 95.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260063,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 100.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260048,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 105.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260086,
+            "flexion": 0.48511120770612154
+          }
+        },
+        {
+          "deg": 110.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260081,
+            "flexion": 1.9887680529260046
+          }
+        },
+        {
+          "deg": 115.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260046,
+            "flexion": 1.988768052926004
+          }
+        },
+        {
+          "deg": 120.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260032,
+            "flexion": 1.9217240060544665
+          }
+        },
+        {
+          "deg": 124.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260041,
+            "flexion": 0.4173935268145864
+          }
+        },
+        {
+          "deg": 125.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260043,
+            "flexion": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "kit": "knee",
+      "hard_deg": [
+        0.0,
+        95.0
+      ],
+      "soft_deg": [
+        5.0,
+        90.0
+      ],
+      "margin_deg": [
+        5.0,
+        5.0
+      ],
+      "worst_obstacle_mm": 1.0,
+      "extension_gap_mm": 0.0,
+      "flexion_gap_mm": 0.0,
+      "soft_min_bumper_mm": 1.9217240060544614,
+      "soft_max_bumper_mm": 1.9217240060544631,
+      "open_range_bumper_mm": 0.25,
+      "problems": [],
+      "pass": true,
+      "samples": [
+        {
+          "deg": 0.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 0.0,
+            "flexion": 1.9887680529260061
+          }
+        },
+        {
+          "deg": 1.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 0.41739352681458,
+            "flexion": 1.9887680529260057
+          }
+        },
+        {
+          "deg": 5.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9217240060544614,
+            "flexion": 1.988768052926009
+          }
+        },
+        {
+          "deg": 10.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260052,
+            "flexion": 1.9887680529260048
+          }
+        },
+        {
+          "deg": 15.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260046,
+            "flexion": 1.9887680529260068
+          }
+        },
+        {
+          "deg": 20.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.988768052926007,
+            "flexion": 1.9887680529260048
+          }
+        },
+        {
+          "deg": 25.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.988768052926008,
+            "flexion": 0.5270863240785346
+          }
+        },
+        {
+          "deg": 30.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260057,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 35.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.988768052926002,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 40.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260032,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 45.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260077,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 50.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260061,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 55.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260057,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 60.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260057,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 65.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260066,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 70.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260041,
+            "flexion": 0.25
+          }
+        },
+        {
+          "deg": 75.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260057,
+            "flexion": 0.48511120770612143
+          }
+        },
+        {
+          "deg": 80.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260046,
+            "flexion": 1.9887680529260057
+          }
+        },
+        {
+          "deg": 85.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260066,
+            "flexion": 1.9887680529260061
+          }
+        },
+        {
+          "deg": 90.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.988768052926007,
+            "flexion": 1.9217240060544631
+          }
+        },
+        {
+          "deg": 94.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260057,
+            "flexion": 0.41739352681457553
+          }
+        },
+        {
+          "deg": 95.0,
+          "obstacle_mm": 1.0,
+          "obstacle": "clear",
+          "bumper_mm": {
+            "extension": 1.9887680529260066,
+            "flexion": 0.0
+          }
+        }
+      ]
+    }
+  ],
+  "pass": true
+}

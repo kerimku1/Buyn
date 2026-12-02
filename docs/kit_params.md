@@ -33,9 +33,9 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Kit ID resistor (IF-03) | 10 kΩ | 22 kΩ |
 | Usable range (REQ-01/02) | 0°–120° | 0°–90° |
 | Hard stop min / max (D-008 provisional, see mech_calcs §5.1) | −5° / 125° | **0° / 95°** |
-| Software soft limit min / max (REQ-10) | **5° / 115°** | **5° / 85°** |
-| REQ-10 margin, min end / max end (≥ 5°) | 10° / 10° | **5° (exactly)** / 10° |
-| Software-limited range (soft max − soft min) | 110° | 80° |
+| Software soft limit min / max (REQ-10) | **0° / 120°** per D-016 | **5° / 90°** per D-016 |
+| REQ-10 margin, min end / max end (≥ 5°) | **5° / 5°** per D-016 | **5° / 5°** per D-016 |
+| Software-limited range (soft max − soft min) | **120°** per D-016 | **85°** per D-016 |
 | Travel between hard stops | 130° | 95° |
 | Max overtravel past a hard stop (calc., limit 3°, QA-T-M08; inertia TBD) | 1.65° | 2.44° |
 | Stop bumper (PU Shore A ~90) | 20 × 6.35 × 4 mm | 20 × 6.35 × 4 mm |
@@ -60,8 +60,10 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Regen power, human + kit: 1.0 / 1.6 rad/s | 3.4 W / 5.4 W | 12.8 W / 20.4 W |
 | Regen bound if the limb back-drives at the torque limit: 1.0 / 1.6 rad/s | 8.0 W / 12.8 W | 16.0 W / 25.6 W |
 
+Soft limits in the table are per D-016. Elbow 0° / 120° and knee 5° / 90° each sit 5° inside the hard stops. REQ-01/02 usable ranges are unchanged. Knee 0° is not a soft limit; that would need the hard stop moved.
+
 Stop angle options (mech_calcs §5.1):
-- **Elbow option (not adopted, not in the week-2 CAD):** medical prefers **−3°** at extension. Hard stops −3° / 125°, soft limits unchanged 5° / 115° → extension margin 8° (≥ 5° ✓). The 2.10 mm shim (40·tan 3°) is not modeled; the week-2 hubs have no separate 0° pin hole for it (see `cad/README.md` A18).
+- **Elbow option (not adopted, not in the week-2 CAD):** medical prefers **−3°** at extension. Hard stops −3° / 125°. Soft limits per D-016 are 0° / 120°, so that option's extension margin would be 3°, under the 5° minimum. The 2.10 mm shim (40·tan 3°) is not modeled; the week-2 hubs have no separate 0° pin hole for it (see `cad/README.md` A18).
 - **Superseded by D-008:** knee −2° and −5° extension stops, the knee −5° / 95° and −3° / 93° proposals, and the elbow −3° / 123° fallback with 2° / 118° soft limits.
 - Strap keep-out zones for cuff placement: medial elbow, lateral mid upper arm, fibular head.
 
@@ -72,10 +74,10 @@ Before the swap: device off, E-stop latched, nobody wearing it, kit-ID connector
 1. **Clean and dry:** wipe both faces of each IF-02 joint (module/adapter and kit hub plate), the dowels, bolts and inserts with isopropyl and a lint-free cloth. **No oil, grease, anti-seize or thread-locker** on faces, dowels or bolts (preload assumes dry, K = 0.2).
 2. **Inspect:** dowels and dowel bores free of galling and burrs, steel M4 inserts undamaged, faces flat and unmarked, old paint line removed.
 3. **Fit:** seat both Ø4 dowels first, then the 4× M4 bolts per joint (8 bolts for the two joints of the kit); finger-tight, then tighten in a cross pattern.
-4. **Stop blocks and bolt length.** There is no shim. Fit the block whose engraved mark matches the stop: **ELB-EXT**, **ELB-FLX**, **KNE-EXT**, **KNE-FLX**. The bolt spacing is different on each block, and the hub is drilled only for that pair. If both screws will not pass, it is the wrong block or it is upside down (the pin bore is blind and opens toward the hub). **Bolt callout, do not swap the lengths:** elbow extension, elbow flexion and knee flexion take **M4×20** with a washer and an ISO 4032 nut on the outer face. A full nut and at least one thread must show past the nut. An M4×16 on those stops does not fill the nut. Knee extension takes **M4×16** into the block, head flush on the hub. An M4×20 there bottoms with the head still off the hub. An M4×12 on knee extension seats but leaves only 5.65 mm of thread, short of the 6 mm minimum, so it is not a valid torque.
-5. **Torque:** every bolt to **2.5 Nm with a calibrated torque driver** (3 mm hex), one pass at 1.5 Nm then 2.5 Nm. Record the driver ID and calibration date.
-6. **Paint witness line:** after the final torque, draw a paint-pen line across the seam of **each IF-02 joint at two places (opposite sides)** (2 joints × 2 lines per kit).
-7. **Log:** kit ID (10 kΩ elbow / 22 kΩ knee), date, who, torque driver ID, all 8 IF-02 bolts at 2.5 Nm ✓, faces clean and dry ✓, witness lines drawn ✓, each stop block's engraved mark matches that stop ✓, pins through the block bores ✓.
+4. **Stop blocks, bolt length, and BP-01.** There is no shim. Bond **BP-01** (20 × 6.35 × 4.0 ± 0.1 mm PU) to the tab with Loctite 480 and let it reach full strength (24 h). It is load-path critical: no swap and no session without it. Before the swap is signed, the pad is at least 3.8 mm thick, set is at most 0.2 mm, a 0.05 mm feeler does not pass under it, and a 10 N in-plane tug for about 2 s does not move the bond (mech_calcs §5.10). Replace it if it fails, and always after a rig-stage strike. Record the thickness. Fit the block whose engraved mark matches the stop: **ELB-EXT**, **ELB-FLX**, **KNE-EXT**, **KNE-FLX**. The bolt spacing is different on each block, and the hub is drilled only for that pair. If both screws will not pass, it is the wrong block or it is upside down (the pin bore is blind and opens toward the hub). **Bolt callout, do not swap the lengths:** elbow extension, elbow flexion and knee flexion take **M4×20** with a washer and an ISO 4032 nut on the outer face. A full nut and at least one thread must show past the nut. An M4×16 on those stops does not fill the nut. Knee extension takes **M4×16** into the block, head flush on the hub. An M4×20 there bottoms with the head still off the hub. An M4×12 on knee extension seats but leaves only 5.65 mm of thread, short of the 6 mm minimum, so it is not a valid torque.
+5. **Torque:** every IF-02 bolt to **2.5 Nm with a calibrated torque driver** (3 mm hex), one pass at 1.5 Nm then 2.5 Nm. Stop bolts, both the M4×20 nutted stops and the KNE-EXT M4×16, are the same **2.5 Nm** (mech_calcs §5.3). Record the driver ID and calibration date.
+6. **Paint witness line:** after the final torque, draw a paint-pen line across the seam of **each IF-02 joint at two places (opposite sides)** (2 joints × 2 lines per kit). Also stripe each stop-bolt head onto the block, and each M4×20 nut onto the hub.
+7. **Log:** kit ID (10 kΩ elbow / 22 kΩ knee), date, who, torque driver ID, all 8 IF-02 bolts at 2.5 Nm ✓, faces clean and dry ✓, witness lines drawn ✓, each stop block's engraved mark matches that stop ✓, pins seated with Loctite 648 on the block end only, holding a 20 N tug ✓, BP-01 thickness (mm) ✓, 10 N tug held ✓, no crack or debond ✓.
 8. **Check zero:** plug in the kit-ID connector, confirm the kit ID, confirm the 0° zero repeats within ±0.5° at the hard stop.
 
 At every inspection (mech_calcs §5.10): check the swap log entry for each joint, the witness lines unbroken and aligned, and a 2.5 Nm check. A missing log entry, a broken or offset line, or any lubricant found means slip is possible: stop and report to QA.
