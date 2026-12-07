@@ -153,8 +153,8 @@ def _callouts():
 
 
 def _slot_clearance():
-    """Geometric clearance of the cuff stations. Actuator radius is the placeholder 46 mm."""
-    actuator_r = 46.0
+    """Geometric clearance of the cuff stations. Actuator radius is the D-027 ear envelope, 48.5 mm."""
+    actuator_r = 48.5
     elbow_half = 120.0 / 2.0
     knee_half = 120.0 / 2.0
     bar_edge = (25.4 - 5.5) / 2.0
@@ -165,7 +165,7 @@ def _slot_clearance():
             {
                 "place": f"elbow slot {station:.0f} mm",
                 "clearance_mm": inner - actuator_r,
-                "note": f"inner cuff edge at {inner:.0f} mm, actuator r {actuator_r:.0f} mm, bar-edge ligament {bar_edge:.2f} mm",
+                "note": f"inner cuff edge at {inner:.0f} mm, actuator r {actuator_r:.1f} mm, bar-edge ligament {bar_edge:.2f} mm",
             }
         )
     for station in (230.0, 250.0, 270.0):
@@ -344,7 +344,8 @@ def main():
             + ", ".join(f"{row['clearance_mm']:.0f} mm" for row in slots[:3])
             + ". Knee slider inner-edge clearance "
             + ", ".join(f"{row['clearance_mm']:.0f} mm" for row in slots[3:])
-            + ". Bar-edge ligament 9.95 mm. Cable has no solid; IF-01 15 mm is on the drill template, not a swept body.",
+            + ". Bar-edge ligament 9.95 mm. Cable has no solid; IF-01 15 mm is on the drill template, not a swept body. "
+            "Ear envelope is r = 48.5 mm (D-027). The whole-millimetre gaps above are that radius rounded.",
             "cad/sim/rom_sweep.py; cad/sim/criteria.py slot geometry",
         ),
         _status_row(

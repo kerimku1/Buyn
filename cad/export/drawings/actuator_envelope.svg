@@ -1,38 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="420.0mm" height="297.0mm" viewBox="0 0 420.0 297.0">
 <rect width="100%" height="100%" fill="white"/>
-<circle cx="70.00" cy="110.00" r="46.00" stroke="#111" stroke-width="0.6" fill="none"/>
-<circle cx="70.00" cy="110.00" r="8.00" stroke="#c0392b" stroke-width="0.35" fill="none" stroke-dasharray="1.2 0.8"/>
-<text x="70.00" y="110.00" font-family="sans-serif" font-size="3.2" fill="#111" text-anchor="middle" font-weight="normal">Ø92</text>
-<line x1="24.00" y1="40.00" x2="24.00" y2="34.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
-<line x1="116.00" y1="40.00" x2="116.00" y2="34.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
-<line x1="24.00" y1="34.00" x2="116.00" y2="34.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
-<line x1="24.00" y1="34.00" x2="25.60" y2="33.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
-<line x1="116.00" y1="34.00" x2="114.40" y2="33.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
-<text x="70.00" y="32.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">Ø92 PLACEHOLDER</text>
-<rect x="160.00" y="64.00" width="77.00" height="92.00" stroke="#111" stroke-width="0.6" fill="none"/>
-<line x1="160.00" y1="48.00" x2="160.00" y2="42.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
-<line x1="237.00" y1="48.00" x2="237.00" y2="42.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
-<line x1="160.00" y1="42.00" x2="237.00" y2="42.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
-<line x1="160.00" y1="42.00" x2="161.60" y2="41.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
-<line x1="237.00" y1="42.00" x2="235.40" y2="41.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
-<text x="198.50" y="40.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">55 long  PLACEHOLDER</text>
-<line x1="250.00" y1="64.00" x2="258.00" y2="64.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
-<line x1="250.00" y1="156.00" x2="258.00" y2="156.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
-<line x1="258.00" y1="64.00" x2="258.00" y2="156.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
-<text x="259.50" y="110.00" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">Ø92</text>
-<text x="16.00" y="175.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">ENVELOPE ONLY. Vendor STEP is not in the repo.</text>
-<text x="16.00" y="179.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Catalogue envelope used as a placeholder: Ø92 × 55 mm with the GDS68 driver.</text>
-<text x="16.00" y="183.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Repo text says ~Ø96 mm class. Both numbers are TBD-STEP.</text>
-<text x="16.00" y="187.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator bolts (dashed on the module plate): 6× M4 on Ø72, phase 15°. PLACEHOLDER.</text>
-<text x="16.00" y="191.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Output flange bolts: 6× M3 on Ø44, phase 15°, drawn on the output adapter. PLACEHOLDER.</text>
-<text x="16.00" y="195.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Cable-exit nub Ø8 at 245°. IF-01 clearance is on the module plate.</text>
-<text x="16.00" y="199.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Do not machine from this sheet. Replace the solid when the seller STEP arrives.</text>
+<circle cx="80.00" cy="120.00" r="43.65" stroke="#111" stroke-width="0.6" fill="none"/>
+<circle cx="80.00" cy="120.00" r="25.65" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1.2 0.8"/>
+<text x="80.00" y="120.00" font-family="sans-serif" font-size="3.2" fill="#111" text-anchor="middle" font-weight="normal">Ø97</text>
+<line x1="36.35" y1="40.00" x2="36.35" y2="34.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="123.65" y1="40.00" x2="123.65" y2="34.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="36.35" y1="34.00" x2="123.65" y2="34.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="36.35" y1="34.00" x2="37.95" y2="33.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="123.65" y1="34.00" x2="122.05" y2="33.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="80.00" y="32.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">Ø97 over the ears</text>
+<rect x="200.00" y="70.00" width="39.60" height="87.30" stroke="#111" stroke-width="0.6" fill="none"/>
+<line x1="200.00" y1="52.00" x2="200.00" y2="46.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="239.60" y1="52.00" x2="239.60" y2="46.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="200.00" y1="46.00" x2="239.60" y2="46.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="200.00" y1="46.00" x2="201.60" y2="45.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<line x1="239.60" y1="46.00" x2="238.00" y2="45.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="219.80" y="44.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">44.0 bounding box</text>
+<line x1="247.60" y1="70.00" x2="255.60" y2="70.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="247.60" y1="157.30" x2="255.60" y2="157.30" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
+<line x1="255.60" y1="70.00" x2="255.60" y2="157.30" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
+<text x="257.10" y="113.65" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="start" font-weight="normal">Ø97</text>
+<text x="16.00" y="200.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">ENVELOPE ONLY. The seller STEP and PDF are not in the repo.</text>
+<text x="16.00" y="204.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">D-027: Ø97 over the ears, 44.0 mm overall,</text>
+<text x="16.00" y="208.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">including the Ø57 × 11 mm driver cap on the back.</text>
+<text x="16.00" y="212.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator face is 33.0 mm from the output tip.</text>
+<text x="16.00" y="216.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator: 8× M3×12 on Ø92, phase 22.5°.</text>
+<text x="16.00" y="220.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Output: 6× M3×14 on Ø25.</text>
+<text x="16.00" y="224.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Dowels: 3× Ø4 on Ø20.4. Clocking is TBD-PHASE.</text>
+<text x="16.00" y="228.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Cable nub Ø8 at 245° is still an assumption.</text>
+<text x="16.00" y="232.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Do not machine the actuator from this sheet.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
-<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Actuator envelope  GIM8108-8 / GDS68</text>
-<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">PLACEHOLDER — verify on seller STEP</text>
+<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Actuator envelope  GIM8108-8</text>
+<text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">D-027 install drawing, not the STEP solid</text>
 <text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
 <text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
 <text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Not a fabricated part.</text>

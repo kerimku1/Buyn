@@ -1,5 +1,8 @@
 # Buyn — Mechanical Hand Calculations (M3, draft v0.4)
 
+**Changelog (D-027, no version bump)**
+- Output-flange dowels, §4.1. Actuator peak 22 Nm. Stator face is 33.0 mm from the output tip, not the full 44.0 mm box.
+
 **Changelog (D-020, no version bump)**
 - Blind-bore corner R0.30 on all four stop blocks. §5.2's 63.5 mm² is the old 10 × 6.35 face; the current patch is 99.7 mm² in §5.6 G.
 
@@ -33,7 +36,7 @@
 Owner: Buyn Mechanical · Week 1 · Status: **draft for QA review**
 Design load for every load path: **T = 25 Nm** (REQ-05 22 Nm actuator peak + margin; REQ-11). The dynamic stop peak (§5.4) is higher than this; the stop load path is therefore sized to the peak in §5.6 (SF ≥ 1.5).
 Materials: 6061-T651 (σy = 276 MPa, E = 68.9 GPa, ρ = 2.70 g/cm³); fasteners ISO 898-1 class 8.8; dowels hardened steel (ISO 8734).
-Open inputs: GIM8108-8 STEP/drawing (stator + output flange bolt patterns, mass, **rotor inertia, gear ratio 8:1 confirmation**) — not yet received from seller. Anything touching the actuator flange is marked **TBD-STEP**.
+Open inputs: D-027 gives the install-drawing pattern (stator 8× M3 on Ø92, output 6× M3 on Ø25, 3× Ø4 on Ø20.4, envelope Ø97 × 44.0 mm with an 11 mm Ø57 cap). Still open, and still **TBD** where named: mass, rotor inertia, gear-ratio confirmation, cable-exit angle, output-flange clocking, dowel-hole depth in the actuator, stator-screw torque. The STEP and PDF binaries are not in the repo.
 
 ---
 
@@ -42,7 +45,7 @@ Open inputs: GIM8108-8 STEP/drawing (stator + output flange bolt patterns, mass,
 ```
 limb ─ cuff ─ proximal lever ─ proximal hub plate ═IF-02═ module plate ─ actuator stator
                                                                               │ (motor torque)
-limb ─ cuff ─ distal lever ──  distal hub plate ═IF-02═ output adapter ─ actuator output flange (TBD-STEP)
+limb ─ cuff ─ distal lever ──  distal hub plate ═IF-02═ output adapter ─ actuator output flange (PCD from D-027; clocking TBD-PHASE)
 ```
 Hard stops live on the kit hub plates (stop block on proximal hub, stop tab on distal hub), so stop torque passes through both IF-02 joints. Every joint below is checked at 25 Nm.
 
@@ -89,6 +92,35 @@ Lever → hub: 2× M5 8.8 on the lever axis, pitch p = 40 mm, plus 1× Ø4 dowel
 - Bearing in 6.35 mm 6061 plate: 625 / (4 × 6.35) = **24.6 MPa** ✓ (v0.1, 6 mm: 26 MPa)
 
 **Wear note:** kits are swapped many times, so the IF-02 M4 threads on the module side go into **steel helicoil / threaded inserts**, not bare aluminium.
+
+### 4.1 Output-flange dowels (D-027)
+
+3× Ø4 hardened dowels on Ø20.4, through the 4 mm spacer and the 6.35 mm adapter, into the actuator. The actuator hole depth is not on the extract, so the dowel length stays TBD. The check is single shear at the spacer face and bearing in the 6061 spacer (the thinner plate on that face).
+
+**Torque.** Actuator peak **T = 22 Nm**, already in this file: §5.4 assumption A4 ("Motor torque **T = 22 Nm**") and the design-load line above ("REQ-05 22 Nm actuator peak"). The 25 Nm figure on that line is the same peak plus margin. It is shown as a second row. The §5.6 stop peak is not the sizing torque for this check.
+
+**Inputs.** n = 3, d = 4 mm, r = 20.4 / 2 = 10.2 mm = 0.0102 m. Shear area A = π·d²/4 = π·4 = 12.566 mm². Spacer thickness t = 4.0 mm. Adapter thickness 6.35 mm, same diameter. Dowel shear ≥ 600 MPa (§5.6, ISO 8734 minimum, assumed; the pin certificate does not cover these dowels). 6061-T651 σy = 276 MPa.
+
+**Formula.** F = T / (n·r). τ = F / A. σ_b = F / (d·t). SF_τ = 600 / τ. SF_b = 276 / σ_b.
+
+| T | F per dowel | τ | SF vs 600 MPa | σ_b in 4 mm spacer | SF vs 276 MPa | σ_b in 6.35 mm adapter | SF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 22 Nm | 22 / 0.0306 = **719.0 N** | 719.0 / 12.566 = **57.2 MPa** | 600 / 57.2 = **10.5** | 719.0 / 16 = **44.9 MPa** | 276 / 44.9 = **6.14** | 719.0 / 25.4 = **28.3 MPa** | **9.75** |
+| 25 Nm | 25 / 0.0306 = **817.0 N** | **65.0 MPa** | **9.23** | **51.1 MPa** | **5.40** | **32.2 MPa** | **8.58** |
+
+Governing result at the actuator peak: shear SF **10.5**, spacer bearing SF **6.14**. Both above 1.5.
+
+The stop peak also crosses this joint (the stops are outboard of the flange). At 77.6 Nm the same formulas give F = 2,536 N, τ = 202 MPa (SF 2.97) and spacer bearing 158 MPa (SF 1.74). Recorded so the path is visible. Not the torque this section is sized to.
+
+**Screw stacks (fit, not an SF).**
+
+Flange, 6× M3×14. Grip = 4.00 + 6.35 = 10.35 mm. Engagement = 14.00 − 10.35 = **3.65 mm** in the 5 mm thread. An M3×16 enters 16.00 − 10.35 = **5.65 mm** and bottoms. Stator torque is not this screw.
+
+Stator, 8× M3×12 with a 0.5 mm washer. Engagement = 12.00 − 6.35 − 0.50 = **5.15 mm** in the 6 mm thread. Seller tightening torque is not given. It stays open.
+
+IF-02 distal M4×16, now that the spacer is Ø33 and does not cover r = √(20²+20²) = 28.28 mm. Under-head length 16 mm, hub 6.35 mm, adapter 6.35 mm. Tip protrusion past the adapter = 16 − 6.35 − 6.35 = **3.30 mm**. Adapter inner face is at z = 4.00, so the tip is at z = 4.00 − 3.30 = **0.70 mm**. The Ø34 plane is z = 0. The stationary Ø60 face is 0.7 + 3.5 = **4.2 mm** behind that plane (z = −4.2). Gap from the tip to the Ø60 face = 0.70 + 4.2 = **4.90 mm**. The Ø50 pilot ends at r = 25. The M4 shank's inner edge is at 28.28 − 2.00 = 26.28 mm, **1.28 mm** clear of the pilot. M4×16 does not need to be shortened, and the insert does not need to be blind. Thread in the adapter is 6.35 mm, above the 6 mm minimum.
+
+**Column.** Ring face z = 28.875 mm (spacer 4 + adapter 6.35 + distal hub to its midplane 3.175 + contact height 9 + proximal plate 6.35). Stator face = 44.0 − 11.0 = 33.0 mm from the output tip. Column = 28.875 + 33.0 = **61.875 mm**. Adding the full 44.0 mm (72.875 mm) would put the plate on the back of the cap. The M3×12 stack above has no cap in it, so that length is not used. Column inner edge r = 54, envelope r = 48.5, clearance **5.5 mm**. IF-02 and the stops are on the output side of z = 0 and do not move.
 
 ## 5. Hard stops (REQ-11, REQ-10)
 
@@ -582,7 +614,7 @@ Lever bar: 161.3 mm² × 2.70 g/cm³ = 0.436 kg/m. Hub plate Ø64×6.35 = π/4 �
 - **F13** Dump-resistor heat plate (§6B): 250 × 150 × 3 mm plate, case ≈ 85 °C at 26 W; BOM line proposed to PM, price TBD; rig only.
 
 ## 9. Still to do
-- Recheck §4 and the output adapter once the actuator STEP gives the output flange pattern (TBD-STEP).
+- Output-flange PCD is in §4.1 (D-027). Still open: flange clocking (TBD-PHASE), dowel-hole depth, stator-screw torque, cable exit, mass, rotor inertia, gear ratio.
 - Replace the assumed rotor inertia (§5.4 A2) with the seller's figure; confirm the 8:1 ratio; PU datasheet modulus and allowable stress; pin vendor certificate (yield, shear); seller's gearbox shock rating (F8).
 - Draw the lobe (R = 53), the Ø5 index-hole ring, the 30 × 21 × 12 block and the 16 mm tab in M1 CAD; confirm the contact-face height h and the cuff clearances at 133–135° (F11).
 - Knee slider (MGN9 vs PTFE slot) sizing — W3.

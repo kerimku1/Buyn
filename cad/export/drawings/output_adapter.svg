@@ -15,12 +15,15 @@
 <line x1="88.00" y1="166.00" x2="89.60" y2="165.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
 <line x1="152.00" y1="166.00" x2="150.40" y2="165.40" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
 <text x="120.00" y="164.80" font-family="sans-serif" font-size="2.8" fill="#1d4e89" text-anchor="middle" font-weight="normal">40.0 bolt square</text>
-<circle cx="154.00" cy="120.89" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
-<circle cx="129.11" cy="96.00" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
-<circle cx="95.11" cy="105.11" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
-<circle cx="86.00" cy="139.11" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
-<circle cx="110.89" cy="164.00" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
-<circle cx="144.89" cy="154.89" r="2.72" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1 0.8"/>
+<circle cx="140.00" cy="130.00" r="2.72" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="130.00" cy="112.68" r="2.72" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="110.00" cy="112.68" r="2.72" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="100.00" cy="130.00" r="2.72" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="110.00" cy="147.32" r="2.72" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="130.00" cy="147.32" r="2.72" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="134.13" cy="121.84" r="3.22" stroke="#333" stroke-width="0.35" fill="#333"/>
+<circle cx="105.87" cy="121.84" r="3.22" stroke="#333" stroke-width="0.35" fill="#333"/>
+<circle cx="120.00" cy="146.32" r="3.22" stroke="#333" stroke-width="0.35" fill="#333"/>
 <text x="240.00" y="30.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">IF-02  (output side)</text>
 <text x="240.00" y="34.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Same 40 mm square and</text>
 <text x="240.00" y="38.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">the same asymmetric dowels</text>
@@ -30,13 +33,16 @@
 <text x="240.00" y="54.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">this adapter is the</text>
 <text x="240.00" y="58.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">press / insert side.</text>
 <text x="240.00" y="62.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø4.2 STI, dowel Ø4.0.</text>
-<text x="240.00" y="66.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre Ø12.0.</text>
-<text x="240.00" y="71.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal"></text>
-<text x="240.00" y="75.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Dashed: output-flange</text>
-<text x="240.00" y="79.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">bolts 6× Ø3.4</text>
-<text x="240.00" y="83.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">on Ø44, phase 15°.</text>
-<text x="240.00" y="87.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">PLACEHOLDER. TBD-STEP.</text>
-<text x="240.00" y="91.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No hard-stop features.</text>
+<text x="240.00" y="66.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre Ø12.0, still drill</text>
+<text x="240.00" y="71.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">at assembly.</text>
+<text x="240.00" y="75.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal"></text>
+<text x="240.00" y="79.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Flange 6× Ø3.4</text>
+<text x="240.00" y="83.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">on Ø25, phase 0°.</text>
+<text x="240.00" y="87.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Dowels 3× Ø4.02</text>
+<text x="240.00" y="91.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">on Ø20.4, phase 30°.</text>
+<text x="240.00" y="95.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Clocking is TBD-PHASE.</text>
+<text x="240.00" y="99.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Screws M3×14.</text>
+<text x="240.00" y="103.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No hard-stop features.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
@@ -45,5 +51,5 @@
 <text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
 <text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
 <text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Rotates with the output flange.</text>
-<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Confirm the flange pattern on arrival.</text>
+<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Confirm clocking on the install drawing.</text>
 </svg>

@@ -13,7 +13,7 @@
 **Changelog v0.2 (10 Nov 2026)**
 - IF-02 plates are **1/4" (6.35 mm) 6061-T651**, not 6 mm. Bolt and dowel lengths and the 2.5 Nm torque unchanged.
 - Hard stops per D-008 (provisional): knee 0° / 95°, soft 5° / 85°; elbow −5° / 125°, soft 5° / 115°. Knee travel between stops is now 95°.
-- Stop block is **adjustable**: Ø5 pin holes every 10° on an arc slot (v0.3; was Ø4 in v0.2), 2× M4 clamp, 3.5 mm shim for 5° steps. PU bumper (Shore A ~90, 20 × 6.35 × 4 mm) replaces the TPU pad. Calcs: `docs/mech_calcs.md` §5.3–5.4.
+- Stop block is **adjustable**: Ø5 pin holes every 10° (v0.3; was Ø4 in v0.2). The hub is drilled only at that stop's pair. There is no arc slot. 2× M4 clamp, 3.5 mm offset machined into the block. PU bumper (Shore A ~90, 20 × 6.35 × 4 mm) replaces the TPU pad. Calcs: `docs/mech_calcs.md` §5.3–5.4.
 - Elbow slip clutch (D-009 / REQ-20 option) noted as **not adopted**.
 - (v0.3 note: the sketch labels "6 mm 6061" and "Al + TPU" were stale — fixed in v0.4.)
 
@@ -46,9 +46,9 @@ Swap estimate: 8 bolts × ~8 s + connector ≈ 1.5 min, within the 2-minute targ
 | Elbow | −5° / 125° | 5° / 115° | 10° / 10° |
 | Knee | 0° / 95° | 5° / 85° | 5° (exactly) / 10° |
 - Elbow option (medical prefers −3°): −3° / 125°, soft limits unchanged, extension margin 8°. Not adopted. Block in the 0° hole + 2.10 mm shim (6061-T651, 20 × 6.35 × 2.10) on the contact face.
-- Stop block: indexes on **Ø5** pin holes every 10° along an arc (r = 40 mm), clamped with 2× M4 × 16 in an arc slot; a 3.5 mm shim (40·tan 5°) gives 5° steps. Pin: **Ø5 × 16 hardened (HRC 58–62)**, one pin; 625 N at 25 Nm / 40 mm = 31.8 MPa single shear; sized to the dynamic peak (77.6 Nm) in `docs/mech_calcs.md` §5.6.
+- Stop block: indexes on **Ø5** pin holes every 10° (r = 40 mm), clamped with 2× M4. The hub has discrete Ø6 holes on the r = 47.5 circle, not an arc slot. A 3.5 mm offset (40·tan 5°) is machined into the off-grid blocks. Pin: **Ø5 × 16 hardened (HRC 58–62)**, one pin; 625 N at 25 Nm / 40 mm = 31.8 MPa single shear; sized to the dynamic peak (77.6 Nm) in `docs/mech_calcs.md` §5.6.
 - Bumper: PU Shore A ~90, 20 × 6.35 × 4 mm on the tab/block face (tab tip 20 mm radial). Calc overtravel 1.65° (elbow) / 2.44° (knee) vs 3° (QA-T-M08); inertia TBD.
-- Needs a sector lobe on the proximal hub plate out to **R = 53 mm** for the Ø5 arc holes (r = 40) and the clamp slot (r = 47.5). Stop tab on the distal plate: w = 16 mm, R4 fillet, tip 20 mm radial (r = 32…52).
+- Needs a sector lobe on the proximal hub plate out to **R = 53 mm** for the Ø5 index holes (r = 40) and the bolt circle (r = 47.5). There is no arc slot. Stop tab on the distal plate: w = 16 mm, R4 fillet, tip 20 mm radial (r = 32…52).
 - Elbow slip clutch (D-009 / REQ-20 option, **not adopted**): ~0.10 kg, ~$10–15; needs a distal-hub AS5600 and a 2° mismatch fault; QA-T-M09 4–6 Nm daily.
 
 ## Open items

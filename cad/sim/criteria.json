@@ -237,32 +237,32 @@
   "slots": [
     {
       "place": "elbow slot 150 mm",
-      "clearance_mm": 44.0,
-      "note": "inner cuff edge at 90 mm, actuator r 46 mm, bar-edge ligament 9.95 mm"
+      "clearance_mm": 41.5,
+      "note": "inner cuff edge at 90 mm, actuator r 48.5 mm, bar-edge ligament 9.95 mm"
     },
     {
       "place": "elbow slot 170 mm",
-      "clearance_mm": 64.0,
-      "note": "inner cuff edge at 110 mm, actuator r 46 mm, bar-edge ligament 9.95 mm"
+      "clearance_mm": 61.5,
+      "note": "inner cuff edge at 110 mm, actuator r 48.5 mm, bar-edge ligament 9.95 mm"
     },
     {
       "place": "elbow slot 190 mm",
-      "clearance_mm": 84.0,
-      "note": "inner cuff edge at 130 mm, actuator r 46 mm, bar-edge ligament 9.95 mm"
+      "clearance_mm": 81.5,
+      "note": "inner cuff edge at 130 mm, actuator r 48.5 mm, bar-edge ligament 9.95 mm"
     },
     {
       "place": "knee slider -20 mm",
-      "clearance_mm": 124.0,
+      "clearance_mm": 121.5,
       "note": "inner cuff edge at 170 mm, bar-edge ligament 9.95 mm"
     },
     {
       "place": "knee slider 0 mm",
-      "clearance_mm": 144.0,
+      "clearance_mm": 141.5,
       "note": "inner cuff edge at 190 mm, bar-edge ligament 9.95 mm"
     },
     {
       "place": "knee slider 20 mm",
-      "clearance_mm": 164.0,
+      "clearance_mm": 161.5,
       "note": "inner cuff edge at 210 mm, bar-edge ligament 9.95 mm"
     }
   ],
@@ -329,7 +329,7 @@
     {
       "id": "FEA-10",
       "result": "PROVISIONAL",
-      "number": "Margins 5\u00b0/5\u00b0 both kits. Hard-stop gaps 0.00 mm. Soft-limit bumper clearance 1.92 mm. Open-range bumper floor 0.25 mm. Structure clearance \u2265 1 mm. Elbow inner-edge clearance at 150/170/190 mm: 44 mm, 64 mm, 84 mm. Knee slider inner-edge clearance 124 mm, 144 mm, 164 mm. Bar-edge ligament 9.95 mm. Cable has no solid; IF-01 15 mm is on the drill template, not a swept body.",
+      "number": "Margins 5\u00b0/5\u00b0 both kits. Hard-stop gaps 0.00 mm. Soft-limit bumper clearance 1.92 mm. Open-range bumper floor 0.25 mm. Structure clearance \u2265 1 mm. Elbow inner-edge clearance at 150/170/190 mm: 42 mm, 62 mm, 82 mm. Knee slider inner-edge clearance 122 mm, 142 mm, 162 mm. Bar-edge ligament 9.95 mm. Cable has no solid; IF-01 15 mm is on the drill template, not a swept body. Ear envelope is r = 48.5 mm (D-027). The whole-millimetre gaps above are that radius rounded.",
       "source": "cad/sim/rom_sweep.py; cad/sim/criteria.py slot geometry"
     },
     {

@@ -42,7 +42,7 @@ v0.2 (10 November 2026) replaces the three oversized v0.1 sell units after a liv
 
 ---
 
-**Not in the totals.** The placeholder output-flange screws (cad/README A3) now pass through the 4 mm spacer as well as the 6.35 mm adapter, so they are not shorter than **M3×16** (4 + 6.35 mm of grip, plus thread into the motor). Confirm the length against the seller STEP before buying. No price is added here.
+**Not in the totals.** Output-flange screws are **M3×14** (D-027): 4 mm spacer + 6.35 mm adapter = 10.35 mm grip, 3.65 mm in the 5 mm thread. M3×16 enters 5.65 mm and bottoms. Stator screws are 8× M3×12 with M3 washers. Three Ø4 flange dowels are added; their length is TBD because the actuator hole depth is not on the drawing. No price is added here.
 
 ## Totals (shipping and tax excluded)
 

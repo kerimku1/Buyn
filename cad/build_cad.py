@@ -166,7 +166,7 @@ def _off_axis(shape, x: float, y: float, z: float, radius: float) -> bool:
 
 
 def check_stop_clamp(failures: list[str]) -> None:
-    """Head on the block or, for knee extension, thread in the block behind the slot."""
+    """Head on the block or, for knee extension, thread in the block behind the hub's Ø6 hole."""
     from params import (
         BLOCK_AXIAL,
         M4_PITCH,
@@ -203,7 +203,7 @@ def check_stop_clamp(failures: list[str]) -> None:
                         block, cx, cy, PROX_Z0 - 0.6, 2.6
                     )
                     head_on_block = abs((box.zmin + M4_HEAD_H) - floor) < 0.2
-                    # Steel nut surrounds the shank. The hub slot is open on the axis.
+                    # Steel nut surrounds the shank. The hub Ø6 hole is open on the axis.
                     in_steel = _off_axis(nut, cx, cy, PROX_Z1 + WASHER_M4_T + NUT_M4_H / 2.0, 2.2)
                     engage = NUT_M4_H
                     protrusion = tip - nut_box.zmax
@@ -235,7 +235,7 @@ def check_stop_clamp(failures: list[str]) -> None:
                     ok = in_block and head_on_hub and slot_open and engage >= MIN_THREAD_MM and bottom_gap >= MIN_TIP_CLEAR_MM
                     print(
                         f"  {kit:5} {tag[:3]} bolt {j} {pn} M4x16: head on hub {head_on_hub}"
-                        f"  block is threaded member {in_block}  slot is clearance {slot_open}"
+                        f"  block is threaded member {in_block}  hub hole is clearance {slot_open}"
                         f"  thread in aluminium block {engage:.2f} mm  tip clearance {bottom_gap:.2f} mm"
                     )
                 if not ok:
@@ -481,9 +481,146 @@ def check_nut_clearance(failures: list[str]) -> None:
             failures.append(f"{kit} nut stack clearance {best[0]:.2f} mm at {best[1]}°")
 
 
+def check_d027(parts, failures: list[str]) -> None:
+    """Seller-drawing stack: column, notch, flange screws, stator screws, dowels."""
+    from params import (
+        ACTUATOR_LENGTH,
+        ACTUATOR_OD,
+        COLUMN_R,
+        COLUMN_RADIAL,
+        COLUMN_Z0,
+        COLUMN_Z1,
+        DRIVER_CAP_L,
+        FLANGE_BOLT_LENGTH,
+        FLANGE_DOWEL_HOLE_D,
+        FLANGE_DOWEL_N,
+        FLANGE_DOWEL_PHASE_DEG,
+        FLANGE_DOWEL_R,
+        MODULE_Z0,
+        MODULE_Z1,
+        OUTPUT_BOLT_D,
+        OUTPUT_BOLT_N,
+        OUTPUT_BOLT_PHASE_DEG,
+        OUTPUT_BOLT_R,
+        OUTPUT_THREAD_DEPTH,
+        PLATE_T,
+        RING_Z0,
+        SPACER_OD,
+        SPACER_T,
+        STATOR_BOLT_D,
+        STATOR_BOLT_LENGTH,
+        STATOR_BOLT_N,
+        STATOR_BOLT_PHASE_DEG,
+        STATOR_BOLT_R,
+        STATOR_FACE_FROM_OUTPUT,
+        STATOR_THREAD_DEPTH,
+        WASHER_M3_T,
+        circle_points,
+    )
+
+    print("\nD-027 stack")
+    length = COLUMN_Z1 - COLUMN_Z0
+    expected = RING_Z0 + STATOR_FACE_FROM_OUTPUT
+    naive = RING_Z0 + ACTUATOR_LENGTH
+    print(
+        f"  ring z {RING_Z0:.3f}  stator face {STATOR_FACE_FROM_OUTPUT:.1f} mm"
+        f"  (bounding box {ACTUATOR_LENGTH:.1f} includes cap {DRIVER_CAP_L:.1f})"
+    )
+    print(f"  column {length:.3f} mm   = ring + stator face {expected:.3f}")
+    print(f"  column if the plate sat on the back of the cap: {naive:.3f} mm, not used")
+    if abs(length - expected) > 1e-6:
+        failures.append(f"column length {length:.3f} != {expected:.3f}")
+    if abs(length - 61.875) > 1e-6:
+        failures.append(f"column length {length:.3f} is not 61.875")
+    inner = COLUMN_R - COLUMN_RADIAL / 2.0
+    gap = inner - ACTUATOR_OD / 2.0
+    print(f"  column inner r {inner:.1f}  clears Ø{ACTUATOR_OD:.0f} by {gap:.1f} mm")
+    if abs(gap - 5.5) > 1e-6:
+        failures.append(f"column clearance {gap:.2f} mm is not 5.5")
+    if SPACER_OD - 33.0 > 1e-9:
+        failures.append(f"spacer OD {SPACER_OD} exceeds 33")
+
+    grip = SPACER_T + PLATE_T
+    flange_in = FLANGE_BOLT_LENGTH - grip
+    print(
+        f"  M3×{FLANGE_BOLT_LENGTH:.0f} grip {grip:.2f}  engagement {flange_in:.2f} mm"
+        f"  in {OUTPUT_THREAD_DEPTH:.0f} mm thread"
+    )
+    if flange_in <= 0 or flange_in > OUTPUT_THREAD_DEPTH - 1e-9:
+        failures.append(f"flange engagement {flange_in:.2f} mm does not sit in the thread")
+    longer = (FLANGE_BOLT_LENGTH + 2.0) - grip
+    print(f"  M3×16 would enter {longer:.2f} mm and bottom (thread is {OUTPUT_THREAD_DEPTH:.0f})")
+    stator_in = STATOR_BOLT_LENGTH - PLATE_T - WASHER_M3_T
+    print(
+        f"  M3×{STATOR_BOLT_LENGTH:.0f} + {WASHER_M3_T:.1f} washer + {PLATE_T:.2f} plate"
+        f"  → {stator_in:.2f} mm in the {STATOR_THREAD_DEPTH:.0f} mm thread"
+    )
+    if stator_in <= 0 or stator_in > STATOR_THREAD_DEPTH - 1e-9:
+        failures.append(f"stator engagement {stator_in:.2f} mm does not sit in the thread")
+
+    # Dowel holes must miss the flange screws.
+    screws = circle_points(OUTPUT_BOLT_N, OUTPUT_BOLT_R, OUTPUT_BOLT_PHASE_DEG)
+    dowels = circle_points(FLANGE_DOWEL_N, FLANGE_DOWEL_R, FLANGE_DOWEL_PHASE_DEG)
+    need = OUTPUT_BOLT_D / 2.0 + FLANGE_DOWEL_HOLE_D / 2.0
+    closest = min(math.hypot(sx - dx, sy - dy) for sx, sy in screws for dx, dy in dowels)
+    print(f"  flange screw to dowel {closest:.2f} mm centres, need > {need:.2f}")
+    if closest <= need + 0.5:
+        failures.append(f"flange dowel clashes with a screw ({closest:.2f} mm)")
+
+    plate = parts["module_plate"]
+    notch = model.cable_notch()
+    z = (MODULE_Z0 + MODULE_Z1) / 2.0
+    ux = math.cos(math.radians(245.0))
+    uy = math.sin(math.radians(245.0))
+    x0 = ACTUATOR_OD / 2.0
+    rad = STATOR_BOLT_D / 2.0
+    worst_hit = 0.0
+    worst_clear = None
+    for k, (x, y) in enumerate(circle_points(STATOR_BOLT_N, STATOR_BOLT_R, STATOR_BOLT_PHASE_DEG)):
+        ang = STATOR_BOLT_PHASE_DEG + k * (360.0 / STATOR_BOLT_N)
+        along = x * ux + y * uy
+        clear = (x0 - along) - rad
+        hole = model._cyl(STATOR_BOLT_D / 2.0, MODULE_Z0 - 1.0, MODULE_Z1 + 1.0, x, y)
+        try:
+            hit = notch.intersect(hole).Volume()
+        except Exception:
+            hit = 0.0
+        if hit > worst_hit:
+            worst_hit = hit
+        if worst_clear is None or clear < worst_clear[0]:
+            worst_clear = (clear, ang, hit)
+        if hit > 1e-3:
+            failures.append(f"cable notch cuts the stator hole at {ang:.1f}° ({hit:.2f} mm^3)")
+    print(
+        f"  cable notch does not move. Nearest stator hole {worst_clear[1]:.1f}°"
+        f"  clearance {worst_clear[0]:.2f} mm  solid overlap {worst_clear[2]:.4f} mm^3"
+    )
+    if worst_clear[0] <= 0:
+        failures.append(
+            f"cable notch cuts a stator hole at {worst_clear[1]:.1f}°"
+            f" (clearance {worst_clear[0]:.2f} mm). Not moved."
+        )
+    if not _inside(plate, 0.0, 0.0, z):
+        print("  module plate Ø60 opening is open")
+    else:
+        failures.append("module plate centre is still solid")
+
+
 def check_if02_bolts(failures: list[str]) -> None:
-    """M4×16 tips stay ≥ 0.5 mm off the actuator and ≥ 6 mm in the insert."""
+    """M4×16 tips stay ≥ 0.5 mm off the Ø34 plane and ≥ 6 mm in the insert.
+
+    The spacer no longer covers r ≈ 28.3. The tip may pass the adapter.
+    It must not reach the stationary actuator face.
+    """
+    from params import OUTPUT_BOSS_PROUD, OUTPUT_PILOT_D, OUTPUT_PILOT_H, SPACER_OD
     print("\nIF-02 bolt tips")
+    r_bolt = math.hypot(20.0, 20.0)
+    inner_edge = r_bolt - 2.0
+    print(
+        f"  bolt r {r_bolt:.2f}  shank inner edge {inner_edge:.2f}"
+        f"  Ø{OUTPUT_PILOT_D:.0f} pilot r {OUTPUT_PILOT_D/2:.1f}"
+        f"  radial gap {inner_edge - OUTPUT_PILOT_D/2:.2f} mm"
+    )
     items = {name: shape for name, shape, _color in model.iter_assembly("elbow", 0.0)}
     actuator = items["actuator_envelope"]
     for name, shape in items.items():
@@ -499,6 +636,12 @@ def check_if02_bolts(failures: list[str]) -> None:
             bearing = box.zmax - M4_HEAD_H
             clearance = tip - ACTUATOR_Z1
             engage = shank_overlap(tip, bearing, ADAPTER_Z0, ADAPTER_Z1)
+            past = ADAPTER_Z0 - tip
+            face60 = -(OUTPUT_BOSS_PROUD + OUTPUT_PILOT_H)
+            tip_note = (
+                f"    past the adapter {past:.2f} mm, in air (spacer is Ø{SPACER_OD:.0f})."
+                f"  Ø60 face at z {face60:.2f}, gap {tip - face60:.2f} mm"
+            )
         else:
             tip = box.zmax
             bearing = box.zmin + M4_HEAD_H
@@ -512,6 +655,8 @@ def check_if02_bolts(failures: list[str]) -> None:
             f"  {name:18} tip z {tip:7.2f}  clearance {clearance:5.2f} mm"
             f"  engagement {engage:4.2f} mm  actuator overlap {hit:.3f} mm^3"
         )
+        if "dist" in name:
+            print(tip_note)
         if clearance < MIN_TIP_CLEAR_MM - 1e-6:
             failures.append(f"{name} tip clearance {clearance:.2f} mm < {MIN_TIP_CLEAR_MM}")
         if engage < MIN_THREAD_MM - 1e-6:
@@ -557,6 +702,7 @@ def main() -> int:
     drawings.draw_all(SVG)
 
     check_pin_holes(parts, failures)
+    check_d027(parts, failures)
     check_if02_bolts(failures)
     check_block_solids(parts, failures)
     check_stop_clamp(failures)
