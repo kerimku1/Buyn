@@ -12,10 +12,10 @@ Shop hours below are first-article time on a mill or a drill press, one part. Th
 
 | Part | Qty | Material/stock | Process | Where | File | Critical dims & tolerances | Est. time | Min set |
 |---|---:|---|---|---|---|---|---:|---|
-| Module plate | 1 | 6061-T6/T651, 1/4 in plate | Mill the square and the ears. Leave the stator holes and the cable notch solid. | BU shop | `RFQ/plates/module_plate.step` | Envelope 131.6 × 132.6 × 6.35 mm. Column holes Ø4.50, 8.00 mm apart. | 2.0 h | Y |
+| Module plate | 1 | 6061-T6/T651, 1/4 in plate | Mill the square, the ears, 8× Ø3.4 on Ø92 at 22.5°, and the Ø60 opening. Leave the cable notch solid. | BU shop | `RFQ/plates/module_plate.step` | Envelope 131.6 × 132.6 × 6.35 mm. Column holes Ø4.50, 8.00 mm apart. Centre Ø60 for the Ø57 cap. | 2.0 h | Y |
 | Module ring | 1 | 6061-T6/T651, 1/4 in plate | Mill. Press the dowels. Drill Ø4.20 for the inserts. Leave the centre bore solid. | BU shop | `RFQ/plates/module_ring.step` | Envelope 117.3 × 104.8 × 6.35 mm. Dowel press Ø4.00. Insert drill Ø4.20. Pattern rotated 180°. | 1.5 h | Y |
-| Output spacer | 1 | 6061-T6/T651, faced from 1/4 in to 4.00 mm | Mill. Leave the flange holes and the centre bore solid. | BU shop | `RFQ/plates/output_spacer.step` | Ø80.00 × 4.00 mm. Four Ø8.00 tip pockets on the 40 mm square. | 1.0 h | Y |
-| Output adapter | 1 | 6061-T6/T651, 1/4 in plate | Mill. Press the dowels. Drill Ø4.20 for the inserts. Leave the flange screws and the centre bore solid. | BU shop | `RFQ/output_adapter/output_adapter.step` | Ø64.00 × 6.35 mm. Dowel press Ø4.00 at (+20, 0) and (0, −20). | 1.5 h | Y |
+| Output spacer | 1 | 6061-T6/T651, faced from 1/4 in to 4.00 mm | Mill the Ø33 disc, 6× Ø3.4 on Ø25 and 3× Ø4.02 on Ø20.4. Leave the centre bore solid. | BU shop | `RFQ/plates/output_spacer.step` | Ø33.00 × 4.00 mm. Contact face inside the rotating Ø34. No tip pockets. Clocking TBD-PHASE. | 1.0 h | Y |
+| Output adapter | 1 | 6061-T6/T651, 1/4 in plate | Mill. Press the IF-02 dowels. Drill Ø4.20 for the inserts. Cut 6× Ø3.4 on Ø25 and 3× Ø4.02 on Ø20.4. Leave the centre bore solid. | BU shop | `RFQ/output_adapter/output_adapter.step` | Ø64.00 × 6.35 mm. Dowel press Ø4.00 at (+20, 0) and (0, −20). Flange clocking TBD-PHASE. | 1.5 h | Y |
 | Distal hub | 1 | 6061-T6/T651, 1/2 in plate, faced | Mill. The lug makes the part 12.70 mm overall; the disc is 6.35 mm. Leave the centre bore solid. | BU shop | `RFQ/plates/hub_distal.step` | Envelope 144.0 × 80.5 × 12.70 mm. Dowel slip Ø4.02 on the disc. Dowel press Ø4.00 in the lug. | 2.5 h | Y |
 | Proximal hub, elbow | 1 | 6061-T6/T651, 1/4 in plate | Mill. Index holes and only this stop's Ø6 holes. Leave the centre bore solid. | BU shop | `RFQ/plates/hub_proximal_elbow.step` | Envelope 144.0 × 106.0 × 6.35 mm. Index Ø5.00 at r = 40. Stop holes Ø6.00 only where the STEP shows them. Dowel slip Ø4.02. | 2.0 h | Y |
 | Proximal hub, knee | 1 | 6061-T6/T651, 1/4 in plate | Same process. Do not mix the two hubs. | BU shop | `RFQ/plates/hub_proximal_knee.step` | Envelope 158.9 × 106.0 × 6.35 mm. Same fits, different hole positions. | 2.0 h | later |
@@ -28,7 +28,7 @@ Shop hours below are first-article time on a mill or a drill press, one part. Th
 | SB-KNE-EXT | 1 | same | Engrave KNE-EXT. Tap M4, no counterbore. | BU shop | `RFQ/stop_blocks/sb_kne_ext.step` | Same blank. Bolt spacing 16.21 mm. Bolt holes Ø4.20 × 11 deep. | 0.8 h | later |
 | SB-KNE-FLX | 1 | same | Engrave KNE-FLX. | BU shop | `RFQ/stop_blocks/sb_kne_flx.step` | Same blank. Bolt spacing 19.20 mm. | 0.8 h | later |
 | Stop pin | 4 | Hardened steel, ISO 8734 type A, HRC 58–62 | Buy. Do not anodize. Inspect. | buy | `RFQ/stop_pins/stop_pin.step` | Ø5.00 to Ø5.02 × 16.00 mm. Block-end chamfer ≥ 0.4 mm. Vent flat 0.25 mm on the block end only. | 0.2 h | Y, qty 2 |
-| Module column | 3 | 6061-T6/T651, ripped from 1/2 in plate | Mill the section. Do not finish the length until the actuator is measured. | BU shop | `RFQ/rig_parts/module_column.step` | Section 8.00 × 12.00 mm. Two Ø4.50 holes, 8.00 mm apart. Placeholder length 83.875 mm. | 0.4 h each | Y |
+| Module column | 3 | 6061-T6/T651, ripped from 1/2 in plate | Mill the section and the length. | BU shop | `RFQ/rig_parts/module_column.step` | Section 8.00 × 12.00 mm. Two Ø4.50 holes, 8.00 mm apart. Length 61.875 mm. | 0.4 h each | Y |
 | Cuff, elbow proximal | 1 | PETG, or nylon if the shop quotes SLA/MJF | Print. See settings below. | 3D print | `RFQ/cuffs/cuff_elbow_proximal.step` | 130 × 75 mm pad, wall 3 mm. M5 clearance in the lug. | 1.5 h | Y |
 | Cuff, elbow distal | 1 | same | Print. | 3D print | `RFQ/cuffs/cuff_elbow_distal.step` | 120 × 65 mm pad, wall 3 mm. | 1.5 h | Y |
 | Cuff, knee proximal | 1 | same | Print. | 3D print | `RFQ/cuffs/cuff_knee_proximal.step` | 120 × 80 mm pad, wall 3 mm. | 1.5 h | later |
@@ -50,7 +50,7 @@ Deburr every machined edge. Clear anodize or as-machined; as-machined is enough 
 
 **Pin certificate, OPEN.** The 1,200 MPa yield is still an assumption. On one pin from each lot, if the vendor certificate is not in the packet, take a Rockwell C reading. Accept only 58–62 HRC. A reading outside that range rejects the lot. The certificate, when it arrives, is what closes the yield assumption. Until then FEA-02 stays PROVISIONAL. The blank is in the pre-power list in `cad/ASSEMBLY.md`.
 
-**Stator M4 torque, OPEN.** The cell in the torque table is a blank. No power and no load until the seller manual or STEP value is written there and in the pre-power list.
+**Stator M3 torque, OPEN.** The screws are M3, not M4. The cell in the torque table is a blank. The seller drawing does not give a tightening torque. No power and no load until that value is written there and in the pre-power list.
 
 ## Torques
 
@@ -61,8 +61,8 @@ Dry threads. No oil, grease, or thread-locker on IF-02 or the stop bolts (mech_c
 | IF-02 M4, into the steel insert | 2.5 N·m | mech_calcs §4. Preload 3.1 kN, K = 0.2 |
 | Stop bolts, M4×20 + ISO 4032 nut, and KNE-EXT M4×16 | 2.5 N·m | mech_calcs §5.3, same clamp torque and the same K = 0.2 |
 | Lever M5×20, class 12.9, into the hub | 4.5 N·m | mech_calcs §3. Preload 4.5 kN, K = 0.2, d = 5 mm |
-| Output-flange M3, class 8.8, into the actuator | 1.0 N·m | Not in the calcs. Same K = 0.2 method as §4, at about 60% of the M3 8.8 proof load (As 5.03 mm²). Confirm on the seller STEP before the final pass |
-| Stator M4 into the actuator | ________ N·m, from the seller manual or STEP. Recorded by ________ on ________ | TBD-STEP. No power and no load until this line is filled |
+| Output-flange M3×14, class 8.8, into the actuator | 1.0 N·m | Not from the seller. Same K = 0.2 method as §4, at about 60% of the M3 8.8 proof load (As 5.03 mm²). The seller still has not given a torque. Confirm before the final pass |
+| Stator M3×12 into the actuator, with an M3 washer | ________ N·m. Recorded by ________ on ________ | TBD-STEP. The drawing does not give it. No power and no load until this line is filled |
 | M3 screw into a brass heat-set in PETG | 0.5 N·m | Below the metal M3 value so the plastic is not the fuse. The current cuff solid has no heat-set pocket; this applies only if that BOM insert is used |
 
 Heat-set insert: M3 × 5.7 mm. Set it so the top face sits 0.2 to 0.5 mm below the printed face. Do not leave it proud.
@@ -91,7 +91,7 @@ Stock: one 12 × 12 in (304.8 mm) sheet of 6061-T651 for the minimum set, and a 
 | Module plate | 136 × 137 mm | x 0–136, y 0–137 |
 | Module ring | 122 × 109 mm | x 139–261, y 0–109 |
 | Elbow proximal hub | 148 × 110 mm | x 0–148, y 140–250 |
-| Output spacer, then face to 4.00 mm | 84 × 84 mm | x 151–235, y 140–224 |
+| Output spacer, then face to 4.00 mm | 37 × 37 mm | x 151–188, y 140–177 |
 | Output adapter | 68 × 68 mm | x 151–219, y 227–295 |
 
 Sheet 2, when the knee kit is cut: knee proximal hub, 163 × 110 mm. The rest of that sheet is spare.
@@ -106,9 +106,9 @@ Stock: one 8 × 6 in (203 × 152 mm) piece of 6061-T651, 1/2 in (12.7 mm).
 |---|---|---|
 | Distal hub | 148 × 85 mm | Face to the STEP. Disc 6.35 mm, overall 12.70 mm at the lug. |
 | Stop-block strip | 140 × 28 mm | Part into four blanks and finish 30 × 21 × 12.00 mm. |
-| Module column, ×3 | 95 × 14 mm | Face the 12.7 mm thickness to 12.00 mm and the rip to 8.00 mm. Leave the length long. |
+| Module column, ×3 | 70 × 14 mm | Face the 12.7 mm thickness to 12.00 mm and the rip to 8.00 mm. Finish the length at 61.875 mm. |
 
-Column length is 28.875 mm plus the measured actuator length. The STEP is 83.875 mm for a 55 mm placeholder actuator. Do not finish the ends until that length is measured. Real length replaces the placeholder; it is not a new design.
+Column length is 61.875 mm. The ring face is at 28.875 mm. The stator face is 33.0 mm from the output tip (44.0 mm bounding box minus the 11 mm driver cap). 28.875 + 33.0 = 61.875. Do not use 28.875 + 44.0. That would seat the plate on the back of the cap, and the M3×12 would not reach the thread (mech_calcs §4.1).
 
 Suggested layout on the 203 × 152 mm piece: hub at (0, 0); block strip at (0, 88); the three column blanks beside the hub, length running in Y, starting at x = 151.
 
@@ -118,15 +118,15 @@ Print the PDF at 100% and check the 50 mm bar. The list is in `cad/README.md` (M
 
 | Sheet | What to cut |
 |---|---|
-| `export/templates/module_plate_stator_notch.pdf` | 6× Ø4.5 on Ø72, phase 15°. Notch 38 mm wide at 245°. |
-| `export/templates/output_adapter_flange_bore.pdf` | 6× Ø3.4 on Ø44, phase 15°. Centre Ø12. |
-| `export/templates/output_spacer_flange_bore.pdf` | The same flange screws and centre Ø12. |
+| `export/templates/module_plate_stator_notch.pdf` | Notch 38 mm wide at 245° only. The 8 stator holes and the Ø60 opening are already machined. Do not move the notch. |
+| `export/templates/output_adapter_flange_bore.pdf` | Centre Ø12 only. Flange screws and dowels are already machined. Clocking is TBD-PHASE. |
+| `export/templates/output_spacer_flange_bore.pdf` | Centre Ø12 only. Same flange pattern as the adapter. |
 | `export/templates/module_ring_centre_bore.pdf` | Centre Ø12. |
 | `export/templates/hub_distal_centre_bore.pdf` | Centre Ø12. |
 | `export/templates/hub_proximal_elbow_centre_bore.pdf` | Centre Ø12. Pins only onto the elbow hub. |
 | `export/templates/hub_proximal_knee_centre_bore.pdf` | Centre Ø12. Pins only onto the knee hub. |
 
-Flange screws are M3, not shorter than M3×16, because they cross the 4 mm spacer and the 6.35 mm adapter. Confirm the length on the seller STEP before buying them. Stator screw length is the same kind of TBD-STEP. Do not machine the actuator to hide a tip.
+Flange screws are **M3×14**. They cross the 4 mm spacer and the 6.35 mm adapter (grip 10.35 mm) and engage 3.65 mm in the 5 mm thread. M3×16 enters 5.65 mm and bottoms. Stator screws are **M3×12** with an M3 washer: 6.35 + 0.5 leaves 5.15 mm in the 6 mm thread. Stator torque is still TBD-STEP. Do not machine the actuator to hide a tip.
 
 ## 3D print settings
 
@@ -159,8 +159,10 @@ Exact sizes. Stop bolts follow the PR #42 rule. The wrong length does not assemb
 | Socket head, ISO 4762, class 12.9 | M5×20 | 8 | 4 | Two per lever, into the hub. The CAD fastener solid is drawn at 16 mm and is not placed in the assembly; the BOM buy is M5×20. Either length clears a through 6.35 mm lug. Do not use it as a stop bolt. |
 | Dowel, ISO 8734, steel | Ø4 × 12 | 12 installed, from a 25-pack | 6 | 2 per IF-02 joint (press Ø4.00 in the ring or adapter, slip Ø4.02 in the kit plate) and 1 per lever. |
 | Stop pin, ISO 8734 type A | Ø5.00–5.02 × 16, HRC 58–62 | 4 | 2 | One per stop. Not the Ø4 dowel. |
-| Flange screw | M3, length TBD-STEP, minimum M3×16 | 6 | 6 | Output flange, through the spacer and the adapter. Buy only after the STEP. |
-| Stator screw | M4, length TBD-STEP | 6 | 6 | Module plate to the stator. Buy only after the STEP. |
+| Socket head, ISO 4762 | M3×14 | 6 | 6 | Output flange, through the Ø33 spacer and the adapter. 3.65 mm in the 5 mm thread. Do not buy M3×16. |
+| Socket head, ISO 4762 | M3×12 | 8 | 8 | Module plate to the stator, one per ear hole. Washer under the head. 5.15 mm in the 6 mm thread. |
+| Flat washer, ISO 7089 | M3 (thickness 0.5) | 8 | 8 | Under the stator screws. |
+| Dowel, ISO 8734, hardened | Ø4, length TBD | 3 | 3 | Output flange, on Ø20.4, through the spacer and the adapter. Actuator hole depth is not on the drawing, so the length is not set. |
 | Strap | hook-and-loop, 25.4 mm (1 in) wide | one 30 ft roll | two cuff lengths | Cut to the cuff. 3/4 in is under the 25 mm minimum. |
 | Foam sheet | EVA, 6 mm | 1 sheet | two pads | Cut as in the table above. |
 | Bumper sheet | PU, Shore A ~90, 4 mm | small offcut | 2 | 20 × 6.35 mm. |

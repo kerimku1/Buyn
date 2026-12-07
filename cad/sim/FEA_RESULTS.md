@@ -162,7 +162,7 @@ R0.20, distributed reaction, element size 0.172 mm, 77.6 N·m: peak 64.1 MPa at 
 | S3 proof load | Dedicated 6061-T651 arm, 25.4 × 6.35 mm, on the distal-hub M5 holes. Kit lever off, M3 flange screws out. 32.15 kg at 0.250 m plus the arm's own weight is 79.0 N·m (1.8% over 77.6). Arm SF 2.39, each M5 SF 3.44. Indicator 0.01 mm on the block face and the pin, base on the proximal plate. Pass ≤ 0.02 mm. Replace BP-01 after the proof. The 1.25× spare option is withdrawn. |
 | S3 no-bumper numbers | Both the rigid-band table and the series table are labeled as stiffness bounds, not predictions. The rise from 174–241 to 280–387 N·m is the block-only spring. Series pin SF is 1.48 / 1.89 / 1.37. |
 | S3 BP-01 | Loctite 480, thickness 4.0 ± 0.1 mm, replace below 3.8 mm or if set exceeds 0.2 mm or if cracked or debonded (§5.10), 10 N tug, 0.05 mm feeler. In ASSEMBLY step 6, the kit-swap log, and FAB_PACKAGE. |
-| S3 stator M4 | Still OPEN. Blank in the torque table and in the pre-power list. No value to enter until the seller manual or STEP arrives. |
+| S3 stator M3 | Still OPEN. The screw is M3×12, not M4. Blank in the torque table and in the pre-power list. The D-027 drawing does not give a torque. |
 | S3 FEA-02 certificate | Still OPEN and PROVISIONAL. Blank in the pre-power list. HRC 58–62 is interim only. |
 | S3 tab / lobe which governs | Tab: hand governs (FEA +29%). Lobe: FEA governs (−35%). Written under the FEA-01 table. |
 | S4 §5.2 still says 63.5 mm² | One line in §5.2 points at the §5.6 G 99.7 mm² patch, plus a changelog line. Version not bumped. |
@@ -189,7 +189,7 @@ Hand-calc safety factors are the published §5.6 / §5.8 numbers. Mesh-convergen
 | FEA-07 | SIM PASS | Kept the §5.6 G patch, 15.7 × 6.35 = 99.7 mm² (pressure 15.5 / 19.5 MPa). §5.2's 63.5 mm² is the old 10 × 6.35 face; the current bumper seat is the wider one. Hand on 63.5 mm² is 9.8 and 30.5 MPa. Both are under the 184 MPa cap. No printed plastic in the stop path. | cad/sim/fea.py load patch; §5.2 and §5.6 G |
 | FEA-08 | SIM PASS | elbow 1.8 kg, 2.0 rad/s 1.65° / 52.6 N·m; knee 2.5 kg, 2.0 rad/s 2.04° / 65.1 N·m; knee 5 kg, 2.0 rad/s 2.44° / 77.6 N·m; knee 5 kg, 1.3 rad/s 1.94° / 61.8 N·m. Bus voltage not modelled. | cad/sim/criteria.py bumper model, k=1824 N·m/rad, T=22 N·m; §5.4 §5.8 |
 | FEA-09 | SIM PASS | knee 90 kg, 0.65 rad/s 0.78° / 24.9 N·m / shank 13.8 kPa, thigh 14.4 kPa; knee 90 kg, 0.9 rad/s 1.04° / 33.2 N·m / shank 18.4 kPa, thigh 19.2 kPa; elbow 90 kg, 1.0 rad/s 0.57° / 18.1 N·m / forearm 15.5 kPa, upper arm 15.5 kPa. Max cuff 19.2 kPa. Trip caps from §5.7: elbow 1.51/1.36, knee 1.05/0.94 rad/s. | cad/sim/criteria.py; §5.7; T=3 N·m |
-| FEA-10 | PROVISIONAL | Margins 5°/5° both kits. Hard-stop gaps 0.00 mm. Soft-limit bumper clearance 1.92 mm. Open-range bumper floor 0.25 mm. Structure clearance ≥ 1 mm. Elbow inner-edge clearance at 150/170/190 mm: 44 mm, 64 mm, 84 mm. Knee slider inner-edge clearance 124 mm, 144 mm, 164 mm. Bar-edge ligament 9.95 mm. Cable has no solid; IF-01 15 mm is on the drill template, not a swept body. | cad/sim/rom_sweep.py; cad/sim/criteria.py slot geometry |
+| FEA-10 | PROVISIONAL | Margins 5°/5° both kits. Hard-stop gaps 0.00 mm. Soft-limit bumper clearance 1.92 mm. Open-range bumper floor 0.25 mm. Structure clearance ≥ 1 mm. Elbow inner-edge clearance at 150/170/190 mm: 42 mm, 62 mm, 82 mm. Knee slider inner-edge clearance 122 mm, 142 mm, 162 mm. Bar-edge ligament 9.95 mm. Cable has no solid; IF-01 15 mm is on the drill template, not a swept body. The clearance integers moved because the ear envelope is now r = 48.5 mm (was the Ø92 placeholder, r = 46). True gaps are 41.5 / 61.5 / 81.5 mm and 121.5 / 141.5 / 161.5 mm; the row keeps the existing whole-millimetre format. | cad/sim/rom_sweep.py; cad/sim/criteria.py slot geometry |
 | FEA-11 | FAIL | mismatches: elbow_soft: kit_params.md (0.0, 120.0) vs kit_params.h (5, 115); knee_soft: kit_params.md (5.0, 90.0) vs kit_params.h (5, 85). tau_max 8/16 and rig omega_max 2.0 match. ID resistors 10 kΩ / 22 kΩ match the header comments. Firmware was not edited. | cad/sim/criteria.py; docs/kit_params.md; firmware/src/kit_params.h |
 | FEA-12 | SIM PASS | Callouts: M4×20 + ISO 7089 + ISO 4032 on SB-ELB-EXT / ELB-FLX / KNE-FLX; M4×16 only on SB-KNE-EXT. Drill-at-assembly still flagged. No callout mismatch. | cad/sim/criteria.py text check; cad/RFQ/README.md; docs/bom_mechanical.md; cad/README.md; cad/sim/rfq_check.py |
 | FEA-13 | SIM PASS | F8 open (S2). Gearbox shock rating is unknown. Simulation does not close F8. | cad/sim/criteria.py stdout; mech_calcs.md §5.10 |
@@ -225,3 +225,22 @@ Hand-calc safety factors are the published §5.6 / §5.8 numbers. Mesh-convergen
 Governing block SF is 2.25 at 77.6 N·m (fixed-band upper bound). The distributed-reaction 4.30 is sensitivity only. Tab root: the hand SF governs (FEA is 29% higher, so less conservative). Lobe root: the FEA SF governs (FEA is 35% lower). FEA-03 and FEA-06 are hand calculations, not FEA runs. FEA-02 and FEA-10 stay PROVISIONAL. FEA-11 stays FAIL until PR #53. F8 open (S2).
 
 F8 open (S2).
+
+## Close-out plan (D-027, no new run)
+
+### FEA-02
+
+Provisional until the pin material certificate arrives. The solved pin stress stays **665 MPa** at 77.6 N·m (hand bending 656 MPa). Do not re-mesh for the certificate.
+
+Swap: replace the assumed yield ≥ 1,200 MPa and the assumed shear ≥ 600 MPa (mech_calcs §5.6) with the numbers on the certificate.
+
+Pass line: SF = certified yield / 665 MPa ≥ 1.5, so the certified yield must be at least **997.5 MPa**. The same bar on the hand bending stress is 1.5 × 656 = **984 MPa**. If the certificate gives a shear strength, that number replaces 600 MPa in the §5.6 shear check. This mesh does not report a separate shear SF. A certificate that states hardness only does not close the row. HRC 58–62 stays the incoming check.
+
+### FEA-10
+
+Provisional because the cable is not a solid. The D-027 extract does not give the cable exit. When `GIM8108-8_install.stp` is in `cad/vendor/steadywin/`, read the exit point and the direction off that solid.
+
+Model: a clearance body along that exit, through the module-plate notch, long enough to be checked at both hard stops. The bundle diameter is still assumption A4 (Ø8). The extract does not state it. The keep-out is IF-01, 15 mm, from the plate, the columns and the stator screws.
+
+Pass line: that body stays at least 15 mm from the notch walls, the columns and the stator screws at both hard stops. The 245° notch is not moved in this commit. The build reports 0.84 mm of plate between the notch and the 247.5° stator hole. No run was added.
+

@@ -2,14 +2,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="420.0mm" height="297.0mm" viewBox="0 0 420.0 297.0">
 <rect width="100%" height="100%" fill="white"/>
 <rect x="81.00" y="76.00" width="138.00" height="138.00" stroke="#111" stroke-width="0.5" fill="none"/>
-<circle cx="150.00" cy="145.00" r="52.90" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1.5 1"/>
-<line x1="127.64" y1="192.94" x2="111.12" y2="228.38" stroke="#c0392b" stroke-width="0.4" fill="none"/>
-<circle cx="189.99" cy="134.28" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
-<circle cx="160.72" cy="105.01" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
-<circle cx="120.73" cy="115.73" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
-<circle cx="110.01" cy="155.72" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
-<circle cx="139.28" cy="184.99" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
-<circle cx="179.27" cy="174.27" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="150.00" cy="145.00" r="55.77" stroke="#888" stroke-width="0.35" fill="none" stroke-dasharray="1.5 1"/>
+<circle cx="150.00" cy="145.00" r="34.50" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<line x1="126.43" y1="195.55" x2="111.12" y2="228.38" stroke="#c0392b" stroke-width="0.4" fill="none"/>
+<circle cx="198.87" cy="124.76" r="1.95" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="170.24" cy="96.13" r="1.95" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="129.76" cy="96.13" r="1.95" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="101.13" cy="124.76" r="1.95" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="101.13" cy="165.24" r="1.95" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="129.76" cy="193.87" r="1.95" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="170.24" cy="193.87" r="1.95" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
+<circle cx="198.87" cy="165.24" r="1.95" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
 <line x1="81.00" y1="68.00" x2="81.00" y2="62.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="219.00" y1="68.00" x2="219.00" y2="62.00" stroke="#1d4e89" stroke-width="0.2" fill="none"/>
 <line x1="81.00" y1="62.00" x2="219.00" y2="62.00" stroke="#1d4e89" stroke-width="0.25" fill="none"/>
@@ -26,11 +29,11 @@
 <text x="250.00" y="40.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø8 bundle, 15 mm</text>
 <text x="250.00" y="44.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">clear each side.</text>
 <text x="250.00" y="48.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal"></text>
-<text x="250.00" y="52.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator bolts TBD-STEP</text>
-<text x="250.00" y="56.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">6× Ø4.5 on Ø72</text>
-<text x="250.00" y="60.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">phase 15°. Clearance</text>
-<text x="250.00" y="64.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">in this plate; threads</text>
-<text x="250.00" y="69.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">in the actuator.</text>
+<text x="250.00" y="52.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator bolts, D-027</text>
+<text x="250.00" y="56.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">8× Ø3.4 on Ø92</text>
+<text x="250.00" y="60.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">phase 22.5°.</text>
+<text x="250.00" y="64.90" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">M3×12 + 0.5 washer.</text>
+<text x="250.00" y="69.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre opening Ø60.</text>
 <text x="250.00" y="73.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal"></text>
 <text x="250.00" y="77.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">No IF-02 on this plate.</text>
 <text x="250.00" y="81.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">IF-02 is on the ring.</text>

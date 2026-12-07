@@ -14,13 +14,13 @@ Stop bolts, one length only. BOLT CALLOUT: M4x20 ONLY. ISO 7089 washer and ISO 4
 
 | Part | Qty (1 set / 3 sets / 10 sets) | Material | Finish | Critical tolerances | Notes |
 |---|---|---|---|---|---|
-| Module plate `plates/module_plate` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | 120 mm square. Column holes Ø4.50, 8.00 mm apart | Stator bolts and the cable notch: do not cut. See below. |
+| Module plate `plates/module_plate` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | 120 mm square. 8× Ø3.4 on Ø92, phase 22.5°. Centre Ø60. Column holes Ø4.50, 8.00 mm apart | Stator holes and the Ø60 opening are in the STEP. Cable notch: do not cut. See below. |
 | Module ring `plates/module_ring` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Dowel press Ø4.00. Insert drill Ø4.20. Bolts on a 40 mm square | Pattern is rotated 180°. We supply the inserts. Centre bore: drill at assembly. |
 | Distal hub `plates/hub_distal` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Dowel slip Ø4.02 on the disc. Dowel press Ø4.00 in the lug. Plate 6.35, 12.70 at the lug | One hub, used for both kits. Tab and lug are on the drawing. Centre bore: drill at assembly. |
 | Proximal hub, elbow `plates/hub_proximal_elbow` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Index holes Ø5.00 at r=40. Stop holes Ø6.00 only where listed. Dowel slip Ø4.02 | No arc slot. Centre bore: drill at assembly. extension M4x20 ONLY, ISO 7089 washer and ISO 4032 nut on the hub outer face. Reject M4x16. flexion M4x20 ONLY, ISO 7089 washer and ISO 4032 nut on the hub outer face. Reject M4x16. |
 | Proximal hub, knee `plates/hub_proximal_knee` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Same fits as the elbow hub. Hole positions differ | Do not mix the two hubs. extension M4x16 ONLY into the block. M4x20 bottoms out before the head seats. flexion M4x20 ONLY, ISO 7089 washer and ISO 4032 nut on the hub outer face. Reject M4x16. |
-| Output spacer `plates/output_spacer` | 1 / 3 / 10 | 6061-T6/T651, 4.00 mm | Clear anodize or as-machined | Thickness 4.00 mm. Four Ø8.00 through pockets on the 40 mm square | Pockets clear our M4 screw tips. No thread. Flange holes and centre bore: drill at assembly. |
-| Output adapter `output_adapter/output_adapter` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Disc Ø64. Dowel press Ø4.00 at (+20, 0) and (0, −20). Insert drill Ø4.20 | Flange screws and the centre bore: drill at assembly. |
+| Output spacer `plates/output_spacer` | 1 / 3 / 10 | 6061-T6/T651, 4.00 mm | Clear anodize or as-machined | Disc Ø33.00 max. Thickness 4.00 mm. 6× Ø3.40 on Ø25. 3× Ø4.02 on Ø20.4 | Contact face inside the rotating Ø34. No thread. Centre bore: drill at assembly. Flange clocking TBD-PHASE. |
+| Output adapter `output_adapter/output_adapter` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Disc Ø64. Dowel press Ø4.00 at (+20, 0) and (0, −20). Insert drill Ø4.20. 6× Ø3.40 on Ø25. 3× Ø4.02 on Ø20.4 | Flange screws and dowels are in the STEP. Centre bore: drill at assembly. Flange clocking TBD-PHASE. |
 | Proximal lever, elbow `levers/lever_elbow_proximal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | M5 clearance Ø5.50. Dowel slip Ø4.02 | Blank runs from X=42 to X=180. Hole X is from the joint axis, not from the end of the bar. |
 | Distal lever, elbow `levers/lever_elbow_distal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | Same hole fits. One slot, X 137.25 to 202.75, width 5.50, round ends | Blank runs from X=50 to X=230. |
 | Proximal lever, knee `levers/lever_knee_proximal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | Same hole fits as the elbow proximal lever | Blank runs from X=42 to X=230. |
@@ -36,14 +36,14 @@ The four stop blocks are the same 30 × 21 × 12 mm piece except for the bolt pa
 
 The three module columns are the standoffs beside the actuator. The table stand, the protractor and the dummy weights are not in this package.
 
-## Do not cut yet (actuator model has not arrived)
+## Do not cut yet
 
-The actuator STEP is not in hand. These features are left solid on purpose. The drawing marks them in red.
+These features are left solid on purpose. The drawing marks them in red.
 
-- Module plate: six stator bolt holes, on a Ø72 circle. Drill at assembly. The cable-exit notch, 38 mm wide at 245°, is machined at assembly. The dashed line is only the direction.
-- Output adapter and the 4 mm spacer: six flange screw holes, inside the dashed Ø44 circle. Drill at assembly. Do not drill a guessed pattern.
-- Centre bore Ø12, on the ring, the spacer, the adapter, the distal hub and both proximal hubs. Drill at assembly.
-- Module column length. The STEP is 83.875 mm, for a placeholder actuator 55 mm long. Real length is 28.875 mm plus the measured actuator length. Do not finish the ends until we confirm it.
+- Module plate: the cable-exit notch, 38 mm wide at 245°, is machined at assembly. The dashed line is only the direction. The stator holes and the Ø60 opening are already in the STEP.
+- Centre bore Ø12, on the ring, the spacer, the adapter, the distal hub and both proximal hubs. Drill at assembly. The seller extract does not show a centre hole on the output face.
+- Flange clocking. The 6× M3 on Ø25 and the 3× Ø4 on Ø20.4 are cut in the STEP at phase 0° and 30°. Those angles are not on the seller extract (TBD-PHASE). Confirm them on the install drawing before posting the toolpath.
+- Module column length is 61.875 mm. That is 28.875 mm plus the stator-face distance 33.0 mm (bounding box 44.0 mm minus the 11 mm driver cap). Do not add the full 44 mm.
 
 ## Optional print quote — cuffs
 

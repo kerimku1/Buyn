@@ -235,12 +235,13 @@ def module_plate(folder):
     def draw(pen):
         pen.square(params.MODULE_PLATE / 2.0, GRAY)
         pen.circle(0, 0, params.ACTUATOR_OD / 2.0, GRAY, 0.25)
+        pen.circle(0, 0, params.MODULE_BORE_D / 2.0, black, 0.3)
         pen.poly(_notch(), RED, PINK)
-        pen.holes(_column_bolts(), params.STATOR_BOLT_D / 2.0, black)
+        pen.holes(_column_bolts(), 2.25, black)
         pen.holes(
             _circle_pts(params.STATOR_BOLT_N, params.STATOR_BOLT_R, params.STATOR_BOLT_PHASE_DEG),
             params.STATOR_BOLT_D / 2.0,
-            RED,
+            black,
         )
         pen.text(2, 2, "+X", 8)
         pen.text(-28, -58, "notch, machine", 7)
@@ -249,12 +250,12 @@ def module_plate(folder):
         folder / "module_plate_stator_notch.pdf",
         200,
         230,
-        "Module plate — stator bolts and cable notch",
+        "Module plate — cable notch only",
         NOTE
         + (
             "Dashed square is the 120 mm plate datum. Grey circle is the actuator OD, not a hole.",
-            "Red: 6 x dia 4.5 on dia 72, phase 15 deg, and the 38 mm notch at 245 deg.",
-            "Black: column holes, dia 4.5, already drilled. Pin the sheet on two of them.",
+            "Black: 8 x dia 3.4 on dia 92, phase 22.5 deg, the dia 60 opening, and the column holes.",
+            "Those are already in the STEP. Red: the 38 mm notch at 245 deg only. Do not move it.",
         ),
         100,
         108,
@@ -283,7 +284,12 @@ def adapter(folder):
         pen.holes(
             _circle_pts(params.OUTPUT_BOLT_N, params.OUTPUT_BOLT_R, params.OUTPUT_BOLT_PHASE_DEG),
             params.OUTPUT_BOLT_D / 2.0,
-            RED,
+            black,
+        )
+        pen.holes(
+            _circle_pts(params.FLANGE_DOWEL_N, params.FLANGE_DOWEL_R, params.FLANGE_DOWEL_PHASE_DEG),
+            params.FLANGE_DOWEL_HOLE_D / 2.0,
+            black,
         )
         pen.arrow(8, -28, 28, -28, "+X lever")
 
@@ -291,11 +297,11 @@ def adapter(folder):
         folder / "output_adapter_flange_bore.pdf",
         170,
         200,
-        "Output adapter — flange screws and centre bore",
+        "Output adapter — centre bore only",
         NOTE
         + (
-            "Grey circle is the dia 64 disc. Black: IF-02 insert drills and dia 4 dowels.",
-            "Red: 6 x dia 3.4 on dia 44, phase 15 deg, and the dia 12 centre bore.",
+            "Grey circle is the dia 64 disc. Black: IF-02, 6 x dia 3.4 on dia 25, 3 x dia 4.02 on dia 20.4.",
+            "Flange clocking is TBD-PHASE (not on the seller extract). Red: dia 12 centre bore only.",
         ),
         85,
         95,
@@ -306,24 +312,28 @@ def adapter(folder):
 def spacer(folder):
     def draw(pen):
         pen.circle(0, 0, params.SPACER_OD / 2.0, GRAY, 0.3)
-        pen.holes(list(params.IF02_BOLTS), params.TIP_POCKET_D / 2.0, black)
         pen.holes(
             _circle_pts(params.OUTPUT_BOLT_N, params.OUTPUT_BOLT_R, params.OUTPUT_BOLT_PHASE_DEG),
             params.OUTPUT_BOLT_D / 2.0,
-            RED,
+            black,
+        )
+        pen.holes(
+            _circle_pts(params.FLANGE_DOWEL_N, params.FLANGE_DOWEL_R, params.FLANGE_DOWEL_PHASE_DEG),
+            params.FLANGE_DOWEL_HOLE_D / 2.0,
+            black,
         )
         pen.holes([(0.0, 0.0)], params.CENTER_BORE_D / 2.0, RED)
-        pen.text(7, 4, "dia 12 drill", 7)
+        pen.text(4, 2, "dia 12 drill", 7)
 
     _sheet(
         folder / "output_spacer_flange_bore.pdf",
         180,
         210,
-        "Output spacer — flange screws and centre bore",
+        "Output spacer — centre bore only",
         NOTE
         + (
-            "4.00 mm thick. Grey circle is dia 80. Black: dia 8 tip pockets, already machined.",
-            "Red: same flange pattern as the adapter, and the dia 12 centre bore.",
+            "4.00 mm thick. Grey circle is dia 33, the contact face. Black: flange screws and dowels.",
+            "Red: dia 12 centre bore only. No M4 tip pockets. Clocking is TBD-PHASE.",
         ),
         90,
         100,

@@ -13,6 +13,18 @@ from layout import index_holes, lobe_spans, slot_spans, stop_records
 from params import (
     ACTUATOR_LENGTH,
     ACTUATOR_OD,
+    DRIVER_CAP_L,
+    DRIVER_CAP_OD,
+    FLANGE_BOLT_LENGTH,
+    FLANGE_DOWEL_HOLE_D,
+    FLANGE_DOWEL_N,
+    FLANGE_DOWEL_PHASE_DEG,
+    FLANGE_DOWEL_R,
+    MODULE_BORE_D,
+    SPACER_OD,
+    STATOR_BOLT_LENGTH,
+    STATOR_FACE_FROM_OUTPUT,
+    circle_points,
     BLOCK_AXIAL,
     BLOCK_RAD,
     BLOCK_TAN,
@@ -174,27 +186,28 @@ def _circle_at(sh, ox, oy, scale, x, y, r, **kw):
 
 
 def draw_actuator(folder: Path):
-    sh = Sheet("actuator_envelope.svg", "Actuator envelope  GIM8108-8 / GDS68", "PLACEHOLDER — verify on seller STEP")
-    # End view
-    sh.circle(70, 110, 46, sw=0.6)
-    sh.circle(70, 110, 8, stroke="#c0392b", dash="1.2 0.8")
-    sh.text(70, 110, "Ø92", size=3.2, anchor="middle")
-    sh.dim_h(24, 116, 40, "Ø92 PLACEHOLDER")
-    # Side view
-    sh.rect(160, 64, 55 * 1.4, 92, sw=0.6)
-    sh.dim_h(160, 160 + 77, 48, "55 long  PLACEHOLDER")
-    sh.dim_v(64, 156, 250, "Ø92")
+    sh = Sheet("actuator_envelope.svg", "Actuator envelope  GIM8108-8", "D-027 install drawing, not the STEP solid")
+    s = 0.9
+    sh.circle(80, 120, (ACTUATOR_OD / 2) * s, sw=0.6)
+    sh.circle(80, 120, (DRIVER_CAP_OD / 2) * s, stroke="#888", dash="1.2 0.8")
+    sh.text(80, 120, f"Ø{ACTUATOR_OD:.0f}", size=3.2, anchor="middle")
+    sh.dim_h(80 - (ACTUATOR_OD / 2) * s, 80 + (ACTUATOR_OD / 2) * s, 40, f"Ø{ACTUATOR_OD:.0f} over the ears")
+    sh.rect(200, 70, ACTUATOR_LENGTH * s, ACTUATOR_OD * s, sw=0.6)
+    sh.dim_h(200, 200 + ACTUATOR_LENGTH * s, 52, f"{ACTUATOR_LENGTH:.1f} bounding box")
+    sh.dim_v(70, 70 + ACTUATOR_OD * s, 200 + ACTUATOR_LENGTH * s + 8, f"Ø{ACTUATOR_OD:.0f}")
     sh.note(
         16,
-        175,
+        200,
         [
-            "ENVELOPE ONLY. Vendor STEP is not in the repo.",
-            "Catalogue envelope used as a placeholder: Ø92 × 55 mm with the GDS68 driver.",
-            "Repo text says ~Ø96 mm class. Both numbers are TBD-STEP.",
-            "Stator bolts (dashed on the module plate): 6× M4 on Ø72, phase 15°. PLACEHOLDER.",
-            "Output flange bolts: 6× M3 on Ø44, phase 15°, drawn on the output adapter. PLACEHOLDER.",
-            f"Cable-exit nub Ø{CABLE_D:.0f} at {CABLE_ANGLE_DEG:.0f}°. IF-01 clearance is on the module plate.",
-            "Do not machine from this sheet. Replace the solid when the seller STEP arrives.",
+            "ENVELOPE ONLY. The seller STEP and PDF are not in the repo.",
+            f"D-027: Ø{ACTUATOR_OD:.0f} over the ears, {ACTUATOR_LENGTH:.1f} mm overall,",
+            f"including the Ø{DRIVER_CAP_OD:.0f} × {DRIVER_CAP_L:.0f} mm driver cap on the back.",
+            f"Stator face is {STATOR_FACE_FROM_OUTPUT:.1f} mm from the output tip.",
+            f"Stator: {STATOR_BOLT_N}× M3×{STATOR_BOLT_LENGTH:.0f} on Ø{2*STATOR_BOLT_R:.0f}, phase {STATOR_BOLT_PHASE_DEG:.1f}°.",
+            f"Output: {OUTPUT_BOLT_N}× M3×{FLANGE_BOLT_LENGTH:.0f} on Ø{2*OUTPUT_BOLT_R:.0f}.",
+            f"Dowels: {FLANGE_DOWEL_N}× Ø4 on Ø{2*FLANGE_DOWEL_R:.1f}. Clocking is TBD-PHASE.",
+            f"Cable nub Ø{CABLE_D:.0f} at {CABLE_ANGLE_DEG:.0f}° is still an assumption.",
+            "Do not machine the actuator from this sheet.",
         ],
     )
     sh.titleblock(["Not a fabricated part.", "Reference envelope for the module stack."])
@@ -208,6 +221,7 @@ def draw_module_plate(folder: Path):
     half = MODULE_PLATE / 2 * s
     sh.rect(ox - half, oy - half, MODULE_PLATE * s, MODULE_PLATE * s, sw=0.5)
     _circle_at(sh, ox, oy, s, 0, 0, ACTUATOR_OD / 2, stroke="#888", dash="1.5 1")
+    _circle_at(sh, ox, oy, s, 0, 0, MODULE_BORE_D / 2, stroke="#1d4e89")
     # notch along 245°
     ang = math.radians(CABLE_ANGLE_DEG)
     # draw the notch centerline
@@ -230,11 +244,11 @@ def draw_module_plate(folder: Path):
             f"Ø{CABLE_D:.0f} bundle, {IF01_CLEARANCE:.0f} mm",
             "clear each side.",
             "",
-            "Stator bolts TBD-STEP",
+            "Stator bolts, D-027",
             f"{STATOR_BOLT_N}× Ø{STATOR_BOLT_D} on Ø{2*STATOR_BOLT_R:.0f}",
-            f"phase {STATOR_BOLT_PHASE_DEG:.0f}°. Clearance",
-            "in this plate; threads",
-            "in the actuator.",
+            f"phase {STATOR_BOLT_PHASE_DEG:.1f}°.",
+            f"M3×{STATOR_BOLT_LENGTH:.0f} + 0.5 washer.",
+            f"Centre opening Ø{MODULE_BORE_D:.0f}.",
             "",
             "No IF-02 on this plate.",
             "IF-02 is on the ring.",
@@ -263,7 +277,8 @@ def draw_column(folder: Path):
         [
             "2× Ø4.5 through, spaced "
             f"{COLUMN_BOLT_SPACING:.0f} mm, for M4 screws into the plate and the ring.",
-            f"Stands on r = {COLUMN_R:.0f} beside the Ø{ACTUATOR_OD:.0f} envelope (inner edge r = 54).",
+            f"Stands on r = {COLUMN_R:.0f} beside the Ø{ACTUATOR_OD:.0f} envelope (inner edge r = 54, clearance 5.5 mm).",
+            f"Length {COLUMN_Z1 - COLUMN_Z0:.3f} mm = {COLUMN_Z1:.3f} + {STATOR_FACE_FROM_OUTPUT:.1f}.",
             "No IF-01, IF-02 or hard-stop features on this part.",
             "Three columns, same part, at " + ", ".join(f"{a:.0f}°" for a in COLUMN_ANGLES) + ".",
         ],
@@ -323,9 +338,10 @@ def draw_ring(folder: Path):
 def draw_adapter(folder: Path):
     sh = Sheet("output_adapter.svg", "Output adapter", "6061-T651, 6.35 mm  +  steel M4 inserts")
     _draw_if02(sh, 120, 130, 1.6, rotate180=False)
-    for k in range(OUTPUT_BOLT_N):
-        a = math.radians(OUTPUT_BOLT_PHASE_DEG + k * (360 / OUTPUT_BOLT_N))
-        _circle_at(sh, 120, 130, 1.6, OUTPUT_BOLT_R * math.cos(a), OUTPUT_BOLT_R * math.sin(a), OUTPUT_BOLT_D / 2, stroke="#888", dash="1 0.8")
+    for x, y in circle_points(OUTPUT_BOLT_N, OUTPUT_BOLT_R, OUTPUT_BOLT_PHASE_DEG):
+        _circle_at(sh, 120, 130, 1.6, x, y, OUTPUT_BOLT_D / 2, stroke="#1d4e89")
+    for x, y in circle_points(FLANGE_DOWEL_N, FLANGE_DOWEL_R, FLANGE_DOWEL_PHASE_DEG):
+        _circle_at(sh, 120, 130, 1.6, x, y, FLANGE_DOWEL_HOLE_D / 2, fill="#333", stroke="#333")
     sh.note(
         240,
         30,
@@ -335,20 +351,23 @@ def draw_adapter(folder: Path):
             "the same asymmetric dowels",
             "as the ring. +X is the",
             "distal lever at 0°.",
-            f"Kit plate is the slip side;",
+            "Kit plate is the slip side;",
             "this adapter is the",
             f"press / insert side.",
             f"Ø{IF02_THREAD_D} STI, dowel Ø{IF02_DOWEL_D}.",
-            f"Centre Ø{CENTER_BORE_D}.",
+            f"Centre Ø{CENTER_BORE_D}, still drill",
+            "at assembly.",
             "",
-            "Dashed: output-flange",
-            f"bolts {OUTPUT_BOLT_N}× Ø{OUTPUT_BOLT_D}",
+            f"Flange {OUTPUT_BOLT_N}× Ø{OUTPUT_BOLT_D}",
             f"on Ø{2*OUTPUT_BOLT_R:.0f}, phase {OUTPUT_BOLT_PHASE_DEG:.0f}°.",
-            "PLACEHOLDER. TBD-STEP.",
+            f"Dowels {FLANGE_DOWEL_N}× Ø{FLANGE_DOWEL_HOLE_D}",
+            f"on Ø{2*FLANGE_DOWEL_R:.1f}, phase {FLANGE_DOWEL_PHASE_DEG:.0f}°.",
+            "Clocking is TBD-PHASE.",
+            f"Screws M3×{FLANGE_BOLT_LENGTH:.0f}.",
             "No hard-stop features.",
         ],
     )
-    sh.titleblock(["Rotates with the output flange.", "Confirm the flange pattern on arrival."])
+    sh.titleblock(["Rotates with the output flange.", "Confirm clocking on the install drawing."])
     sh.save(folder)
 
 
@@ -713,22 +732,22 @@ def draw_all(folder: Path):
         folder,
         "output_spacer.svg",
         "Output spacer",
-        "6061-T651, 4 mm, part we machine",
-        80.0,
-        80.0,
+        "6061-T651, 4 mm disc, part we machine",
+        SPACER_OD,
+        SPACER_OD,
         4.0,
         [
-            "Between the actuator output face (z = 0) and the output adapter.",
-            "Ø8 through pockets on the IF-02 bolt circle take the M4×16 tips.",
-            "Tip ends at z = 0.70: 6.35 mm of thread in the adapter, 0.70 mm",
-            "clear of the actuator. Do not machine the motor for this clearance.",
-            "Ø3.4 flange-bolt holes match the placeholder output pattern (A3).",
-            "Flange screws pass through this 4 mm spacer and the 6.35 mm adapter,",
-            "so they are not shorter than M3×16. Confirm the length on the seller",
-            "STEP before buying; do not machine the motor to shorten them.",
-            "Centre bore Ø12. Re-cut this part when the seller STEP arrives.",
+            "Disc on the rotating Ø34 face. OD 33 max, so it does not touch",
+            "the stationary Ø50 or Ø60 faces. The square on this sheet is the",
+            "bounding box of that disc, not a square part.",
+            "6× Ø3.4 on Ø25 and 3× Ø4.02 on Ø20.4, same clocking as the adapter.",
+            "Clocking is TBD-PHASE. Confirm it on the install drawing.",
+            "Flange screws are M3×14: 4 mm + 6.35 mm = 10.35 mm grip,",
+            "3.65 mm in the 5 mm thread. M3×16 would bottom at 5.65 mm.",
+            "No M4 tip pockets. The IF-02 tips are outside this disc.",
+            "Centre bore Ø12 is still drill at assembly.",
         ],
-        ["IF-02 tip clearance. Not a hard stop.", "No thread in this part."],
+        ["Output-flange spacer. Not a hard stop.", "No thread in this part."],
     )
     # Catalogue fasteners get a one-line sheet so the export set is documented.
     draw_simple_box(

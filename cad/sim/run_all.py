@@ -260,7 +260,7 @@ def _report(static, impact, rom, rfq):
         "| S3 proof load | Dedicated 6061-T651 arm, 25.4 × 6.35 mm, on the distal-hub M5 holes. Kit lever off, M3 flange screws out. 32.15 kg at 0.250 m plus the arm's own weight is 79.0 N·m (1.8% over 77.6). Arm SF 2.39, each M5 SF 3.44. Indicator 0.01 mm on the block face and the pin, base on the proximal plate. Pass ≤ 0.02 mm. Replace BP-01 after the proof. The 1.25× spare option is withdrawn. |",
         "| S3 no-bumper numbers | Both the rigid-band table and the series table are labeled as stiffness bounds, not predictions. The rise from 174–241 to 280–387 N·m is the block-only spring. Series pin SF is 1.48 / 1.89 / 1.37. |",
         "| S3 BP-01 | Loctite 480, thickness 4.0 ± 0.1 mm, replace below 3.8 mm or if set exceeds 0.2 mm or if cracked or debonded (§5.10), 10 N tug, 0.05 mm feeler. In ASSEMBLY step 6, the kit-swap log, and FAB_PACKAGE. |",
-        "| S3 stator M4 | Still OPEN. Blank in the torque table and in the pre-power list. No value to enter until the seller manual or STEP arrives. |",
+        "| S3 stator M3 | Still OPEN. The screw is M3×12, not M4. Blank in the torque table and in the pre-power list. The D-027 drawing does not give a torque. |",
         "| S3 FEA-02 certificate | Still OPEN and PROVISIONAL. Blank in the pre-power list. HRC 58–62 is interim only. |",
         "| S3 tab / lobe which governs | Tab: hand governs (FEA +29%). Lobe: FEA governs (−35%). Written under the FEA-01 table. |",
         "| S4 §5.2 still says 63.5 mm² | One line in §5.2 points at the §5.6 G 99.7 mm² patch, plus a changelog line. Version not bumped. |",
@@ -307,6 +307,46 @@ def _report(static, impact, rom, rfq):
         )
         lines.append("")
         lines.append("F8 open (S2).")
+        lines.append("")
+        lines.append("## Close-out plan (D-027, no new run)")
+        lines.append("")
+        lines.append("### FEA-02")
+        lines.append("")
+        lines.append(
+            "Provisional until the pin material certificate arrives. The solved pin stress stays 665 MPa at 77.6 N·m "
+            "(hand bending 656 MPa). Do not re-mesh for the certificate."
+        )
+        lines.append("")
+        lines.append(
+            "Swap: replace the assumed yield ≥ 1,200 MPa and the assumed shear ≥ 600 MPa (mech_calcs §5.6) "
+            "with the numbers on the certificate."
+        )
+        lines.append("")
+        lines.append(
+            "Pass line: SF = certified yield / 665 MPa ≥ 1.5, so the certified yield must be at least 997.5 MPa. "
+            "The same bar on the hand bending stress is 1.5 × 656 = 984 MPa. If the certificate gives a shear strength, "
+            "that number replaces 600 MPa in the §5.6 shear check. This mesh does not report a separate shear SF. "
+            "A certificate that states hardness only does not close the row. HRC 58–62 stays the incoming check."
+        )
+        lines.append("")
+        lines.append("### FEA-10")
+        lines.append("")
+        lines.append(
+            "Provisional because the cable is not a solid. The D-027 extract does not give the cable exit. "
+            "When GIM8108-8_install.stp is in cad/vendor/steadywin/, read the exit point and the direction off that solid."
+        )
+        lines.append("")
+        lines.append(
+            "Model: a clearance body along that exit, through the module-plate notch, long enough to be checked at both hard stops. "
+            "The bundle diameter is still assumption A4 (Ø8). The extract does not state it. "
+            "The keep-out is IF-01, 15 mm, from the plate, the columns and the stator screws."
+        )
+        lines.append("")
+        lines.append(
+            "Pass line: that body stays at least 15 mm from the notch walls, the columns and the stator screws at both hard stops. "
+            "The 245° notch is not moved in this commit. The build reports 0.84 mm of plate between the notch and the 247.5° stator hole. "
+            "No run was added."
+        )
         lines.append("")
     path = SIM / "FEA_RESULTS.md"
     path.write_text("\n".join(lines), encoding="utf-8")
