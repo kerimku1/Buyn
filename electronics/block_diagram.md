@@ -97,7 +97,7 @@ flowchart LR
 
   LAP["Laptop on battery<br/>charger unplugged"] --> ADUM["#2107<br/>data only"]
   ADUM -->|"D+ D− GND<br/>not the 5 V source"| USB["Teensy USB"]
-  BANK["Anker A1229<br/>not on a charger"] -->|"5 V to VIN<br/>VUSB-VIN pads cut"| VIN["Teensy VIN"]
+  BANK["Anker 313<br/>Phase 1 electrode runs only"] -->|"5 V to VIN<br/>VUSB-VIN pads cut"| VIN["Teensy VIN"]
   VIN --> REG["Teensy 3.3 V regulator"]
   REG --> V33["3.3 V logic"]
   V33 --> MYO["MyoWare V+"]
@@ -270,7 +270,7 @@ flowchart TB
 | Circuit | Gauge | Notes |
 |---|---|---|
 | 24 V motor power (PSU → fuse → relay NO 30–87 → actuator V+ / GND) | **18 AWG** (minimum 20 AWG) | Team EE spec. The mushroom does not carry this current. |
-| CAN_H / CAN_L | Twisted pair, 24–26 AWG typical | ≤ 1 m; 120 Ω termination at each end of the bus (see §10 for the MikroE built-in terminator). |
+| CAN_H / CAN_L | Twisted pair, 24–26 AWG typical | ≤ 1 m. The Click’s R2 and R3 are the only 120 Ω. Plus the driver’s `enable_r120`. No discrete resistor. |
 | EMG, kit ID, e-stop sense, button, buzzer | 24–26 AWG | EMG leads short (≤ 15 cm), twisted, ≥ 10 cm from motor power, cross at 90° if they must meet. |
 | PSU mains | As provided / strain-relieved | Enclosed terminals; earth connected. |
 
@@ -441,7 +441,7 @@ H03 applies 500 V DC across each barrier. That is under the ADuM5000 peak figure
 - Signals: TXD / RXD on the Click (wired to Teensy pins 22 / 23; confirm TX/RX direction in E2 — the Click silkscreen follows UART naming).
 - CAN: J1 CANH/CANL header and a DB9. Prefer the header or a harness to the actuator connector (type TBD).
 
-**Built-in termination (verified on the v100 schematic):** R2 and R3 are **60.4 Ω** in a split termination between CANH and CANL (with C1 = 4700 pF), i.e. about **121 Ω** already on the Click. These parts are not shown as jumpered. Therefore **do not add a second 120 Ω at the Teensy end**. The actuator end still needs 120 Ω unless the GDS68 has a **built-in switchable** terminator (**TBD per the manual**). The BOM lists that resistor. It is not ordered as a second part at the Teensy. Power-off measurement of CAN_H–CAN_L should be **~60 Ω** if both ends are terminated (IF-05). If it reads ~120 Ω, the actuator end is missing; if ~40 Ω, there is an extra terminator.
+**Built-in termination (CAN Isolator 2 Click schematic v100):** R2 and R3 are **60.4 Ω** each, with 4700 pF, between CANH and CANL. That is **120.8 Ω** already on the Click, and those resistors are not behind a jumper. Do not fit a discrete 120 Ω at the Click, at the Teensy, or at the actuator. The driver terminator is `can.config.enable_r120` and is off when the driver is unpowered, so a power-off reading is about **120 Ω**. About **60 Ω** is only with the driver powered and `enable_r120` on, after D-026. About 40 Ω is an extra resistor and is a reject.
 
 **USB speed caveat (verify before E7):** Adafruit #2107 is **low/full speed only** (1.5 / 12 Mbit/s), not USB high speed. PJRC documents the Teensy 4.1 USB device port at **480 Mbit/s** by default. CS review on this PR: the Teensy normally negotiates 12 Mbit/s when the host cannot do high-speed, and the IF-07 stream is about 12–15 kB/s. **Test that negotiated full-speed link before forcing 12 Mbit/s in the toolchain**, and record the result in E7. This does not relax isolation.
 

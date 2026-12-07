@@ -1,0 +1,3 @@
+case,tau_ms,decay_no_diode_ms,decay_with_Vf_ms,total_with_9ms_ms
+nominal 2200 uF,5.94,20.95,26.74,35.74
+corner R+5% C+20%,7.484,26.39,33.69,42.69

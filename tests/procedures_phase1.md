@@ -16,7 +16,9 @@
 
 Related: `tests/sim_criteria.md` (SIM / FEA / ELE criteria), `tests/fmea.md` (F-xx), `tests/incoming_inspection.md`, `electronics/estop_isolation_wiring.md`, `electronics/bringup.md`, `docs/kit_params.md` (kit-swap checklist).
 
-**Run order:** P1-01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13 → 14. P1-15 runs before ordering and again with receipts. A FAIL stops the run until an issue is opened and the fix retested.
+**Driver power.** Before D-026 is closed, the only power-up of the real driver is the bench-config route in `electronics/bringup.md`: driver alone, bench supply at 0.5 A or less, ramped from 0 V, USB-C through the Adafruit 2107, no electrodes and no person. Every later procedure that puts voltage on the driver starts with **D-026 closed, pin order confirmed, polarity metered.**
+
+**Run order:** P1-01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13 → 14. P1-15 runs before ordering and again with receipts. A FAIL stops the run until an issue is opened and the fix retested. Do not crimp, build, or mate the XT30 cable until the GIM8108-8 manual confirms the pin order.
 
 **Header for every run** (copy into the result block): date, inspector, kit (elbow / knee), firmware tag, dummy mass, supply current limit, rig bolted ✓.
 
@@ -49,7 +51,7 @@ Not in this file, still due Dec 20 in `tests/procedures/`: M06 kit swap, M07 cab
 ## P1-01 Pre-power inspection
 
 **REQ-05, 11, 13, 17 · F-05, F-13, F-20, F-21, F-22, F-24 · Owner on the day:** EE + ME · **Power:** off, PSU unplugged.
-**Equipment:** calibrated torque driver (3 mm hex), calipers, scale, multimeter, `tests/incoming_inspection.md` results, harness list (`estop_isolation_wiring.md`; `electronics/harness.md` is TBD (EE)).
+**Equipment:** calibrated torque driver (3 mm hex), calipers, scale, multimeter, `tests/incoming_inspection.md` results, harness list (the wire table in `estop_isolation_wiring.md`).
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -88,7 +90,7 @@ Not in this file, still due Dec 20 in `tests/procedures/`: M06 kit swap, M07 cab
 | 8 | Write the assembly ID (photo of the full wiring, firmware tag, date) on the result block. | The result applies to this assembly only. | ID ___ | ☐P ☐F |
 
 **Pass:** steps 4 and 6 both > 10 MΩ. **Fail:** anything ≤ 10 MΩ. No electrodes on anyone, no powered test with a person nearby, until fixed and retested.
-**Open:** isolation rating between poles of the e-stop contact blocks: **TBD (EE)**. `electronics/isolation.md` is not on `main` (**TBD (EE)**).
+**Open:** pole-to-pole resistance is the H03 measurement in `estop_isolation_wiring.md` (> 10 MΩ at 500 V DC). The XB5AS8444 datasheet states Ui 600 V and does not print a megohm figure. That H03 text is the rig pre-check; a separate `isolation.md` is not required for it.
 
 ---
 
@@ -100,7 +102,7 @@ Not in this file, still due Dec 20 in `tests/procedures/`: M06 kit swap, M07 cab
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
 | 1 | Laptop on battery, charger unplugged. Teensy on the bank (VIN), USB through the #2107. | Teensy boots. Serial opens. | ___ | ☐P ☐F |
-| 2 | Measure the 3.3 V rail and MyoWare V+. | 3.3 V on both. MyoWare V+ is never 5 V. Tolerance: **TBD (EE)**. | 3V3 ___ V Myo ___ V | ☐P ☐F |
+| 2 | Measure the 3.3 V rail and MyoWare V+. | MyoWare V+ equals the Teensy 3.3 V pin and is not 5 V. No tighter band is published. | 3V3 ___ V Myo ___ V | ☐P ☐F |
 | 3 | `STATUS` with no kit. | State IDLE, fault none, stage RIG_BRINGUP, kit `none`. | ___ | ☐P ☐F |
 | 4 | Kit ID, elbow resistor (10 kΩ). | A1 ≈ 1.65 V (ADC ≈ 2048). Kit `elbow`. | V ___ ADC ___ | ☐P ☐F |
 | 5 | Kit ID, knee resistor (22 kΩ). | A1 ≈ 2.27 V (ADC ≈ 2816). Kit `knee`. | V ___ ADC ___ | ☐P ☐F |
@@ -118,8 +120,8 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 ## P1-04 Motor-bus power-up and bus capacitance
 
-**REQ-12, D-017 · F-01, F-09, F-27 · Owner on the day:** EE · **Power:** current-limited 24 V supply.
-**Equipment:** current-limited 24 V supply (limit per seller / GDS68 guidance, **TBD (EE)** if the seller has no figure), isolated scope, multimeter, LCR meter (or a discharge-time rig), Type-C cable and the seller's config tool.
+**REQ-12, D-017 · F-01, F-09, F-27 · Owner on the day:** EE · **Power:** current-limited 24 V supply. **Gate:** D-026 closed, pin order confirmed, polarity metered.
+**Equipment:** current-limited 24 V supply. If neither the GDS68 manual nor the seller states a current limit, do not power the unit and do not invent one. Also an isolated scope, multimeter, LCR meter (or a discharge-time rig), Type-C cable and the seller's config tool.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -127,11 +129,11 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 | 2 | Set the supply to 24 V with its current limit. Release the e-stop. | Relay clicks. `24V_MOTOR` ≈ 24 V at the GDS68 connector. Power LED on. | limit ___ A V ___ | ☐P ☐F |
 | 3 | Read `vbus_voltage` and the firmware version with the Type-C tool. Output free, no command sent. | Matches the meter. Driver in IDLE, **no motion, no closed-loop at boot**. | vbus ___ fw ___ | ☐P ☐F |
 | 4 | Read back every stored setting: `current_lim`, `dc_max_positive_current`, CAN baud, node ID. **PROVISIONAL** (manual). | Values recorded. | ___ | ☐P ☐F |
-| 5 | Scope the power-up inrush once. | Recorded. Fuse F1 does not blow. Value is unpublished (assumption 240–480 A for 50–100 µs). | peak ___ A | ☐P ☐F |
+| 5 | Scope the power-up inrush once. With D-026 fitted, F4 closes only into Ohmite 20J10R. | Fitted: peak ≤ **2.53 A** at 24 V (24 V / 9.5 Ω) or ≤ **3.58 A** at 34 V. That retires the 240–480 A make. The 20 A figure is the **break** rating at 28 V DC. The sheet’s make limit is 120 A NO, at most 28 V and 3 s. Not fitted: there is no SteadyWin inrush number yet, so this step cannot pass and the option is fitted. A scoped peak above 120 A, or above the SteadyWin number once it is written here (___ A), is a fail and the option is fitted. | peak ___ A | ☐P ☐F |
 | 6 | Press the e-stop. | Relay opens, bus falls, power LED off. | ___ | ☐P ☐F |
 | 7 | **Measure bus capacitance C** at the GDS68 power pins with the supply harness disconnected (LCR meter or discharge-time test). | C recorded. (Placeholder assumption was 1000 µF.) | C = ___ µF | ☐P ☐F |
 | 8 | Compute limits from C: e-stop path needs **R·C ≤ 11.6 ms**; the Phase 2 HB_STOP path needs **R·C ≤ 7.5 ms**. Use the measured bleed R (P1-06 step 1). | e-stop path R·C ≤ 11.6 ms. If not, **stop**: EE re-sizes R before P1-05. | R·C = ___ ms | ☐P ☐F |
-| 9 | Release the e-stop again (re-arm). | Power returns at once (no latch in Phase 1). Driver comes up IDLE with no stale command. Firmware stays FAULT until `RESET`. | ___ | ☐P ☐F |
+| 9 | Release the e-stop again (re-arm). | Power returns at once (no latch in Phase 1). If D-026 is fitted, the voltage across 20J10R is about 0 within 1.2 s before any later test commands current. Driver comes up IDLE with no stale command. Firmware stays FAULT until `RESET`. | V_R ___ | ☐P ☐F |
 
 **Pass:** steps 1–9 P. Step 8 gates P1-05.
 
@@ -139,7 +141,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 ## P1-05 E-stop cut test (H01)
 
-**REQ-12, D-007, D-012, D-017 · F-06, F-07, F-08, F-11 · Owner on the day:** EE, QA witnesses · **Power:** 24 V bus on, actuator at ≤ 2 N·m (stage RIG_BRINGUP, kit only, no dummy mass).
+**REQ-12, D-007, D-012, D-017 · F-06, F-07, F-08, F-11 · Owner on the day:** EE, QA witnesses · **Power:** 24 V bus on, actuator at ≤ 2 N·m (stage RIG_BRINGUP, kit only, no dummy mass). **Gate:** D-026 closed, pin order confirmed, polarity metered. With the precharge fitted, do not command torque until the bypass has closed and the voltage across the 10 Ω is near 0. The model puts that inside 1.2 s. Each cut drops the bypass with F4.
 **Equipment:** isolated scope, 2 channels (`24V_MOTOR` at the GDS68 connector; NC #1 contact or coil node as trigger), meter with 4-wire resistance if available.
 **Prerequisites:** P1-02, P1-04 step 8 passed. **Model value (Derived, 6.8 Ω / 1000 µF):** 33.0 ms. Limit is the requirement, not the model.
 
@@ -147,32 +149,34 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 |---|---|---|---|---|
 | 1 | Record bleed R, measured C, supply limit, relay and e-stop part numbers. | Filled in. | R ___ C ___ | ☐P ☐F |
 | 2 | Before the first press: contact resistance of F4 87–30 (closed). | Recorded as the baseline. | ___ mΩ | ☐P ☐F |
-| 3 | **Idle × 10.** Actuator powered, not moving. Press the e-stop. Capture NC #1 opening to `24V_MOTOR` < 1 V. After each press confirm the power LED is off. | **< 1 V within 50 ms, each of 10.** | t1…t10 ___ max ___ ms | ☐P ☐F |
-| 4 | **Moving × 10** at ≤ 2 N·m: 5 at 0.5 rad/s and 5 at 1.0 rad/s. Press the e-stop mid-motion. | **< 1 V within 50 ms, each of 10.** If a reading stays > 1 V, confirm 87–30 is open by continuity before judging. A bus held up by back-EMF is an **ANOMALY** sent to PM with the trace, not a pass. | t1…t10 ___ max ___ ms | ☐P ☐F |
-| 5 | Sense wire open (W28), then the button pressed. | Pin 2 HIGH, firmware latches `ESTOP`. Bus < 1 V within 50 ms (NC #1 is independent). | ___ ms | ☐P ☐F |
-| 6 | Sense wire shorted to LGND, button pressed. | Bus < 1 V within 50 ms. Pin 2 may read LOW (firmware blind). | ___ ms | ☐P ☐F |
-| 7 | With the e-stop pressed: meter across F4 87–30. | Open (no continuity). | ___ | ☐P ☐F |
-| 8 | After the series: contact resistance of 87–30 (closed). Compare with step 2. | Recorded. Any large rise is raised to EE. Limit **TBD (EE)**. | ___ mΩ | ☐P ☐F |
-| 9 | Release and `RESET`, then `ARM`. | Firmware holds FAULT after release; `RESET` → IDLE; ARM is a separate action. | ___ | ☐P ☐F |
-| 10 | **Optional endurance:** 100 presses, contact resistance before and after (TRA T-10). | No weld; resistance change recorded. | ___ | ☐P ☐F |
+| 3 | **Bypass check, before any motor current.** Release the e-stop. Time until the voltage across 20J10R is about 0. Repeat this on **every** later re-arm in this procedure, including each idle release and each moving-test re-arm, before the next press or move. | With D-026 fitted: closes between **0.27 s and 1.2 s**, then the resistor voltage is about **0 V**. If it does not, stop. Do not command torque. | t ___ s V_R ___ | ☐P ☐F |
+| 4 | **Idle × 10.** Actuator powered, not moving. Press the e-stop. Capture NC #1 opening to `24V_MOTOR` < 1 V. After each press confirm the power LED is off. After each release, step 3 passes before the next press. | **< 1 V within 50 ms, each of 10.** | t1…t10 ___ max ___ ms | ☐P ☐F |
+| 5 | **Moving × 10** at ≤ 2 N·m: 5 at 0.5 rad/s and 5 at 1.0 rad/s. Press the e-stop mid-motion. Step 3 has passed on that re-arm before the move. | **< 1 V within 50 ms, each of 10.** If a reading stays > 1 V, confirm 87–30 is open by continuity before judging. A bus held up by back-EMF is an **ANOMALY** sent to PM with the trace, not a pass. | t1…t10 ___ max ___ ms | ☐P ☐F |
+| 6 | Sense wire open (W28), then the button pressed. | Pin 2 HIGH, firmware latches `ESTOP`. Bus < 1 V within 50 ms (NC #1 is independent). | ___ ms | ☐P ☐F |
+| 7 | Sense wire shorted to LGND, button pressed. | Bus < 1 V within 50 ms. Pin 2 may read LOW (firmware blind). | ___ ms | ☐P ☐F |
+| 8 | With the e-stop pressed: meter across F4 87–30. | Open (no continuity). | ___ | ☐P ☐F |
+| 9 | After the series: contact resistance of 87–30 (closed). Compare with step 2. | Recorded. The F4 sheet we use states no mΩ limit. Hold if the after value is higher than the before value. | ___ mΩ | ☐P ☐F |
+| 10 | Release and `RESET`, then `ARM`. Step 3 again before any motion. | Firmware holds FAULT after release; `RESET` → IDLE; ARM is a separate action. Bypass check passed. | ___ | ☐P ☐F |
+| 11 | **Optional endurance:** 100 presses, contact resistance before and after (TRA T-10). Step 3 on every release before the next press. | No weld; resistance change recorded. | ___ | ☐P ☐F |
+| 12 | **Cut, then immediate re-arm.** Scope the bus current and the bypass coil or the bypass contact. Press the e-stop, then release and re-close F4 at once. Step 3 then passes before anything commands current. | With the precharge fitted: make peak ≤ **2.53 A** at 24 V, and the bypass is **open** at the moment F4 closes. A closed bypass, or a peak above 2.53 A, is a fail. | peak ___ A bypass open Y/N | ☐P ☐F |
 
-**Pass:** steps 3 to 7 and 9 P: 20 of 20 captures below 1 V within 50 ms. **Fail:** any capture ≥ 50 ms, any bus above 1 V with 87–30 closed, any weld. Stop, open an issue.
+**Pass:** steps 3 to 8, 10, and 12 P: 20 of 20 captures below 1 V within 50 ms, every re-arm shows the 10 Ω near 0 V inside 1.2 s before any motor current, and the immediate re-arm make stays inside 2.53 A with the bypass open. **Fail:** any capture ≥ 50 ms, any bus above 1 V with 87–30 closed, any weld, any re-arm make above 2.53 A, or a bypass that is already closed at the make or that never closes. Stop, open an issue.
 
 ---
 
 ## P1-06 Bleed discharge and resistor stress
 
-**REQ-12, D-017 · F-09, F-10 · Owner on the day:** EE · **Power:** 24 V bus.
+**REQ-12, D-017 · F-09, F-10 · Owner on the day:** EE · **Power:** 24 V bus. **Gate:** D-026 closed, pin order confirmed, polarity metered.
 **Equipment:** isolated scope, meter, thermocouple or IR thermometer, resistor datasheet.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
-| 1 | Bleed resistor cold: measure R. Read its pulse-energy rating from the datasheet. | About 6.8 Ω (placeholder). Pulse rating ≥ ½·C·34² (0.58 J at 1000 µF) and covers the V²/R peak (170 W). Part: **TBD (EE)**. | R ___ Ω rating ___ J | ☐P ☐F |
+| 1 | Bleed resistor cold: measure R with an ohmmeter. Read its pulse-energy rating from the datasheet. | **2.7 Ω ±5 %** (2.57–2.84 Ω), Ohmite RH3R0DB2R70J, listed energy **6.87 J** (floor 2.6 J). A marking without a meter reading is not a pass. Sacrificial. | R ___ Ω rating ___ J | ☐P ☐F |
 | 2 | Bleed not on the live bus: relay closed (e-stop released), measure the voltage across the resistor. | ≈ 0 V (87a open). No continuous load. | ___ V | ☐P ☐F |
-| 3 | Discharge from 24 V, stationary, 5 times. Time from relay opening to < 1 V. Fit τ. | τ ≈ R × C. Tolerance **TBD (EE)**. Decay time to 1 V from 24 V is ≈ R·C·ln 24. | τ ___ ms t ___ ms | ☐P ☐F |
-| 4 | Ten discharges back to back. Measure case temperature and R after. | No discolouration or smell. R unchanged within **TBD (EE)**. | T ___ °C R ___ Ω | ☐P ☐F |
+| 3 | Discharge from 24 V and from 34 V, stationary, 5 times. Time from relay opening to < 1 V. Fit τ. | τ ≈ R × C. Pass band is the part tolerance, **±5 %**, on R, and C within ±20 % of the P1-04 value. Decay to 1 V is R·C·ln(V/1). | τ ___ ms t ___ ms | ☐P ☐F |
+| 4 | Ten discharges back to back. Measure case temperature and R after. | No discolouration or smell. R stays inside **±5 %** of the cold reading (the part tolerance). | T ___ °C R ___ Ω | ☐P ☐F |
 | 5 | **Reference case:** disconnect the resistor, press the e-stop, time the bus to < 1 V. Reconnect. | Takes seconds, far over 50 ms. This shows that step 3 would catch a bleed that has failed open. | ___ s | ☐P ☐F |
-| 6 | Re-run P1-05 step 3 once after reconnecting. | < 1 V within 50 ms. | ___ ms | ☐P ☐F |
+| 6 | Re-run the P1-05 idle cut once after reconnecting, including the bypass-closed check on the re-arm. | < 1 V within 50 ms, and the 10 Ω voltage is about 0 before any current command. | ___ ms | ☐P ☐F |
 
 **Pass:** steps 1–4 and 6 P.
 
@@ -180,13 +184,14 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 ## P1-07 Current-limited first spin, ≤ 2 N·m
 
-**REQ-03, REQ-06 · F-01, F-19, F-24 · Owner on the day:** SW + EE · **Power:** current-limited supply, stage `RIG_BRINGUP`.
-**Prerequisites:** P1-01 to P1-06 passed. **Needs firmware not on `main`:** CAN driver and controller (torque is 0 on `main`). **PROVISIONAL** until the manual arrives.
-**Setup:** kit only, **no dummy mass** (kit gravity torque is below 2 N·m: elbow 0.23 kg at 0.12 m, knee 0.35 kg at 0.19 m, estimates). The driver stored limit is set to about 2 A for this run (the 1.00 N·m/A constant is unverified, TRA T-07). Operator holds the e-stop. Nobody in the lever sweep.
+**REQ-03, REQ-06 · F-01, F-19, F-24 · Owner on the day:** SW + EE · **Power:** current-limited supply, stage `RIG_BRINGUP`. **Gate:** D-026 closed, pin order confirmed, polarity metered.
+**Prerequisites:** P1-01 to P1-06 passed, and T2 in `electronics/bringup.md` passed on the real driver (`LIMIT_MISMATCH` on a deliberate mismatch, then ARM allowed on a match). `LIMIT_UNVERIFIED` or `LIMIT_NO_REPLY` blocks this procedure. **Needs firmware not on `main`:** CAN driver and controller (torque is 0 on `main`). The 6 A and 30 A driver figures are provisional from the manual named for the GIM6010-8.
+**Setup:** kit only, **no dummy mass**. Output clamped to a torque arm and a load cell for step 0, then the arm goes back on for the free spin. The stored `current_lim` for this run is **1.0 A**. That stays at or under 2 N·m if the torque constant is as high as 2.0 N·m/A (twice the unverified 1.00), and it is only 0.47 N·m if the constant is 0.47 N·m/A. Do not use 2 A ≈ 2 N·m. Operator holds the e-stop. Nobody in the lever sweep.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
-| 1 | `STATUS`. | RIG_BRINGUP, correct kit, no fault. Effective torque cap 2.0 N·m, speed cap 2.0 rad/s. | ___ | ☐P ☐F |
+| 0 | Load cell, before any free spin. `current_lim` = 1.0 A. Command 2× from the host. | Measured torque ≤ **2.0 N·m**. If it is higher, stop. Do not free-spin. | torque ___ N·m | ☐P ☐F |
+| 1 | `STATUS`. | RIG_BRINGUP, correct kit, no fault. Effective torque cap 2.0 N·m, speed cap 2.0 rad/s. `current_lim` still 1.0 A. | ___ | ☐P ☐F |
 | 2 | Command a very small move toward flexion, well inside the soft range, with a long `SET TIME`. | Joint moves toward **flexion** (+1 N·m must flex). Log shows positive torque with positive angle change. | torque ___ Δangle ___ | ☐P ☐F |
 | 3 | Record supply current and bus voltage during the move. | Below the supply limit. No sag trip. | I ___ A V ___ | ☐P ☐F |
 | 4 | Increase the move size and speed in steps up to the soft range. Planned peak stays ≤ 1.6 rad/s. | `torque_est_nm` ≤ 2.0 N·m (estimate accuracy unverified). No fault. No unexpected motion. | max torque ___ max ω ___ | ☐P ☐F |
@@ -198,7 +203,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 ## P1-08 Encoder, range and limit checks
 
-**REQ-01, 02, 10, 15, D-016 · F-19, F-20 · Owner on the day:** ME + SW · **Power:** bus off for steps 1–5, then ≤ 2 N·m.
+**REQ-01, 02, 10, 15, D-016 · F-19, F-20 · Owner on the day:** ME + SW · **Power:** bus off for steps 1–5, then ≤ 2 N·m. **Gate for steps 6 and 7:** D-026 closed, pin order confirmed, polarity metered.
 **Equipment:** protractor or digital angle gauge, spring scale, firmware tag carrying the D-016 limits (record which tag).
 
 | # | Action | Expected result | Record | P/F |
@@ -218,17 +223,17 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 ## P1-09 Driver current limit and bus current (D-019, REQ-20 bench evidence)
 
 **REQ-03, 04, 05, 20, D-009, D-019 · F-02, F-03, F-04 · Owner on the day:** EE + SW, QA witnesses.
-**Prerequisites:** P1-07 passed. **PROVISIONAL:** everything here depends on the manual's CAN protocol. A bench tool sends raw frames; the firmware supervisor is not in this loop.
+**Prerequisites:** P1-07 passed, including the load-cell step. **Gate:** D-026 closed, pin order confirmed, polarity metered. **PROVISIONAL:** everything here depends on the manual's CAN protocol. A bench tool sends raw frames; the firmware supervisor is not in this loop. The 6 A supply cap is a GIM6010-manual figure, not a confirmed GIM8108 rating.
 **Equipment:** output clamped to a torque arm with a load cell (rig arm removed), bus-current logger, Type-C tool, e-stop. **Step up one stage at a time; QA reviews the numbers before the next stage.**
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
 | 1 | Read the stored `current_lim` and `dc_max_positive_current`. | Recorded. Suggested (D-019): 8 A elbow, 16 A knee, supply cap ~6 A. | ___ | ☐P ☐F |
-| 2 | **Stage 1:** set `current_lim` ≈ 2 A. From the host command **2×** the limit (≈ 4 N·m request). Measure torque on the load cell. | Torque stays at or below the limit (tolerance **TBD (EE/ME)**). Real N·m per A is unverified. | limit ___ A torque ___ N·m | ☐P ☐F |
+| 2 | **Stage 1** was P1-07 step 0, at 1.0 A, before the free spin. Record that torque here. Do not repeat it at 2 A. | Torque ≤ 2.0 N·m at 1.0 A. | limit 1.0 A torque ___ N·m | ☐P ☐F |
 | 3 | Send `Set_Limits` with a higher value. Observe the torque and the driver state. | **Record it** (informational): the manual says it can overwrite (TRA T-07). This is the F-02 finding. | overwritten Y / N | ☐P ☐F |
 | 4 | Reboot the driver. Read the limit back. | Stored value restored. | ___ | ☐P ☐F |
 | 5 | **Stage 2 (elbow kit, 8 A):** command 2×. Hold at the limit, then move at 1.6 rad/s. Log bus current. | Torque ≤ ~8 N·m. Bus current model: 1.0–1.5 A holding, 1.6–2.1 A moving (TRA T-09). Within the ~6 A cap. | hold ___ A move ___ A | ☐P ☐F |
-| 6 | **Stage 3 (knee kit, 16 A)**, only after QA reviews stage 2: command 2×. Hold, then move at 1.6 rad/s. | Torque ≤ ~16 N·m. Model: 3.9–6.0 A holding, 5.1–7.1 A moving. **Bus current ≤ ~6 A cap, no PSU hiccup (6.5 A rating), F1 (7.5 A) does not blow.** | hold ___ A move ___ A | ☐P ☐F |
+| 6 | **Stage 3 (knee kit, 16 A)**, only after QA reviews stage 2, and only on a PSU that the ELE-10 model fits. Command 2×. Hold, then move at 1.6 rad/s. | Model (`electronics/sim/bus_current.csv`): moving at 1.6 rad/s is **5.09 A** at 0.439 Ω and **7.14 A** at 0.67 Ω. 7.14 A is over the LRS-150-24’s 6.5 A, so this stage does not run on that PSU. Phase 2 line is Mean Well **LRS-200-24**, 8.8 A. F1 is 099707.5WXN, 7.5 A, 58 V DC. The ~6 A driver cap is provisional from the GIM6010-named manual. | hold ___ A move ___ A PSU ___ | ☐P ☐F |
 | 7 | Swap kit (elbow ↔ knee). Confirm the stored limit follows the kit. | Elbow kit never carries the 16 A value. | ___ | ☐P ☐F |
 | 8 | Power-cycle the driver and the Teensy. | Stored limits unchanged. | ___ | ☐P ☐F |
 
@@ -238,7 +243,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 ## P1-10 Regen clamp and PSU behaviour (QA-F-29)
 
-**REQ-12 · F-04, F-12 · Owner on the day:** EE · **Prerequisites:** P1-05, P1-06, P1-09 stage 2 passed. Dummy mass 1.8 kg (elbow) or 2.5 kg (knee) only. Stage `RIG_FULL`.
+**REQ-12 · F-04, F-12 · Owner on the day:** EE · **Gate:** D-026 closed, pin order confirmed, polarity metered. **Prerequisites:** P1-05, P1-06, P1-09 stage 2 passed. Dummy mass 1.8 kg (elbow) or 2.5 kg (knee) only. Stage `RIG_FULL`.
 **Equipment:** isolated scope on the bus, thermocouple on the dump resistor and its heat plate, meter on the PSU output.
 
 | # | Action | Expected result | Record | P/F |
@@ -255,7 +260,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 ## P1-11 Supervisor trip tests on the rig (S01–S10)
 
 **REQ-03, 04, 06, 08, 10, 12, 13, 14, D-015 · F-01, F-08, F-18, F-19, F-25 · Owner on the day:** SW + QA.
-**Build:** test build with `BUYN_ENABLE_FAULT_INJECT` (release builds ignore `FAULT_INJECT`). **Run each row first at ≤ 2 N·m (RIG_BRINGUP, kit only), then repeat rows 3, 5, 6, 9 at the kit limit (RIG_FULL, dummy mass).** No electrodes on a person. **PROVISIONAL:** needs the CAN driver and supervisor checks from Software's PRs.
+**Build:** test build with `BUYN_ENABLE_FAULT_INJECT` (release builds ignore `FAULT_INJECT`). **Gate:** D-026 closed, pin order confirmed, polarity metered. **Run each row first at ≤ 2 N·m (RIG_BRINGUP, kit only), then repeat rows 3, 5, 6, 9 at the kit limit (RIG_FULL, dummy mass).** No electrodes on a person. The ≤ 2 N·m cap lifts for the second pass only after the comm-loss row has passed. **PROVISIONAL:** needs the CAN driver and supervisor checks from Software's PRs.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -285,7 +290,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 |---|---|---|---|---|
 | 1 | Record bank label and state of charge. | Recorded. | ___ | ☐P ☐F |
 | 2 | Bring the device to ARMED with `LOG ON`. (ASSIST is not reachable on `main`: soak in ARMED and note it. Repeat in ASSIST when Software's week-7 PR lands.) | State ARMED, log running. | ___ | ☐P ☐F |
-| 3 | Soak for the set duration (**TBD (EE)**: the repo gives no minutes). | Bank stays on for the whole soak. `t_ms` never resets. | duration ___ min | ☐P ☐F |
+| 3 | Soak for the whole ARMED interval and the whole ASSIST interval. Record the minutes. The Anker page states no minute limit. | Bank stays on for both intervals. `t_ms` never resets. | duration ___ min | ☐P ☐F |
 | 4 | If the bank drops out: enable its trickle (low-current) mode and repeat from step 2. | Soak completes with trickle on. | mode ___ | ☐P ☐F |
 
 **Pass:** a full soak with no drop-out. **Fail:** any drop-out in the final configuration. No electrode run until this passes (and P1-02 on the same assembly).
@@ -295,7 +300,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 ## P1-13 10-minute `LOG ON` soak
 
 **REQ-19, REQ-14 (timing) · F-26 · Owner on the day:** SW.
-**Setup:** rig powered, kit fitted, stage `RIG_BRINGUP`, `tools/serial_logger.py` writing `data/YYYYMMDD_P1-13_run<N>.csv`. Small moves at ≤ 2 N·m about once a minute to put real load on the CAN path.
+**Setup:** rig powered, kit fitted, stage `RIG_BRINGUP`. **Gate:** D-026 closed, pin order confirmed, polarity metered. `tools/serial_logger.py` writing `data/YYYYMMDD_P1-13_run<N>.csv`. Small moves at ≤ 2 N·m about once a minute to put real load on the CAN path.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -345,7 +350,7 @@ PY
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
 | 1 | Add up part prices only (no shipping, tax or lab stock, per D-010) from `docs/budget.md`, `docs/bom_mechanical.md`, `electronics/bom_electronics.md`, and `docs/china/shopping_list.md` when merged. | **Phase 1 ≤ $550. Phase 1+2 ≤ $700.** | P1 $___ P1+2 $___ | ☐P ☐F |
-| 2 | Cross-check the known add-ons: CAD +$0.84 (M4×20 bolts), D-012 latch/opto parts ($1.35 to ~$5.82), the 6.8 Ω pulse resistor (**TBD (EE)** price), the heat plate (**TBD (PM)** price). | Included in the total. `docs/budget.md` showed $684.11 on `main`. | ___ | ☐P ☐F |
+| 2 | Cross-check the known add-ons: CAD +$0.84 (M4×20 bolts), D-012 latch/opto parts ($1.35 to ~$5.82), the D-021 2.7 Ω resistor (no shop price on the Ohmite page; leave it out of the dollar total), the heat plate (**TBD (PM)** price). | Included in the total. `docs/budget.md` showed $684.11 on `main`. | ___ | ☐P ☐F |
 | 3 | Check receipts against prices after purchase. | Each receipt photo is in `docs/china/` and matches. | ___ | ☐P ☐F |
 
 **Pass:** both caps met with a receipt for every line.

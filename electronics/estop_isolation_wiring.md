@@ -62,7 +62,7 @@ flowchart TB
 
   subgraph logic["Logic side"]
     LAP["Laptop on battery, not into the Teensy"]
-    BANK["Anker A1229 into VIN, pads cut"]
+    BANK["Anker 313, Phase 1 electrode runs only"]
     TEEN["Teensy 4.1"]
     NC2["E-stop NC #2"]
     MYO["MyoWare, 3.3 V, clamps"]
@@ -125,9 +125,12 @@ The clamp is across W11 only. Diode cathode on pin 86, diode anode to the SMAJ33
 | W14 | 24V_SW | MBR1645G cathode | 7.5 A fuse line | 18 AWG | Yellow | Ferrule. Schottky does not bypass the relay |
 | W15 | 24V_FUSED | 7.5 A fuse load | F4 pin 87, NO | 18 AWG | Yellow | Supply side of the NO contact. Socket must land 87a; confirm on the VCF4-1000 drawing. Not ordered |
 | W16 | 24V_MOTOR | F4 pin 30, common | TL431 shunt node | 18 AWG | Red | Load side. The NO pair 87–30 opens if the coil loses power |
-| W17 | BLEED_87A | F4 pin 87a, NC | Bleed resistor | 20 AWG | Red | Closed to pin 30 only while the coil is off. Resistor not ordered |
+| W17 | BLEED_87A | F4 pin 87a, NC | Littelfuse 0997004.WXN, then the D-021 2.7 Ω bleed | 20 AWG | Red | Fuse then resistor. Closed to pin 30 only while the coil is off. Not ordered |
 | W18 | BLEED_0V | Bleed resistor | PSU −V | 20 AWG | Black | No continuous bleeder across the live bus |
-| W19 | 24V_ACT | Shunt node | GDS68 V+ | 18 AWG | Red | Actuator power connector TBD. Was W17; same ends |
+| W19 | 24V_ACT | Shunt node | GDS68 V+ | 18 AWG | Red | Through the XT30 (2+2) power pins. Pin order TBD. Was W17; same ends |
+| W19b | 24V_PRE | F4 pin 30 | Driver V+, through the TCO then Ohmite 20J10R | 18 AWG | Red | **D-026, fit-if-needed.** Panasonic EYP2BN082 then 10 Ω. Bypass shorts both |
+| W19c | BYPASS | Across the TCO and 20J10R | Second F4 NO, 30–87 | 18 AWG | Red | Coil fed from pin 30 through the on-delay. Opens when F4 cuts |
+| W19d | BLEED_DIODE | Driver V+ | F4 pin 30 | MBR1645G | — | Anode at the driver, cathode at pin 30. Bleed does not go through 10 Ω |
 | W20 | GND_MOT | GDS68 GND | PSU −V | 18 AWG | Black | Actuator connector TBD, ferrule at the PSU. Was W18; same ends |
 | W21 | 24V_LED | Shunt node | Power LED, then PSU −V | 24 AWG | Red / black | LED resistor local. LED is on 24V_MOTOR, after the relay. Was W19; same ends |
 
@@ -142,7 +145,7 @@ The shunt (TL431, IRL540N, four HSA5022RJ as 2s2p) is wired at the W16/W19 node,
 | Wire | Net | From | To | Gauge | Colour | End |
 |---|---|---|---|---|---|---|
 | W22 | CAN_H | ISO1042 CANH | GDS68 CAN_H | 24 AWG | White | Twisted with W23. Actuator plug TBD. Was W20; same ends |
-| W23 | CAN_L | ISO1042 CANL | GDS68 CAN_L | 24 AWG | Green | 120 Ω at the actuator end unless the GDS68 terminator is built-in and switchable (TBD). Was W21; same ends |
+| W23 | CAN_L | ISO1042 CANL | GDS68 CAN_L | 24 AWG | Green | The Click’s R2 and R3 (60.4 Ω each) are the only bus resistor. Plus the driver’s `enable_r120`. No discrete 120 Ω. About 40 Ω powered is a reject. Was W21; same ends |
 
 ### Logic side, per D-007 and REQ-16
 
@@ -150,7 +153,7 @@ The shunt (TL431, IRL540N, four HSA5022RJ as 2s2p) is wired at the W16/W19 node,
 |---|---|---|---|---|---|---|
 | W24 | USB_HOST | Laptop USB | Adafruit #2107 host port | as supplied | — | Data and host power into the isolator only. Was W22; same ends |
 | W25 | USB_DEV | #2107 device port | Teensy USB | as supplied | — | **Data only.** VUSB–VIN pads cut so this cable does not power the Teensy. Was W23; same ends |
-| W26 | VIN_5V | Anker A1229 USB-A +5 V | Teensy VIN | 22 AWG | Red | Logic side. Pads cut. Bank not on a charger. Do not plug the Teensy USB plug into the laptop. Was W24; same ends |
+| W26 | VIN_5V | Anker 313, Phase 1 electrode runs only | Teensy VIN | 22 AWG | Red | Logic side. Pads cut. Bank not on a charger. Not used on a rig-only run. Do not plug the Teensy USB plug into the laptop. Was W24; same ends |
 | W27 | LGND_BANK | Power bank GND | Teensy GND | 22 AWG | Black, tagged LGND | Same. Was W25; same ends |
 | W28 | ESTOP_SENSE | Teensy pin 2 | E-stop NC #2, terminal A | 24 AWG | Violet | INPUT_PULLUP to 3.3 V. No pull-down. Per D-007. Was W26; same ends |
 | W29 | ESTOP_LGND | NC #2, terminal B | Logic GND | 24 AWG | Black, tagged LGND | Released and intact = pin 2 LOW. Pressed, or this wire open, = pin 2 HIGH. Was W27; same ends |
@@ -189,11 +192,72 @@ The TE F4 1 Form C sheet gives operate time **7 ms typical** and release time **
 
 The GDS68 input capacitance is still **TBD**. SteadyWin GIM8108-8 使用手册 rev 1.4, sections 2.2, 2.3, and 2.4.1, and the GIM6010-8 manual rev 2.2 do not state a bus capacitance. Measure C at the GDS68 power pins with the supply harness disconnected before R is frozen.
 
-**D-017. PLACEHOLDER 2.7 Ω**, Ohmite RH3R0DB2R70J, in series with Littelfuse 0287004 (4 A, 32 V DC). 6.8 Ω misses the about-45 ms HB_STOP budget once resistor tolerance, capacitor tolerance, and a hot rise are stacked. 2.7 Ω at 1000 µF decays from 34 V to 1 V in 9.5 ms and still fits that budget if the hot resistance stays under about 1.8× nominal. The hot factor is not on the Ohmite page.
+**D-021. PLACEHOLDER 2.7 Ω**, Ohmite RH3R0DB2R70J, in series with Littelfuse 0997004.WXN (4 A, 58 V DC, I²t 17 A²s). The 32 V ATOF part is not used: 34 V is above 32 V. The resistor is sacrificial. 12.6 A at 34 V is near its 13.24 A fusing current, so H01 before every session is mandatory. 6.8 Ω misses the about-45 ms HB_STOP budget once resistor tolerance, capacitor tolerance, and a hot rise are stacked. 2.7 Ω at 1000 µF decays from 34 V to 1 V in 9.5 ms and still fits that budget if the hot resistance stays under about 1.8× nominal. The hot factor is not on the Ohmite page.
 
-At 24 V this resistor would draw about **8.9 A** and **210 W** if the contact overlap or a miswire put it across the live bus. The 7.5 A fuse does not clear that. The 4 A fuse does: its I²t is 14 A²s and the wanted pulse is about 0.5 A²s, while 8.9 A is above 200 % of 4 A, which the ATOF table opens in at most 5 s. Energy to rate is ½CV² plus 0.71 J regen, about **1.29 J** at 1000 µF, and the part is rated **6.87 J** (more than 2×). At most 6 cuts per minute. W18 lands on the PSU −V terminal, not through the coil or buck return.
+At 24 V this resistor would draw about **8.9 A** and **210 W** if the contact overlap or a miswire put it across the live bus. The 7.5 A fuse does not clear that. The 4 A, 58 V fuse does: its I²t is 17 A²s and the wanted pulse is about 0.5 A²s, while 8.9 A is above 200 % of 4 A. Energy to rate is ½CV² plus 0.71 J regen, about **1.29 J** at 1000 µF, and the part is rated **6.87 J** (more than 2×). At most 6 cuts per minute. W18 lands on the PSU −V terminal, not through the coil or buck return.
 
-W17 and W18 are that bleed: 24V_MOTOR (pin 30) through 87a, the 4 A fuse, and the resistor, to −V, and only while the relay is open.
+W17 and W18 are that bleed: 24V_MOTOR (pin 30) through 87a, the 4 A 58 V fuse in holder 0FHM0001SXJ, and the resistor, to −V, and only while the relay is open.
+
+### XT30 (2+2) cable
+
+Provisional. Driver side is AMASS **XT30PB(2+2)-M**. Cable end is **XT30(2+2)-F**. Power and the CAN pair are in one housing. Pin order is **TBD** until the confirmed GIM8108-8 manual is in hand. The manual on file is `GDS68_manual_CN_named_GIM6010-8_rev2.2`, and that name is unverified for this motor. Price is **TBD**. Nothing is ordered.
+
+### Driver notes, provisional
+
+From that same manual, not yet confirmed for the GIM8108-8:
+
+- Factory CAN default is **500 kbps**. Maximum is **1 Mbps**. IF-05 stays **1 Mbps**. The bench-config route, and only that route, sets `odrv0.can.config.baud_rate` to 1 Mbps and `can.config.enable_r120` over USB-C through the Adafruit 2107, and saves, before D-026 closes. Then it powers down. No electrode lead and no person are connected for that session.
+- The ISO1042-end terminator is already on the Click. Schematic v100 ([PDF](https://download.mikroe.com/documents/add-on-boards/click/can_isolator_2_click/CAN_Isolator_2_click_v100_Schematic.PDF)) fits **R2** and **R3**, 60.4 Ω each, with 4700 pF to the bus ground. That is 120.8 Ω, and those resistors are not behind a jumper. Do not add a discrete 120 Ω. The driver’s terminator is off until it is powered, so CANH–CANL is about **120 Ω** unpowered. About **60 Ω** is read only with the driver powered and `enable_r120` on, after D-026. About 40 Ω is a reject.
+- No reverse-polarity protection. Do not crimp, build, or mate the XT30 cable until the pin order is confirmed from the GIM8108-8 manual. Meter 24 V polarity at the plug before mating. Never hot-plug.
+- Section 2.3 of the manual on file: **15–48 V** rated, **12–72 V** absolute, rated **6 A**, maximum line current **30 A**. That manual is named for the GIM6010-8, so 6 A and 30 A stay provisional until a GIM8108-8 page is in hand. Section 1.2 (10.5 A, 25 A stall, 0.47 N·m/A) is not used for cap math.
+- For Software, D-019: `Set_Limits` **0x00F** is write-only. Read-back is likely `RxSdo` **0x004** opcode 0 with the endpoint id from the firmware-version endpoints JSON. That path is **unconfirmed**.
+
+### D-026 precharge, fit-if-needed
+
+The manual warns that switching one supply line causes an inrush that can destroy the driver. An NTC in the 0.5–2.5 Ω band does not do this job: at light load it stays near its cold resistance, so a 1 Ω part drops about 2 V at 2 A, and a cold resistance low enough for a 1 V drop peaks far above the contact. The ready-to-fit circuit is a precharge resistor plus a bypass relay. It is on the buying list as **fit-if-needed**. It is not in the harness until SteadyWin’s inrush answer, or until 20 December, when fitting is the default. Until that decision, D-026 is not closed. The only way to put voltage on the real driver before then is the bench-config route in `electronics/bringup.md`.
+
+F4’s NO contact still does the cut. Its published break is **20 A at 28 V DC**. On the F4 contact table the limiting continuous current for 1 form C is **60 A NO at 23 °C** and **40 A at 85 °C**, the limiting making current is **120 A NO** (at most 28 V, at most 3 s, make/break 1:10), and the maximum switching voltage on that table is **32 V DC**. The old 240–480 A re-arm assumption is above that 120 A make figure. With this circuit fitted, F4 closes only into the 10 Ω resistor.
+
+**R_pre** is Ohmite **20J10R**, 10 Ω ±5 %, 10 W ([20 series](https://media.digikey.com/pdf/Data%20Sheets/Ohmite%20PDFs/20%20Series.pdf)). The sheet’s short-time overload for this wattage is 10× rated power for 5 s, which is 100 W for 5 s, or 500 J. It sits from F4 pin 30 to the driver positive, after the thermal cutoff below. Peak at 24 V is 24/10 = **2.4 A** (2.53 A at 9.5 Ω). Peak at 34 V is **3.4 A** (3.58 A at 9.5 Ω). Energy in the resistor for an empty cap is ½CV²: **1.27 J** at 2200 µF and 34 V, and **1.53 J** at the +20 % capacitance corner. Twenty pulses, the P1-05 count, are **25.4 J**. At one pulse per second the average is **1.27 W**, under the 10 W rating. After the bypass closes, the resistor current is the contact drop, not the motor current.
+
+**Thermal cutoff.** Panasonic **EYP2BN082** is in series with the 20J10R, and the bypass contact shorts both of them ([Panasonic TCO](https://media.digikey.com/pdf/Data%20Sheets/Panasonic%20Electronic%20Components/EYP_N,F,E,H,MP,MU_Series.pdf)). The N082 row is **50 V DC**, **4 A**, rated functioning temperature **86 °C**, functioning temperature **82±2 °C**. 50 V covers the 34 V clamp. 4 A covers the 3.58 A corner of the precharge pulse. The body of the cutoff is held against the ceramic of the 20J10R with a metal clip, or a thin film of thermal epoxy rated above 86 °C. Do not pot it in a thick blob, and do not bed the resistor in a printed part. When the cutoff opens and the bypass is open, the driver has no path from pin 30. That is the same safe state as an e-stop. The bleed diode still bridges driver-positive to pin 30, so the 87a bleed does not go through the cutoff.
+
+The 20-series derating line runs from 10 W at 25 °C to 0 W at 350 °C, so the implied thermal resistance is (350−25)/10 = **32.5 °C/W**. The sheet does not print a heat capacity. The body is 47.2 mm by 10.0 mm maximum. Taking that cylinder as ceramic at 3.9 g/cm³ and 0.80 J/g·K, neither of which is on the Ohmite page, gives about **11.6 J/K**. `electronics/sim/tco.csv` uses those numbers. Twenty pulses, 25.4 J, raise that mass by about **2.2 °C** if the heat stays in the body. The functioning temperature is about 57 °C above a 25 °C start, so the pulses have about a 25× margin and do not open the cutoff. 25.4 J is also 5 % of the 500 J overload the resistor is already rated for. A stuck-open bypass at 2 A is 40 W. The same model reaches 80 °C in about **16 s** and 150 °C in about **38 s**. The cutoff opens at 82±2 °C, so the body is stopped near 80 °C, before 150 °C and before the 350 °C end of the derating line. Printed plastic stays off the body. Software’s later backstop, not in this package, is a SAFE state if the bus sags more than 2 V below the pre-ARM reading while armed (0x017), with its own IF-07 reason and `ARM_HOLDOFF_PRECHARGE`. The cutoff is the hardware path.
+
+**Bypass** is a second TE **V23134-A0053-C643**. Its NO contact is across R_pre. 6.5 A continuous at 24 V is inside the 40 A at 85 °C continuous figure. The coil, 324 Ω, is fed only from pin 30, through the on-delay, so the contact opens when F4 cuts. No firmware is in that path.
+
+**On-delay, two channels.** The coil of the bypass relay returns to PSU −V through two Infineon **IRLZ44NPbF** MOSFETs in series. Each gate has its own timer, its own TI **TL431BCLP**, and its own TI **LM393P** package. Both MOSFETs must be on before the coil can pull in. Every timer part is powered only from pin 30.
+
+Each channel is the same. Yageo **MFR-25FRF52-56K** (56 kΩ ±1 %) charges its own Nichicon **UVR1H100MDD** (10 µF ±20 %, 50 V; the VR endurance is within ±20 % of the value measured at the start of life). A 1 MΩ bleed sits across that capacitor. The sense divider is **470 kΩ / 100 kΩ**, high enough that the settled capacitor voltage stays above the trip. Feedback is **4.7 MΩ** from the comparator output to the positive input, and that resistor is part of the capacitor load while the output is still low. The TL431B reference is tied to its cathode and biased from pin 30 by 15 kΩ, which is 1.26 mA at 21.6 V, above the 1 mA recommended minimum. Vref is 2.483–2.507 V ([TL431](https://www.ti.com/lit/ds/symlink/tl431.pdf)). The LM393P supply range is 2–30 V ([LM393](https://www.ti.com/lit/ds/symlink/lm393.pdf)), so 24 V ±10 % is inside it. The output pull-up is 22 kΩ and the gate-source resistor is 15 kΩ, which holds the gate at 8.8–10.7 V. One MBR1645G across the coil, cathode at pin 30, catches the spike. Each channel has its own Vishay **1N4148** ([1N4148](https://www.vishay.com/docs/81857/1n4148.pdf), 1.0 V at 10 mA, 25 nA at 20 V), anode on that capacitor and cathode on pin 30, so a cut dumps both capacitors.
+
+`electronics/sim/run_sims.py` solves that capacitor node with the charge resistor, the bleed, the divider, the feedback path into the low output, the comparator bias, and the diode leakage. It asserts that the settled voltage is above the trip. The worst corner at 21.6 V is a settled **18.68 V** against a trip of **14.96 V**, a margin of **3.73 V** (25 % of the trip). At 26.4 V the margin is larger. The earliest delay, with the capacitor still at the 1.0 V diode drop, is **0.276 s**, 2.0× the 0.139 s precharge corner. After 1 s off the residual is about 0.93 V and the next earliest delay is **0.277 s**. The latest corner is 1.14 s. Do not command torque until the bypass has closed and the voltage across 20J10R is near 0, which the model puts inside **1.2 s**.
+
+**Single-fault result.** No one short or open in one channel can pull the coil in early, because the other MOSFET is still off. A fault that only leaves the bypass open is acceptable: P1-05 step 12 catches it before any motor current is commanded.
+
+| Part | Fault | Effect | Safe |
+|---|---|---|---|
+| 56 kΩ charge resistor | short | That capacitor jumps up and that MOSFET turns on at once. The other channel still waits. | yes |
+| 56 kΩ charge resistor | open | That channel never trips. The bypass stays open. | yes, P1-05 |
+| 10 µF | short | That channel never trips. The bypass stays open. | yes, P1-05 |
+| 10 µF | open | That channel’s resistors jump to their DC voltage and that MOSFET turns on at once. The other channel still waits. | yes |
+| 1N4148 | short | That capacitor is tied to pin 30, so that MOSFET turns on at once. The other channel still waits. | yes |
+| 1N4148 | open | That channel may not reset after a cut. The other channel still resets and holds the coil off for its delay. | yes |
+| TL431B | short | That reference is 0 V, so that MOSFET turns on as soon as pin 30 rises. The other channel still waits. | yes |
+| TL431B | open | That reference is lost. That MOSFET may be on or off. The other MOSFET still has to agree. | yes |
+| LM393P output | open | The 22 kΩ pull-up turns that MOSFET on at once. The other channel still waits. | yes |
+| LM393P output | short to 0 V | That MOSFET stays off. The bypass stays open. | yes, P1-05 |
+| 22 kΩ pull-up | short or open | That gate is either at pin 30 or held low. One MOSFET cannot pull the coil in by itself. | yes |
+| IRLZ44N | drain-source short | That device is always on. The other MOSFET still waits. | yes |
+| IRLZ44N | open | The coil cannot pull in. The bypass stays open. | yes, P1-05 |
+| Coil clamp diode | short | The coil is shorted. The bypass stays open. | yes, P1-05 |
+
+**Hot re-arm.** P1-05 re-arms within seconds, up to 20 times. Each cut drops the coil with pin 30, and each 1N4148 resets its own capacitor. The next close is into 10 Ω. After 1 s off the next earliest delay is **0.277 s**. A re-arm that finds the bypass already closed is a fail. The 20J10R pulse above covers that cadence.
+
+**Bleed diode.** With the bypass open, the driver caps would otherwise discharge through 10 Ω and miss 50 ms. An onsemi **MBR1645G** (16 A, 45 V, Vf at most **0.63 V** at 16 A and 25 °C) sits across R_pre, anode at the driver and cathode at pin 30. Reverse voltage during precharge is at most 34 V, under 45 V. Forward current at the bleed peak is 12.6 A, under 16 A, and under the 150 A surge figure. The 87a path is still pin 30, the 4 A fuse, and 2.7 Ω. R_pre is not in it. The e-stop cut is still F4 opening, and the bypass opens with it.
+
+The no-diode corner, R+5 % and C+20 % at 2200 µF, is still **35.4 ms** including the 9 ms relay allowance (`electronics/sim/bleed_diode.csv`). Capacitance on the driver side of the diode uses V(t) − 0.63 V. That decay is **33.7 ms**, and **42.7 ms** with the same 9 ms allowance, still under 50 ms. The 20.95 ms nominal decay to 1 V at 2200 µF and 34 V is the no-diode number.
+
+**34 V break.** The contact’s break figure stops at 28 V, and the table’s maximum switching voltage is 32 V, so a break at the 34 V clamp is outside the sheet. Bring-up records that break. It does not create a 34 V rating. The real driver gets no F4 power-up until D-026 is closed. Nothing is ordered.
 
 H01 also includes the sense wire. Pin 2 is **INPUT_PULLUP** to 3.3 V. There is no pull-down.
 

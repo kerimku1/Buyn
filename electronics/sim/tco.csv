@@ -1,0 +1,6 @@
+case,value
+Rth_C_per_W,32.5
+Cth_J_per_K,11.57
+pulse_rise_C,2.2
+seconds_to_80C_at_40W,16.2
+seconds_to_150C_at_40W,38.0
