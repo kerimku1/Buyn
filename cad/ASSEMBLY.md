@@ -14,7 +14,7 @@ Ream a dowel hole only if the mill missed the size: press Ø4.00 in the ring and
 
 Install eight M4×0.7 × 6.0 mm helical inserts: four in the ring, four in the output adapter. The Ø4.20 drill is already in the STEP. Do not tap those holes in bare 6061.
 
-Do not drill the stator bolts, the cable notch, the flange screws or any centre bore yet. Those are on the printed templates, after the part is in hand.
+The four stator taps, the four head pockets, the Ø60 opening, the flange screws and the three pin holes are already machined. Do not drill them again. The cable notch and the Ø12 centre bores are still on the printed templates.
 
 The cuff lug is an M5 clearance hole. Do not install a heat-set insert in it.
 
@@ -22,24 +22,33 @@ The cuff lug is an M5 clearance hole. Do not install a heat-set insert in it.
 
 ![Actuator seated on the module plate](export/assembly/02_actuator_plate.png)
 
-Bolt the three columns to the module plate (2× M4 each, 8 mm apart). If the seller STEP is still missing, drill the six stator holes and cut the cable notch from `export/templates/module_plate_stator_notch.pdf`. Print at 100%, check the 50 mm bar, and pin the sheet on two column holes. The view is from +Z. Do not mirror it.
+Bolt the three columns to the module plate (2× M4 each, 8 mm apart). The columns are 56.375 mm. The ring is at 26.875 mm and the stator face is 29.5 mm behind the Ø34 face. The Ø57 × 11 cap passes through the Ø60 opening. Whether that cap is the GDS68 is OPEN.
 
-Confirm the notch is the 245° cable exit and that 15 mm of air remains on each side of the bundle (IF-01). Seat the actuator. Do not machine the actuator.
+Seat the plate on the stator face. Do not machine the actuator. Use **4× M3×12** and an M3 washer in the tapped holes at ±67.5° and ±112.5° only. The other four positions have heads standing 3 mm proud. The plate has Ø6.5 × 3.5 blind pockets so it sits flat. Effective thread is 3.65 mm. Provisional torque **0.5 N·m**. Stripe each head.
 
-Print check, before any hole: the 50 mm bar measures 50.0 ± 0.2 mm and the 100 mm bar measures 100.0 ± 0.2 mm. After drilling, with the sheet still pinned, each new hole center is within 0.3 mm of the red mark. Sign the sheet: name, date, both bar readings, and "holes within 0.3 mm".
+The cable notch is 38 mm at 245°, inner edge r = 52.25 mm, inside corners R2. 245° is assumption A4. The nearest hole keeps 4.59 mm of plate.
 
-Stator M4 torque, copied from the seller manual or the STEP: ________ N·m. Recorded by ________ on ________.
-**No power and no load until this line is filled.**
+Print check, before the notch: the 50 mm bar measures 50.0 ± 0.2 mm and the 100 mm bar measures 100.0 ± 0.2 mm. After cutting, with the sheet still pinned, the notch edges are within 0.3 mm of the red mark. Sign the sheet: name, date, both bar readings, and "notch within 0.3 mm".
 
-The column length in the STEP is 83.875 mm for a 55 mm placeholder. If the real actuator length is different, finish the columns to 28.875 mm plus that measured length before this step.
+Paint a torque stripe across each stator screw head and the washer after the 0.5 N·m pass. That torque is provisional. The alloy is still OPEN in "Before first power". Do not use a GIM6010 number.
 
 ## 3. Output adapter, stop pin, stop blocks
 
 ![Output stack with the elbow stop blocks](export/assembly/03_output_stops.png)
 
-Drill the flange screws and the centre bores from the templates once the pattern is trusted. Until the seller STEP arrives, the sheets are the placeholder in `cad/params.py`. Flange screws are M3 and at least M3×16. They pass through the 4 mm spacer and the 6.35 mm adapter. Their tips stay out of the motor.
+Flange screws are **DIN 7984 M3×10**. The holes are Ø3.2. The heads sit in Ø5.7 × 2.3 counterbores. The head is Ø5.5, so the counterbore has 0.10 mm radial clearance. Grip 6.05 mm, engagement 3.95 mm, spare 1.05 mm. The only flange torque is **0.10 N·m**, with **Loctite 222** (low strength, removable with hand tools). Do not use Loctite 648 on these screws. Leave them in for the proof. They are under the hub.
 
-Stack, from the actuator face: spacer, output adapter, distal hub. Dowels first (press in the adapter, slip in the hub), then the four distal IF-02 screws finger-tight. The proximal hub goes on the ring the same way. Torque is in step 4.
+The three Ø4 pins are part of the actuator, at 0°/120°/240°, 2.5–3.5 mm proud, taken as Ø4 ±0.1. The adapter is 8.35 mm, faced from 3/8 in, and sits on the Ø34 face. Three holes, **Ø7.00 × 4.0 deep**, position Ø0.20, take a press-fit DIN 179 bush (WDS 779-2040PS), faced to 4.0 mm. Grind the OD so the interference in the measured hole is 0.002–0.006 mm. Open the bore to Ø4.12–4.14. No epoxy. Do not bond the adapter to the actuator. The mount ceiling is **8 N·m**. The rig stays at or under **2 N·m** until the comm-loss test has been run.
+
+**Go / no-go, before the proof.** With the journal seated and the flange screws at 0.10 N·m, the output must turn by hand through the hard-stop range with no tight spot. Then, actuator powered and unloaded, the no-load current (or the back-drive torque) with this mount fitted must be within **10%** of the same reading taken with the adapter off. Outside 10% means the bearing is preloaded. Stop and reseat before any torque.
+
+**Mount proof, before any rig run.** Both directions, extension and flexion. In each direction, take up the play at 2 N·m and zero the angle there. Raise the torque to **16 N·m**, hold 60 s. From that zero, creep during the hold and the reading after unload must each be ≤ **0.05°**. Then measure the free play each way from the seated position and record the worse side. Write that angle into IF-06 `mount_play_deg` before the first powered run. A crack in a liner fails the proof.
+
+Press the igus GFM-1012-06 into the distal hub, flange toward the proximal hub. The housing bore is Ø12.00 H7, already machined. Before pressing the journal, read hardness on the journal pin end (HRC or HV). Pass is HRC ≥ 58 or HV ≥ 550, which is yield ≥ 1,400 MPa. Record it. Then press the Ø10 × 30 m6 dowel into the ring. The STEP and the drawing are both Ø10.00 H7. If the pin slides in by hand, fit one M3×6 dog-point set screw in the ring against the pin. The pin passes through the proximal hub (Ø10.036, E8) and into the bushing. The stop side load is carried by the actuator bearing in series with the liner and the pin. The bushing bore stays the catalogue size.
+
+**Alignment.** Leave the column bolts and the stator screws snug. Seat the journal in the bushing so the hubs centre. Then torque the column bolts, then the stator screws, then the flange screws to **0.10 N·m** with Loctite 222. An optional match-drilled dowel between the plate and the bench can lock that position.
+
+Stack, from the Ø34 face: adapter, distal hub. Kit IF-02 dowels first, then four **M4×14** screws. The insert is seated flush with the outer face, seating depth 6.0 mm, and the screw engages that full 6.0 mm. The tip stays 0.70 mm inside. The adapter overhang is 0.7 mm above the Ø50 pilot and 4.0 mm above the Ø60 flat. The proximal hub uses the same M4×14 screws into the ring. Torque is in step 4.
 
 Stop blocks and the pin, one stop at a time. The pin is Ø5 × 16 hardened, through the lobe and 9.65 mm into the blind bore. The bore opens toward the hub. If the pin will not enter, the block is upside down.
 
@@ -64,7 +73,7 @@ The engraved mark has to match the stop. The bolt spacing is different on each b
 
 Fit the proximal lever on the elbow hub and the distal lever on the distal hub. Two M5×20 screws and one Ø4 × 12 dowel on each lever. The forearm cuff uses the slot (stations 150 / 170 / 190 mm). The upper-arm cuff sits at 120 mm. Foam toward the limb. Straps are 25.4 mm hook-and-loop.
 
-Torque every IF-02 screw to **2.5 N·m** with a calibrated driver, 3 mm hex (mech_calcs §4, preload 3.1 kN, K = 0.2). One pass at 1.5 N·m, then 2.5 N·m, in a cross. Eight screws for the elbow kit. Record the driver ID. The lever M5 screws are **4.5 N·m** (mech_calcs §3). The M3 flange screws, once the seller STEP confirms the length, are **1.0 N·m** (K = 0.2, about 60% of the M3 8.8 proof load). Stator-screw torque waits on that same STEP.
+Torque every IF-02 screw to **2.5 N·m** with a calibrated driver, 3 mm hex (mech_calcs §4, preload 3.1 kN, K = 0.2). The screws are M4×14. One pass at 1.5 N·m, then 2.5 N·m, in a cross. Eight screws for the elbow kit. Record the driver ID. The lever M5 screws are **4.5 N·m** (mech_calcs §3). Flange screws are **0.10 N·m** with Loctite 222. The four stator screws are **0.5 N·m**, provisional until the housing alloy is known (mech_calcs §4.1). Do not use a GIM6010 torque.
 
 After the final torque, paint a witness line across each IF-02 joint in two places, on opposite sides.
 
@@ -107,7 +116,15 @@ Do this on each fitted hard stop, one at a time, before any powered stop. G4 is 
 
 The kit levers stay off. They were checked at 25 N·m, and their tips are at 0.23 m (elbow) and 0.35 m (knee). The proof uses a separate arm on the distal-hub lever-root holes.
 
-**Fixture.** 6061-T651 bar, 25.4 mm in the plane of rotation by 6.35 mm thick, from 50 mm to 280 mm from the joint axis. Two Ø5.5 holes at 60 mm and 100 mm, the same pair as the distal lever. Bolt it with the two M5 screws. The Ø4 dowel may clock it. Take the six M3 flange screws out, so the actuator flange is not in the load path. The actuator stays unpowered. The distal hub is held only by the hard stop, with BP-01 in place.
+**Fixture.** 6061-T651 bar, 25.4 mm in the plane of rotation by 6.35 mm thick, from 50 mm to 280 mm from the joint axis. Two Ø5.5 holes at 60 mm and 100 mm, the same pair as the distal lever. Bolt it with the two M5 screws. The kit Ø4 dowel may clock it. Leave the six flange screws in. Axial retention: the hub is held to the adapter by the IF-02 M4×14 screws, and the adapter is held to the actuator by the flange screws. The actuator stays unpowered. BP-01 is in place. This supersedes the PR #55 step that took the flange screws out.
+
+**Where 79.0 N·m goes.** Torque: arm → distal hub → stop block → proximal hub. The pins and the flange carry only back-drive drag, not this torque.
+
+**Where the side load goes.** The liner gap can be 0.01 mm and the bushing gap can be 0.0385 mm, so the bushing does not close first. The side load goes through one liner and the pin into the actuator bearing. The bearing carries the full **1,940 N** and needs C0 ≥ **3,880 N**. The pin on that same path needs yield ≥ **966 MPa** and shear ≥ **333 MPa**. Both gate any powered hard-stop strike, not only torque above 8 N·m. A rig run at ≤ 2 N·m with no strike is not blocked. Owner: ME. Deadline: 12 Jan OpenELAB visit. The igus bushing is still 38.8 MPa, SF 2.06, as a journal support only.
+
+**Mount proof.** The 16 N·m hold in step 3 is the mount proof. It is done before any rig run. The 22 N·m sleeve mount is Phase 2.
+
+**Bypass check.** A 0.01 mm indicator between the adapter and the distal hub, along the joint axis. Zero before the load. Pass only if it does not move while the weight is on.
 
 **Load.** g = 9.81 m/s². The bar is 37,100 mm³, 0.100 kg, centroid at 165 mm, so its own moment is 0.16 N·m. Hang **32.15 kg at 250 mm**: 32.15 × 9.81 × 0.250 = 78.85 N·m. Total at the joint is **79.0 N·m**, which is 1.8% over 77.6 N·m and under 5%. Apply it slowly and hold it for 60 s, then unload.
 
@@ -115,7 +132,7 @@ The kit levers stay off. They were checked at 25 N·m, and their tips are at 0.2
 
 **Indicator.** A dial indicator with 0.01 mm resolution or better. Clamp the base to the proximal hub plate, not to the block. Stylus on the stop-block contact face, travel in the tangential load direction. Zero with no weight. Read after unloading. Then the same base, stylus on the pin end. Pass only if both readings are at most 0.02 mm and neither the block nor the pin shows a crack.
 
-**After the proof,** discard that BP-01. Bond a new bumper with Loctite 480, wait the 24 h cure, and repeat the pre-session check (thickness, 0.05 mm feeler, 10 N tug) before the joint is powered. Refit the kit lever at 4.5 N·m. Put the M3 flange screws back only when the seller STEP has confirmed them.
+**After the proof,** discard that BP-01. Bond a new bumper with Loctite 480, wait the 24 h cure, and repeat the pre-session check. Refit the kit lever at 4.5 N·m. The flange screws stayed in. Stripe them at 0.10 N·m if a stripe was broken.
 
 ## Before first power
 
@@ -124,9 +141,21 @@ G4 stays closed until the open lines below are filled. No power and no load unti
 | Item | State | Record |
 |---|---|---|
 | Static proof | Required before power | Pass, date, who. BP-01 replaced after it, pre-session check repeated. |
-| Stator M4 torque | **OPEN.** Nothing to enter until the seller manual or STEP gives the number. | ________ N·m. Recorded by ________ on ________. |
-| Pin yield certificate | **OPEN. PROVISIONAL.** The 1,200 MPa yield stays an assumption. HRC 58–62 on one pin per lot is the interim check only. | Certificate: ________ (not received). Hardness: ________ HRC on pin ________. |
-| Output-flange M3, 1.0 N·m | Waits on the seller STEP. Do not treat it as closed. | Confirmed length and torque: ________. |
+| Stator torque 0.5 N·m | **OPEN.** Provisional until the housing alloy is known. Not from the GIM6010 manual. | Alloy ________. Torque ________ N·m. |
+| Flange torque 0.10 N·m | Installed, with Loctite 222. | Alloy ________. |
+| Housing alloy | **OPEN.** | ________ |
+| Absolute clocking vs the cable | **OPEN.** Pins 0/120/240 and screws 30+k·60 are closed. | Exit ________ |
+| Cable exit (A4, 245°) | **OPEN.** No exit in the STEP. | ________ |
+| Actuator mass | **OPEN.** 0.396 kg is the catalogue-with-driver figure. | ________ kg |
+| Rotor inertia / F8 | **OPEN.** Flange check stays at 22 N·m until the shock torque exists, then uses the larger one. | ________ |
+| Actuator pin material | **OPEN.** Primary check: a SteadyWin material statement. A UCI or Leeb reading on a Ø4 × 3.5 mm pin is a fallback only (Leeb wants a heavy section; UCI dents the flat). One pin at 2,093 N needs yield ≥ **966 MPa** and shear ≥ **333 MPa**. This gates any powered hard-stop strike, the same rule as the bearing row. A run at ≤ 2 N·m with no strike is not blocked. Owner: ME. Deadline: 12 Jan OpenELAB visit. | ________ |
+| Four proud stator heads | **OPEN.** Ask SteadyWin. Pockets clear them. | ________ |
+| Ø57 × 11 cap | **OPEN.** In the STEP. Not confirmed as the GDS68. | ________ |
+| IF-02 tip margin | **OPEN.** Nominal recess 0.70 mm. Length and plate tolerances are not in the repo. | ________ |
+| Journal yield | **Closed by the hardness check** in step 3. HRC ≥ 58 or HV ≥ 550, yield ≥ 1,400 MPa. Bending stress is 165 MPa, SF 8.5. | HRC or HV ________ |
+| Pin-to-stator offset | **OPEN.** QA measured 0.38° in the STEP. At r = 10.2 that is 0.068 mm. Absolute clocking stays open. The model uses one zero for both patterns. | ________ |
+| Actuator bearing part number and C0 | **OPEN.** Owner: ME. Check: SteadyWin part number with C0 ≥ 3,880 N. Deadline: 12 Jan OpenELAB visit. This gates any powered hard-stop strike, in Phase 1 and Phase 2. A run at ≤ 2 N·m with no strike is not blocked. | ________ |
+| Stop-pin certificate | **OPEN.** 1,200 MPa is still assumed. HRC 58–62 is interim. | ________ |
 
 ## 7. Kit-swap checklist
 
