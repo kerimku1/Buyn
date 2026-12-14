@@ -50,16 +50,16 @@ REQ or IF tables was changed to make the model close.
 
 | # | Topic | Choice | Why |
 |---|---|---|---|
-| A1 | Actuator envelope | Ø92 × 55 mm cylinder, mass 0.396 kg noted as catalogue-with-driver | Public GIM8108-8 / GDS68 envelope. The repo only says "~Ø96 class" and TBD-STEP. **Placeholder. Verify on the seller STEP.** |
-| A2 | Stator bolts | 6× M4 clearance on Ø72, phase 15° | Not in the docs. Placeholder pattern, shared by the envelope and the module plate. |
-| A3 | Output flange bolts | 6× M3 clearance on Ø44, phase 15°, on the adapter only | Not in the docs. Placeholder. Not cut into the fixed envelope, because the flange rotates. |
+| A1 | Actuator envelope | Ø34 face at z = 0. Stator face 29.5 mm behind it. STEP max radius 48.0 mm. Drawing circle Ø97 | Mass 0.396 kg is the catalogue-with-driver figure. The Ø57×11 cap is in the STEP; whether it is the GDS68 is OPEN. |
+| A2 | Stator bolts | 8× M3 clearance Ø3.4 on Ø92, phase 22.5° | D-027. Thread depth 6 mm, both faces. Screws are M3×12 with a 0.5 mm washer. Torque is still TBD-STEP. |
+| A3 | Output flange | DIN 7984 M3×10 on Ø25 at 30°+k·60°. Three Ø8.0 × 6.0 pockets on Ø20.4 at 0/120/240°. Pattern position Ø0.40. Sleeves bedded in epoxy. | Adapter is 8.35 mm, faced from 3/8 in, on the Ø34 face. Installed torque 0.10 N·m. |
 | A4 | Cable bundle | Ø8 mm at 245° on the actuator wall | IF-01 is "≥ 15 mm clearance" and does not give a bundle size or a clocking. |
 | A5 | IF-01 notch | 38 mm wide (Ø8 + 15 mm each side), from the actuator OD to the plate edge | Makes the 15 mm side clearance explicit on the module plate. |
 | A6 | Module plate | 120 × 120 × 6.35 mm, plus three ears | The mass budget used 110 × 110 before columns existed. 120 mm plus ears covers the column footprints. |
-| A7 | Columns | 3× 8 mm radial × 12 mm tangential, centred at r = 58, angles 215° / 290° / 325°, 2× M4 at 8 mm spacing | Brings a fixed IF-02 ring onto the output side so the stop tab and the stop block share a plane. The calc's pin is 16 mm and cannot bridge the 55 mm actuator. |
-| A8 | Stack | Actuator face at z = 0, then a 4 mm output spacer, adapter 4–10.35, distal hub plate 10.35–16.70. Proximal hub follows so the bumper centroid stays 8.75 mm off the block base. | The calc's h = 9 mm was "CAD unknown". The 0.25 mm difference from 9 mm is the lug clearance in A10. |
-| A9 | IF-02 bolt | M4×16 socket head, no washer, 2.5 N·m, plus a 4 mm spacer we machine between the output adapter and the actuator face. Ø8 pockets in the spacer take the tips. | 6 mm of insert engagement and 0.5 mm of tip clearance do not both fit in a 6.35 mm plate. M4×12 engages only 5.65 mm. With M4×16 the tip ends at z = 0.70, 0.70 mm clear of the actuator, and 6.35 mm of thread stays in the insert. The actuator is not machined for this. |
-| A10 | Distal lever | Bar from r = 50 to the tip, on a lug on the hub's inner face (world z −6.35 to 0), outside the Ø92 body | The lug is not in the tab plane, so it can pass under the bumpers. M5 couple at r = 60 and r = 100 (pitch 40 mm) so both holes clear the IF-02 dowel at (20, 0) and the actuator. |
+| A7 | Columns | 8 × 12 mm at r = 58. Length 56.375 mm | Ring at 26.875 plus the 29.5 mm stator face. Inner edge r = 54 clears Ø97 by 5.5 mm and the STEP radius 48 by 6.0 mm. |
+| A8 | Stack | Adapter 0–8.35 on the Ø34 face, distal hub 8.35–14.70, proximal inner face 20.525 | h = 9 still lands. Column 56.375 mm. FEA-03..05 are not re-run. |
+| A9 | IF-02 bolt | M4×14, 2.5 N·m | 6.0 mm in the insert. Tip 0.70 mm inside the 8.35 mm plate. Stop bolts stay M4×20 and KNE-EXT M4×16. |
+| A10 | Distal lever | Bar from r = 50 to the tip, on a lug on the hub's inner face (world z −6.35 to 0), outside the Ø97 body | The lug is not in the tab plane, so it can pass under the bumpers. r = 50 is 1.5 mm outside r = 48.5. M5 couple at r = 60 and r = 100. |
 | A11 | Proximal lever | Bar from r = 42, on the outer face of the proximal hub, same M5 stations | Same couple. The ring is only Ø80, so the bolts at r = 60 sit outside it. |
 | A12 | Dowel length | Ø4 × 12, as the mechanical BOM | Two 6.35 mm plates are 12.7 mm, so each end is 0.35 mm below the face. Press Ø4.00 in the module side, slip Ø4.02 in the kit plate. |
 | A13 | Insert drill | Ø4.2 for the steel M4 insert | The docs call for a steel insert and do not give the tap drill. |
@@ -85,24 +85,23 @@ Nothing below is cut into the actuator. When the GIM8108-8 / GDS68 STEP replaces
 
 | Placeholder | Parameters | Parts to re-cut | Drawings | Checks to re-run |
 |---|---|---|---|---|
-| A1 envelope, Ø92 × 55 mm and the length the stack is built on | `ACTUATOR_OD`, `ACTUATOR_LENGTH` | `actuator_envelope`. If the real length or OD changes the output-face stack: `output_spacer`, `output_adapter`, `module_column` (length), `module_plate` (notch vs real OD), `pinch_guard` | `actuator_envelope.svg`, and the plate, column, spacer and guard sheets if those parts move | `python3 cad/build_cad.py` (stop contact, bolt-tip clearance, lever-to-actuator clearance) |
-| A2 stator bolt pattern | `STATOR_BOLT_N`, `STATOR_BOLT_R`, `STATOR_BOLT_D`, `STATOR_BOLT_PHASE_DEG` | `actuator_envelope` (face marks), `module_plate` | `actuator_envelope.svg`, `module_plate.svg` | Bolt circles on the plate and the envelope still match; IF-01 notch still clears the pattern |
-| A3 output flange pattern | `OUTPUT_BOLT_N`, `OUTPUT_BOLT_R`, `OUTPUT_BOLT_D`, `OUTPUT_BOLT_PHASE_DEG` | `output_adapter`, `output_spacer` | `output_adapter.svg`, `output_spacer.svg` | Flange holes line up through adapter and spacer; IF-02 tip pockets still miss the flange screws; bolt-tip check. Flange screws are M3×16 minimum (4 mm spacer + 6.35 mm adapter + thread in the motor); confirm the length on the STEP and put it on the spacer drawing |
+| A1 envelope | `STATOR_FACE_FROM_OUTPUT`, `DRIVER_CAP_L` | `module_column`, `module_plate`, `actuator_envelope` | plate and column sheets | Column 56.375 mm. h = 9 unchanged. |
+| A2 stator pattern, now from D-027 | `STATOR_BOLT_N`, `STATOR_BOLT_R`, `STATOR_BOLT_D`, `STATOR_BOLT_PHASE_DEG` | `actuator_envelope`, `module_plate` | `module_plate.svg` | 8 holes on Ø92 at 22.5°. Notch clearance is printed by the build. |
+| A3 flange | `FLANGE_BOLT_LENGTH`, `ADAPTER_T`, pin holes | `output_adapter` | adapter sheet | M3×10 in a counterbore. One round hole, two slots. |
 | A4 cable size and clocking | `CABLE_D`, `CABLE_ANGLE_DEG`, `CABLE_NOTCH_W` | `actuator_envelope` (nub), `module_plate` (notch) | `actuator_envelope.svg`, `module_plate.svg` | IF-01: 15 mm from the real connector to the plate, the columns and the stator bolts |
-| A7 / A8 column bay and stack, if the real body is not Ø92 × 55 | `COLUMN_ANGLES`, `COLUMN_R`, `SPACER_T`, the z positions derived from `ACTUATOR_LENGTH` | `module_column`, `module_ring` (ears), `output_spacer`, `pinch_guard` | column, ring, spacer, guard sheets | Full `build_cad.py`: stop contact, bolt tips ≥ 0.5 mm clear and ≥ 6 mm engaged, every stop block clamped, columns clear of the levers and the blocks |
+| A7 / A8 column bay and stack | `COLUMN_ANGLES`, `COLUMN_R`, `ADAPTER_T`, `STATOR_FACE_FROM_OUTPUT` | `module_column`, `module_ring`, `pinch_guard` | column, ring, guard sheets | Column 56.375 mm. IF-02 engagement ≥ 6 mm. |
 | A25 pinch guard, because its arc assumes the column angles and the 5.83 mm gap | guard radii and angles in `model.pinch_guard` | `pinch_guard` | `pinch_guard.svg` | Guard still clears the tab sweep and the columns |
 
-Do not machine the actuator to hide a bolt tip or a cable. Clearance stays on the spacer, the adapter, the module plate and the columns.
+Do not machine the actuator to hide a bolt tip or a cable. Clearance stays on the adapter, the module plate and the columns.
 
 ## Drill templates (M-A1)
 
-These features are still TBD-STEP. They are left solid in `cad/RFQ/` and are drilled or machined at assembly from a 1:1 PDF. Print at 100% (no fit-to-page). The 50 mm bar must read 50.0 ± 0.2 mm and the 100 mm bar 100.0 ± 0.2 mm before drilling. After drilling, each hole center is within 0.3 mm of the red mark. Sign the sheet. The pattern is the placeholder in `cad/params.py`. If the seller STEP disagrees, do not drill the placeholder.
+What is still red on the sheet is left solid in `cad/RFQ/` and is drilled or machined at assembly from a 1:1 PDF. Print at 100% (no fit-to-page). The 50 mm bar must read 50.0 ± 0.2 mm and the 100 mm bar 100.0 ± 0.2 mm before drilling. After drilling, each hole center is within 0.3 mm of the red mark. Sign the sheet. The four stator taps, the four head pockets, the Ø60 opening, and the flange screws and pin holes are already in the STEP. Relative clocking is closed. Absolute rotation versus the cable is still open.
 
 | PDF | Part | Drill / machine at assembly | Already in the STEP, used to pin the sheet |
 |---|---|---|---|
-| `export/templates/module_plate_stator_notch.pdf` | Module plate | 6× Ø4.5 stator bolts on Ø72, phase 15°. Cable notch 38 mm wide at 245°. | Column holes Ø4.5 |
-| `export/templates/output_adapter_flange_bore.pdf` | Output adapter | 6× Ø3.4 flange screws on Ø44, phase 15°. Centre bore Ø12. | IF-02 insert drills and Ø4 dowels |
-| `export/templates/output_spacer_flange_bore.pdf` | Output spacer | Same flange screws. Centre bore Ø12. | Ø8 tip pockets |
+| `export/templates/module_plate_stator_notch.pdf` | Module plate | Cable notch 38 mm wide at 245°, inner edge r = 52.25. 245° is assumption A4. | 4× Ø3.4 through, 4× Ø6.5 pockets, Ø60 opening, column holes Ø4.5 |
+| `export/templates/output_adapter_flange_bore.pdf` | Output adapter | Centre bore Ø12. | Pin hole, slots and flange screws are already machined. Position Ø0.20. |
 | `export/templates/module_ring_centre_bore.pdf` | Module ring | Centre bore Ø12. | IF-02 pattern, rotated 180° |
 | `export/templates/hub_distal_centre_bore.pdf` | Distal hub | Centre bore Ø12. | IF-02 clearance holes and dowels |
 | `export/templates/hub_proximal_elbow_centre_bore.pdf` | Elbow proximal hub | Centre bore Ø12. | IF-02 pattern (rotated 180°) and this hub's index holes |
