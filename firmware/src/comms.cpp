@@ -165,6 +165,12 @@ const char* fault_name(FaultCode fault) {
     case FAULT_LOOP_OVERRUN: return "LOOP_OVERRUN";
     case FAULT_POWER_CUT: return "POWER_CUT";
     case FAULT_POWER_CUT_BOOT: return "POWER_CUT_BOOT";
+    case FAULT_ARM_HOLDOFF_PRECHARGE: return "ARM_HOLDOFF_PRECHARGE";
+    case FAULT_BYPASS_OPEN: return "BYPASS_OPEN";
+    case FAULT_BUS_STALE: return "BUS_STALE";
+    case FAULT_LIMIT_UNVERIFIED: return "LIMIT_UNVERIFIED";
+    case FAULT_LIMIT_MISMATCH: return "LIMIT_MISMATCH";
+    case FAULT_LIMIT_NO_REPLY: return "LIMIT_NO_REPLY";
   }
   return "unknown";
 }

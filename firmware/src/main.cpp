@@ -1,5 +1,6 @@
 #include "actuator.h"
 #include "arm_button.h"
+#include "arm_gate.h"
 #include "comms.h"
 #include "config.h"
 #include "controller.h"
@@ -34,6 +35,8 @@ bool g_hb_hold = false;
 // Pin 6 must read cut (HIGH) at power-up. A LOW read is latched for
 // the rest of the power cycle.
 bool g_boot_cut_missing = false;
+ArmGate g_gate;
+FaultCode g_arm_pending = FAULT_NONE;
 EmgOutput g_emg = {};
 KitId g_kit = KIT_UNKNOWN;
 ArmButton g_arm_button;
@@ -312,7 +315,12 @@ void maybe_log(const EmgOutput& emg, float q, float qd, float q_des, float tau_c
   frame.emg_env = emg.env_f;
   frame.emg_thr = emg.thr_on;
   frame.effort = emg.effort ? 1u : 0u;
+  // IF-07: an ARM refusal is logged once, on the next line, if nothing is latched.
   frame.fault = g_latched;
+  if (frame.fault == FAULT_NONE && g_arm_pending != FAULT_NONE) {
+    frame.fault = g_arm_pending;
+    g_arm_pending = FAULT_NONE;
+  }
   char line[192];
   if (!comms_format_log(frame, line, static_cast<int>(sizeof line))) return;
   hal_serial_print(line);
@@ -323,6 +331,7 @@ void maybe_log(const EmgOutput& emg, float q, float qd, float q_des, float tau_c
 
 void setup() {
   hal_init();
+  arm_gate_init(&g_gate);
   act_init();
   emg_init();
   g_boot_cut_missing = !cut_readback_is_cut(hal_cut_pin_high());
@@ -343,6 +352,14 @@ void loop() {
   const bool overrun = gap > kLoopOverrunUs;
 
   const float dt_ms = static_cast<float>(gap) / 1000.0f;
+  uint8_t rx[8];
+  uint32_t rx_id = 0;
+  for (int ntry = 0; ntry < 4; ++ntry) {
+    const int n = hal_can_recv(&rx_id, rx, 8);
+    if (n <= 0) break;
+    arm_gate_ingest(&g_gate, rx_id, rx, static_cast<uint8_t>(n), now);
+  }
+  if ((g_tick % kBusPollDivider) == 0u) (void)can_simple_request_bus();
   // Kit ID every tick so a 20 ms change can be told from a glitch (REQ-13).
   const KitId kit_sample = kit_id_from_adc(hal_adc_read(PIN_KIT_ID));
   const KitWatchOut watched = kit_watch_step(&g_kit_watch, kit_sample, dt_ms, g_state);
@@ -395,6 +412,13 @@ void loop() {
     arm_request = true;
     g_arm_pulse = false;
   }
+  if (arm_request && g_state == STATE_IDLE) {
+    const FaultCode why = arm_gate_refuse(&g_gate, now);
+    if (why != FAULT_NONE) {
+      arm_request = false;
+      g_arm_pending = why;
+    }
+  }
 
   // Pin 6 cut is not an active cause once the state is FAULT, so RESET
   // can restart the heartbeat before the latch closes. E-stop still blocks
@@ -422,6 +446,10 @@ void loop() {
                     (g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok);
   sin.emg_bad = emg_fault_is_active(g_state, g_latched, emg.quality_bad);
   sin.state = g_state;
+  const bool armed = g_state == STATE_ARMED || g_state == STATE_ASSIST ||
+                     g_state == STATE_HOLD || g_state == STATE_RETURN;
+  const FaultCode bus_fault = arm_gate_step(&g_gate, now, armed, dt_ms);
+  if (sin.other_fault == FAULT_NONE && bus_fault != FAULT_NONE) sin.other_fault = bus_fault;
   const SafetyOutput sout = safety_evaluate(sin);
   // Re-init (and never enable) happens inside safety_command when
   // RESET was accepted. QA-T-S08.
@@ -435,6 +463,7 @@ void loop() {
     arm_button_reset(&g_arm_button);
     kit_watch_release(&g_kit_watch);
     g_hb_hold = false;
+    arm_gate_on_reset(&g_gate);
   }
 
   SmInput sm = {};
@@ -457,6 +486,7 @@ void loop() {
   }
   print_emg_note(emg);
   if (g_state == STATE_ARMED && prev_state != STATE_ARMED) {
+    arm_gate_capture_vref(&g_gate, now);
     kit_watch_capture(&g_kit_watch);
     if (g_kit_watch.has_capture) g_kit = g_kit_watch.captured;
   }

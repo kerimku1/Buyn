@@ -34,7 +34,16 @@ enum FaultCode : uint8_t {
   // Pin 6 read LOW at boot. The latch must power up cut (HIGH). A LOW
   // read means the readback is stuck. Stays active until the next
   // power cycle, so RESET cannot clear it and ARM stays refused.
-  FAULT_POWER_CUT_BOOT
+  FAULT_POWER_CUT_BOOT,
+  // IF-07 tokens. Holdoff / unverified limit / stale-while-idle refuse ARM.
+  // BYPASS_OPEN and armed BUS_STALE latch to SAFE. MISMATCH and NO_REPLY
+  // wait on the RxSdo 0x004 read-back; the D-019 stub does not emit them.
+  FAULT_ARM_HOLDOFF_PRECHARGE,
+  FAULT_BYPASS_OPEN,
+  FAULT_BUS_STALE,
+  FAULT_LIMIT_UNVERIFIED,
+  FAULT_LIMIT_MISMATCH,
+  FAULT_LIMIT_NO_REPLY
 };
 
 // IF-03 / REQ-13. Only ELBOW and KNEE may move.

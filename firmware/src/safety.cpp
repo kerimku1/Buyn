@@ -69,6 +69,8 @@ bool angle_tripped(const SafetyInput& in) {
 }
 
 float clamp_sym(float value, float limit) {
+  // NaN torque is 0. A NaN limit fails closed to 0 as well.
+  if (!(value == value) || !(limit == limit)) return 0.0f;
   if (limit < 0.0f) limit = 0.0f;
   if (value > limit) return limit;
   if (value < -limit) return -limit;

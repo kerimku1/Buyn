@@ -81,6 +81,50 @@ constexpr float kTauHardwarePeakNm = 22.0f;   // REQ-05, actuator absolute limit
 constexpr float kTauRateMaxNmPerS = 50.0f;    // safety check 7, no torque jerks
 constexpr float kTauBringupNm = 2.0f;         // RIG_BRINGUP torque cap; team safety rule 4
 constexpr float kCanTimeoutMs = 20.0f;        // REQ-14, torque 0 well inside 50 ms
+
+// D-026: after the first heartbeat 0x001 that follows silence or comm loss,
+// refuse ARM until this precharge holdoff has elapsed.
+constexpr uint32_t kPrechargeHoldoffMs = 1500;
+constexpr uint32_t kPrechargeHoldoffUs = kPrechargeHoldoffMs * 1000u;
+// ODrive CAN Simple default heartbeat is 100 ms. Three missed periods is
+// "no heartbeat" / comm loss; the next 0x001 starts a new holdoff.
+constexpr uint32_t kHeartbeatLossMs = 300;
+constexpr uint32_t kHeartbeatLossUs = kHeartbeatLossMs * 1000u;
+
+// D-028: firmware backstop for a stuck-open precharge bypass. The hardware
+// thermal cutoff is primary. Thresholds below cite D-026/D-028.
+// Poll Get_Bus_Voltage_Current (CMD 0x017) at >= 50 Hz. While armed, trip
+// if (I > 0.5 A and (Vref-Vbus)/I > 3 ohm) OR (Vref-Vbus > 2 V), for 20 ms.
+// One poll period + debounce is inside the 100 ms QA SAFE budget.
+// Vref is the pre-ARM bus voltage, taken at ARM only after the holdoff.
+constexpr uint32_t kBusPollHz = 50;
+constexpr uint32_t kBusPollDivider = kControlHz / kBusPollHz;
+constexpr uint32_t kBusStaleMs = 3u * (1000u / kBusPollHz); // 60 ms, 3 polls
+constexpr uint32_t kBusStaleUs = kBusStaleMs * 1000u;
+constexpr float kBypassIMinA = 0.5f;
+constexpr float kBypassROpenOhm = 3.0f;
+constexpr float kBypassSagV = 2.0f;
+constexpr uint32_t kBypassDebounceMs = 20;
+constexpr uint32_t kBypassDebounceUs = kBypassDebounceMs * 1000u;
+
+constexpr uint32_t kCanCmdHeartbeat = 0x01u;
+constexpr uint32_t kCanCmdSetLimits = 0x0Fu; // D-019: firmware must never send this
+constexpr uint32_t kCanCmdBusVi = 0x17u;     // RTR to (node_id << 5) | 0x17
+// TRA T-06 #8: shipped default node id was not in the manual. 0 is the
+// ODrive CAN Simple default. A wrong id fails closed (no 0x017 → no ARM).
+constexpr uint32_t kActuatorNodeId = 0u;
+
+constexpr uint32_t can_simple_id(uint32_t cmd) {
+  return (kActuatorNodeId << 5) | (cmd & 0x1Fu);
+}
+constexpr bool can_id_is_set_limits(uint32_t id_or_cmd) {
+  return (id_or_cmd & 0x1Fu) == kCanCmdSetLimits;
+}
+
+static_assert(kBusPollHz >= 50u, "D-028: bus poll >= 50 Hz");
+static_assert(kBusStaleMs == 60u, "D-028: stale after 3 poll periods");
+static_assert((1000u / kBusPollHz) + kBypassDebounceMs <= 100u,
+              "QA: bypass detection to SAFE within 100 ms");
 constexpr float kMinMoveTimeS = 1.5f;         // REQ-06, 90 deg takes at least this
 constexpr float kSoftMarginDeg = 5.0f;        // REQ-10, soft stop inside hard stop
 constexpr float kAngleFaultExtraDeg = 3.0f;   // past the soft stop → ANGLE_LIMIT

@@ -105,6 +105,8 @@ Copied from the v1 software guide §11 (git history). This is the frozen IF-07 f
 t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
 ```
 
+The `fault` column is `none` or a reason token (D-005 column order unchanged). Tokens added so procedures can name them: `ARM_HOLDOFF_PRECHARGE` (D-026), `BYPASS_OPEN` (D-028), `BUS_STALE` (D-028 / QA stale 0x017), `LIMIT_UNVERIFIED`, `LIMIT_MISMATCH`, `LIMIT_NO_REPLY` (D-019). `LIMIT_MISMATCH` and `LIMIT_NO_REPLY` are reserved until the current-limit read-back exists.
+
 | Command | Effect |
 |---|---|
 | `HELP` | list commands |

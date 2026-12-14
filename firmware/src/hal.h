@@ -42,6 +42,8 @@ int hal_serial_read(void);
 // hal_can_begin returns false on this skeleton. No frame is sent.
 bool hal_can_begin(uint32_t bitrate);
 bool hal_can_send(uint32_t id, const uint8_t* data, uint8_t len);
+// Remote frame. DLC 8. Used to poll Get_Bus_Voltage_Current (0x017).
+bool hal_can_send_rtr(uint32_t id);
 int hal_can_recv(uint32_t* id, uint8_t* data, uint8_t cap);
 
 #ifdef __cplusplus

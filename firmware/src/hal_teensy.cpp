@@ -65,9 +65,17 @@ bool hal_can_begin(uint32_t bitrate) {
 }
 
 bool hal_can_send(uint32_t id, const uint8_t* data, uint8_t len) {
-  (void)id;
   (void)data;
   (void)len;
+  // D-019: refuse Set_Limits (0x00F) before any driver write.
+  if (can_id_is_set_limits(id)) return false;
+  return false;
+}
+
+bool hal_can_send_rtr(uint32_t id) {
+  if (can_id_is_set_limits(id)) return false;
+  (void)id;
+  // FlexCAN_T4 is linked. The bus write waits with the rest of the driver.
   return false;
 }
 
