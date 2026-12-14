@@ -14,7 +14,7 @@ Ream a dowel hole only if the mill missed the size: press Ø4.00 in the ring and
 
 Install eight M4×0.7 × 6.0 mm helical inserts: four in the ring, four in the output adapter. The Ø4.20 drill is already in the STEP. Do not tap those holes in bare 6061.
 
-The stator holes, the Ø60 opening, the flange screws and the three flange dowels are already machined. Do not drill them again. The cable notch and the Ø12 centre bores are still on the printed templates.
+The four stator taps, the four head pockets, the Ø60 opening, the flange screws and the three pin holes are already machined. Do not drill them again. The cable notch and the Ø12 centre bores are still on the printed templates.
 
 The cuff lug is an M5 clearance hole. Do not install a heat-set insert in it.
 
@@ -22,30 +22,25 @@ The cuff lug is an M5 clearance hole. Do not install a heat-set insert in it.
 
 ![Actuator seated on the module plate](export/assembly/02_actuator_plate.png)
 
-Bolt the three columns to the module plate (2× M4 each, 8 mm apart). The columns are 61.875 mm. That is 28.875 mm from the output face to the ring, plus 33.0 mm from the output tip to the stator face. The 44.0 mm bounding box includes the 11 mm driver cap, which passes through the Ø60 opening and is not part of the column.
+Bolt the three columns to the module plate (2× M4 each, 8 mm apart). The columns are 56.375 mm. The ring is at 26.875 mm and the stator face is 29.5 mm behind the Ø34 face. The Ø57 × 11 cap passes through the Ø60 opening. Whether that cap is the GDS68 is OPEN.
 
-Seat the actuator on the stator face. The Ø57 cap goes through the Ø60 hole. Fasten with **8× M3×12** and an M3 washer under each head (ISO 7089, 0.5 mm). The pattern is 8× Ø3.4 on Ø92 at 22.5° + k·45°. Engagement is 5.15 mm in the 6 mm thread. Do not machine the actuator.
+Seat the plate on the stator face. Do not machine the actuator. Use **4× M3×12** and an M3 washer in the tapped holes at ±67.5° and ±112.5° only. The other four positions have heads standing 3 mm proud. The plate has Ø6.5 × 3.5 blind pockets so it sits flat. Effective thread is 3.65 mm. Provisional torque **0.5 N·m**. Stripe each head.
 
-Cut the cable notch from `export/templates/module_plate_stator_notch.pdf` if it is not already in the part. Print at 100%, check the 50 mm bar, and pin the sheet on two column holes. The view is from +Z. Do not mirror it. The notch stays at 245°, 38 mm wide. It does not cut the stator holes (nearest hole 247.5°, about 0.84 mm of plate left). Do not move it.
-
-Confirm 15 mm of air remains on each side of the bundle (IF-01). The bundle diameter and the real exit angle are still not on the drawing.
+The cable notch is 38 mm at 245°, inner edge r = 52.25 mm, inside corners R2. 245° is assumption A4. The nearest hole keeps 4.59 mm of plate.
 
 Print check, before the notch: the 50 mm bar measures 50.0 ± 0.2 mm and the 100 mm bar measures 100.0 ± 0.2 mm. After cutting, with the sheet still pinned, the notch edges are within 0.3 mm of the red mark. Sign the sheet: name, date, both bar readings, and "notch within 0.3 mm".
 
-Paint a torque stripe across each stator screw head and the washer after the final pass. The torque value is still blank.
-
-Stator M3 torque, from the seller manual or the STEP: ________ N·m. Recorded by ________ on ________.
-**No power and no load until this line is filled.**
+Paint a torque stripe across each stator screw head and the washer after the 0.5 N·m pass. That torque is provisional. The alloy is still OPEN in "Before first power". Do not use a GIM6010 number.
 
 ## 3. Output adapter, stop pin, stop blocks
 
 ![Output stack with the elbow stop blocks](export/assembly/03_output_stops.png)
 
-The flange holes are already machined: 6× Ø3.4 on Ø25 and 3× Ø4.02 on Ø20.4, in the spacer and the adapter. The clocking in the STEP (screws at 0°, dowels at 30°) is **TBD-PHASE**. It is not on the seller extract. Confirm it on the install drawing before these parts are bolted to the actuator. The Ø12 centre bores are still drilled from the templates.
+Flange screws are **DIN 7984 M3×10**. The heads sit in Ø6.5 × 2.3 counterbores, below the adapter face. Grip 6.05 mm, engagement 3.95 mm, spare 1.05 mm. Provisional torque **0.4 N·m**. Leave them in for the proof. They are under the hub.
 
-Flange screws are **M3×14**. They pass through the 4 mm spacer and the 6.35 mm adapter (grip 10.35 mm) and engage 3.65 mm in the 5 mm thread. Do not use M3×16. It enters 5.65 mm and bottoms. Put the three Ø4 hardened dowels in before the screws. They run through the spacer and the adapter into the actuator. Their length is TBD: the drawing does not give the hole depth. Paint a torque stripe across each flange screw head and the adapter after the final pass.
+The three Ø4 pins are part of the actuator, at 0°/120°/240°, 2.5–3.5 mm proud. The spacer is Ø32 × 2 mm with Ø4.10 holes. The adapter has matching holes 2 mm deep. Do not buy dowels for this joint.
 
-Stack, from the rotating Ø34 face: Ø33 spacer (it must not touch the stationary Ø50 or Ø60), output adapter, distal hub. IF-02 dowels first (press in the adapter, slip in the hub), then the four distal IF-02 screws finger-tight. The M4×16 tips stick 3.30 mm past the adapter and stop at z = 0.70, in air, 4.90 mm short of the stationary Ø60 face. The spacer does not cover them. The proximal hub goes on the ring the same way. Torque is in step 4.
+Stack, from the Ø34 face: spacer, adapter, distal hub. Kit IF-02 dowels first, then four **M4×12** screws. The tip stays 0.70 mm inside the adapter. The adapter's inner face is 2.7 mm from the Ø50 top and 6.0 mm from the Ø60 flat. The proximal hub uses the same M4×12 screws. Torque is in step 4.
 
 Stop blocks and the pin, one stop at a time. The pin is Ø5 × 16 hardened, through the lobe and 9.65 mm into the blind bore. The bore opens toward the hub. If the pin will not enter, the block is upside down.
 
@@ -70,7 +65,7 @@ The engraved mark has to match the stop. The bolt spacing is different on each b
 
 Fit the proximal lever on the elbow hub and the distal lever on the distal hub. Two M5×20 screws and one Ø4 × 12 dowel on each lever. The forearm cuff uses the slot (stations 150 / 170 / 190 mm). The upper-arm cuff sits at 120 mm. Foam toward the limb. Straps are 25.4 mm hook-and-loop.
 
-Torque every IF-02 screw to **2.5 N·m** with a calibrated driver, 3 mm hex (mech_calcs §4, preload 3.1 kN, K = 0.2). One pass at 1.5 N·m, then 2.5 N·m, in a cross. Eight screws for the elbow kit. Record the driver ID. The lever M5 screws are **4.5 N·m** (mech_calcs §3). The M3×14 flange screws are **1.0 N·m** (K = 0.2, about 60% of the M3 8.8 proof load). That 1.0 N·m is not from the seller. Stator-screw torque is still TBD-STEP.
+Torque every IF-02 screw to **2.5 N·m** with a calibrated driver, 3 mm hex (mech_calcs §4, preload 3.1 kN, K = 0.2). One pass at 1.5 N·m, then 2.5 N·m, in a cross. Eight screws for the elbow kit. Record the driver ID. The lever M5 screws are **4.5 N·m** (mech_calcs §3). Flange screws are **0.4 N·m** and the four stator screws are **0.5 N·m**, both provisional until the housing alloy is known (mech_calcs §4.1). Do not use a GIM6010 torque.
 
 After the final torque, paint a witness line across each IF-02 joint in two places, on opposite sides.
 
@@ -113,7 +108,11 @@ Do this on each fitted hard stop, one at a time, before any powered stop. G4 is 
 
 The kit levers stay off. They were checked at 25 N·m, and their tips are at 0.23 m (elbow) and 0.35 m (knee). The proof uses a separate arm on the distal-hub lever-root holes.
 
-**Fixture.** 6061-T651 bar, 25.4 mm in the plane of rotation by 6.35 mm thick, from 50 mm to 280 mm from the joint axis. Two Ø5.5 holes at 60 mm and 100 mm, the same pair as the distal lever. Bolt it with the two M5 screws. The Ø4 dowel may clock it. Take the six M3 flange screws out, so the actuator flange is not in the load path. The actuator stays unpowered. The distal hub is held only by the hard stop, with BP-01 in place.
+**Fixture.** 6061-T651 bar, 25.4 mm in the plane of rotation by 6.35 mm thick, from 50 mm to 280 mm from the joint axis. Two Ø5.5 holes at 60 mm and 100 mm, the same pair as the distal lever. Bolt it with the two M5 screws. The kit Ø4 dowel may clock it. Leave the six flange screws in. Axial retention: the hub is held to the adapter by the IF-02 M4×12 screws, and the adapter is held to the actuator by the flange screws. The actuator stays unpowered. BP-01 is in place. This supersedes the PR #55 step that took the flange screws out.
+
+**Where 79.0 N·m goes.** Arm → distal hub → stop block → proximal hub. The pins and the flange carry only back-drive drag.
+
+**Bypass check.** A 0.01 mm indicator between the adapter and the distal hub, along the joint axis. Zero before the load. Pass only if it does not move while the weight is on.
 
 **Load.** g = 9.81 m/s². The bar is 37,100 mm³, 0.100 kg, centroid at 165 mm, so its own moment is 0.16 N·m. Hang **32.15 kg at 250 mm**: 32.15 × 9.81 × 0.250 = 78.85 N·m. Total at the joint is **79.0 N·m**, which is 1.8% over 77.6 N·m and under 5%. Apply it slowly and hold it for 60 s, then unload.
 
@@ -121,7 +120,7 @@ The kit levers stay off. They were checked at 25 N·m, and their tips are at 0.2
 
 **Indicator.** A dial indicator with 0.01 mm resolution or better. Clamp the base to the proximal hub plate, not to the block. Stylus on the stop-block contact face, travel in the tangential load direction. Zero with no weight. Read after unloading. Then the same base, stylus on the pin end. Pass only if both readings are at most 0.02 mm and neither the block nor the pin shows a crack.
 
-**After the proof,** discard that BP-01. Bond a new bumper with Loctite 480, wait the 24 h cure, and repeat the pre-session check (thickness, 0.05 mm feeler, 10 N tug) before the joint is powered. Refit the kit lever at 4.5 N·m. Put the M3×14 flange screws back at 1.0 N·m and stripe the heads. Confirm the TBD-PHASE clocking before that pass if it has not been confirmed.
+**After the proof,** discard that BP-01. Bond a new bumper with Loctite 480, wait the 24 h cure, and repeat the pre-session check. Refit the kit lever at 4.5 N·m. The flange screws stayed in. Stripe them at 0.4 N·m if a stripe was broken.
 
 ## Before first power
 
@@ -130,9 +129,18 @@ G4 stays closed until the open lines below are filled. No power and no load unti
 | Item | State | Record |
 |---|---|---|
 | Static proof | Required before power | Pass, date, who. BP-01 replaced after it, pre-session check repeated. |
-| Stator M3×12 torque | **OPEN.** The screws are M3 with washers. Nothing to enter until the seller manual or STEP gives the number. | ________ N·m. Recorded by ________ on ________. |
-| Pin yield certificate | **OPEN. PROVISIONAL.** The 1,200 MPa yield stays an assumption. HRC 58–62 on one pin per lot is the interim check only. | Certificate: ________ (not received). Hardness: ________ HRC on pin ________. |
-| Output-flange M3×14, 1.0 N·m | Length is set (3.65 mm in the 5 mm thread). The 1.0 N·m is not from the seller. | Confirmed torque: ________. |
+| Stator torque 0.5 N·m | **OPEN.** Provisional until the housing alloy is known. Not from the GIM6010 manual. | Alloy ________. Torque ________ N·m. |
+| Flange torque 0.4 N·m | **OPEN.** Same alloy. | Alloy ________. Torque ________ N·m. |
+| Housing alloy | **OPEN.** | ________ |
+| Absolute clocking vs the cable | **OPEN.** Pins 0/120/240 and screws 30+k·60 are closed. | Exit ________ |
+| Cable exit (A4, 245°) | **OPEN.** No exit in the STEP. | ________ |
+| Actuator mass | **OPEN.** 0.396 kg is the catalogue-with-driver figure. | ________ kg |
+| Rotor inertia / F8 | **OPEN.** Flange check stays at 22 N·m until the shock torque exists, then uses the larger one. | ________ |
+| Actuator pin yield | **OPEN.** Need ≥ 429 MPa for bending SF 2 at 22 N·m. | ________ |
+| Four proud stator heads | **OPEN.** Ask SteadyWin. Pockets clear them. | ________ |
+| Ø57 × 11 cap | **OPEN.** In the STEP. Not confirmed as the GDS68. | ________ |
+| IF-02 tip margin | **OPEN.** Nominal recess 0.70 mm. Length and plate tolerances are not in the repo. | ________ |
+| Stop-pin certificate | **OPEN.** 1,200 MPa is still assumed. HRC 58–62 is interim. | ________ |
 
 ## 7. Kit-swap checklist
 

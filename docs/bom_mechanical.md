@@ -42,7 +42,7 @@ v0.2 (10 November 2026) replaces the three oversized v0.1 sell units after a liv
 
 ---
 
-**Not in the totals.** Output-flange screws are **M3×14** (D-027): 4 mm spacer + 6.35 mm adapter = 10.35 mm grip, 3.65 mm in the 5 mm thread. M3×16 enters 5.65 mm and bottoms. Stator screws are 8× M3×12 with M3 washers. Three Ø4 flange dowels are added; their length is TBD because the actuator hole depth is not on the drawing. No price is added here.
+**Not in the totals.** Flange screws are DIN 7984 M3×10 at a provisional 0.4 N·m. Stator screws are 4× M3×12 at a provisional 0.5 N·m. No bought flange dowels. No price is added here.
 
 ## Totals (shipping and tax excluded)
 

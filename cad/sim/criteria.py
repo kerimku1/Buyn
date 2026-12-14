@@ -341,11 +341,11 @@ def main():
             "Margins 5°/5° both kits. Hard-stop gaps 0.00 mm. Soft-limit bumper clearance 1.92 mm. "
             "Open-range bumper floor 0.25 mm. Structure clearance ≥ 1 mm. "
             "Elbow inner-edge clearance at 150/170/190 mm: "
-            + ", ".join(f"{row['clearance_mm']:.0f} mm" for row in slots[:3])
+            + ", ".join(f"{row['clearance_mm']:.1f} mm" for row in slots[:3])
             + ". Knee slider inner-edge clearance "
-            + ", ".join(f"{row['clearance_mm']:.0f} mm" for row in slots[3:])
+            + ", ".join(f"{row['clearance_mm']:.1f} mm" for row in slots[3:])
             + ". Bar-edge ligament 9.95 mm. Cable has no solid; IF-01 15 mm is on the drill template, not a swept body. "
-            "Ear envelope is r = 48.5 mm (D-027). The whole-millimetre gaps above are that radius rounded.",
+            "Gaps are one decimal. Ear envelope r = 48.5 mm. The STEP has no cable exit, so 245° stays assumption A4.",
             "cad/sim/rom_sweep.py; cad/sim/criteria.py slot geometry",
         ),
         _status_row(

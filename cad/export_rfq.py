@@ -37,7 +37,9 @@ from params import (  # noqa: E402
     OUTPUT_BOLT_D,
     OUTPUT_BOLT_PHASE_DEG,
     STATOR_BOLT_D,
-    STATOR_BOLT_PHASE_DEG,
+    STATOR_HEAD_ANGLES,
+    STATOR_POCKET_D,
+    STATOR_TAPPED_ANGLES,
     STATOR_FACE_FROM_OUTPUT,
     BLOCK_AXIAL,
     BLOCK_RAD,
@@ -88,7 +90,6 @@ from params import (  # noqa: E402
     RING_Z0,
     SPACER_OD,
     SPACER_T,
-    STATOR_BOLT_N,
     STATOR_BOLT_R,
     M4_BOLT_LENGTH,
     STOP_BOLTS,
@@ -241,7 +242,11 @@ def _flange_dowels() -> list[tuple[float, float]]:
 
 
 def _stator_xy() -> list[tuple[float, float]]:
-    return circle_points(STATOR_BOLT_N, STATOR_BOLT_R, STATOR_BOLT_PHASE_DEG)
+    return [polar(STATOR_BOLT_R, ang) for ang in STATOR_TAPPED_ANGLES]
+
+
+def _pocket_xy() -> list[tuple[float, float]]:
+    return [polar(STATOR_BOLT_R, ang) for ang in STATOR_HEAD_ANGLES]
 
 
 def plate_for_quote(shape: cq.Shape) -> cq.Shape:
@@ -256,14 +261,7 @@ def plate_for_quote(shape: cq.Shape) -> cq.Shape:
         .translate((0, 0, MODULE_Z0))
         .val()
     )
-    notch = (
-        cq.Workplane("XY")
-        .box(90.0, CABLE_NOTCH_W, PLATE_T + 4.0, centered=(False, True, False))
-        .translate((ACTUATOR_OD / 2.0, 0, MODULE_Z0 - 2.0))
-        .rotate((0, 0, 0), (0, 0, 1), CABLE_ANGLE_DEG)
-        .val()
-    )
-    tools = [plate.intersect(notch)]
+    tools = [plate.intersect(model.cable_notch())]
     return _drop_z(_fuse(shape, tools), MODULE_Z0)
 
 
@@ -308,6 +306,9 @@ def check_release(parts: dict[str, cq.Shape], failures: list[str]) -> None:
     plate = parts["module_plate"]
     sx, sy = _stator_xy()[0]
     _expect(plate, sx, sy, z, False, "plate stator hole open", failures)
+    px, py = _pocket_xy()[0]
+    _expect(plate, px, py, PLATE_T - 1.0, False, "plate head pocket open", failures)
+    _expect(plate, px, py, 1.0, True, "plate head pocket blind", failures)
     nx, ny = polar(55.0, CABLE_ANGLE_DEG)
     _expect(plate, nx, ny, z, True, "plate cable notch filled", failures)
     _expect(plate, 0.0, 0.0, z, False, "plate driver opening open", failures)
@@ -318,7 +319,8 @@ def check_release(parts: dict[str, cq.Shape], failures: list[str]) -> None:
     fx, fy = _flange_xy()[0]
     dx, dy = _flange_dowels()[0]
     _expect(adapter, fx, fy, z, False, "adapter flange hole open", failures)
-    _expect(adapter, dx, dy, z, False, "adapter flange dowel open", failures)
+    _expect(adapter, dx, dy, 1.0, False, "adapter pin hole open", failures)
+    _expect(adapter, dx, dy, z, True, "adapter pin hole blind", failures)
     _expect(adapter, 0.0, 0.0, z, True, "adapter centre bore filled", failures)
     _expect(adapter, 20.0, 20.0, z, False, "adapter IF-02 hole open", failures)
     _expect(adapter, 20.0, 0.0, z, False, "adapter dowel open", failures)
@@ -474,8 +476,10 @@ def draw_module_plate(folder, shape, svg_dir):
     sh.line(a[0], a[1], b[0], b[1], "#9b1c1c", 0.4, dash="1.6 0.8")
     _overall(sh, ox, oy, scale, shape.BoundingBox())
     rows = []
-    for i, (x, y) in enumerate(_stator_xy()):
-        rows.append((x, y, STATOR_BOLT_D, f"M3, {STATOR_BOLT_PHASE_DEG + i * 45:.1f}°"))
+    for ang, (x, y) in zip(STATOR_TAPPED_ANGLES, _stator_xy()):
+        rows.append((x, y, STATOR_BOLT_D, f"M3 tap {ang:.1f}°"))
+    for ang, (x, y) in zip(STATOR_HEAD_ANGLES, _pocket_xy()):
+        rows.append((x, y, STATOR_POCKET_D, f"pocket {ang:.1f}°"))
     rows.append((0.0, 0.0, MODULE_BORE_D, "driver cap"))
     for ang_c in COLUMN_ANGLES:
         for x, y in _column_bolts(ang_c):
@@ -491,8 +495,8 @@ def draw_module_plate(folder, shape, svg_dir):
             "Thickness 6.35 mm.",
             "Blue size includes the three ears.",
             "Column holes Ø4.50, 8.00 mm apart.",
-            f"Stator: 8× Ø{STATOR_BOLT_D:.1f} on Ø{2*STATOR_BOLT_R:.0f},",
-            f"phase {STATOR_BOLT_PHASE_DEG:.1f}°.",
+            "4× Ø3.4 through on the tapped holes.",
+            "4× Ø6.5 × 3.5 blind pockets.",
             f"Centre opening Ø{MODULE_BORE_D:.0f} for the Ø57 cap.",
         ],
     )
@@ -586,7 +590,7 @@ def draw_adapter(folder, shape, svg_dir):
     _overall(sh, ox, oy, scale, shape.BoundingBox())
     rows = _if02_rows(False, IF02_THREAD_D, "M4 insert drill", IF02_DOWEL_D, "IF-02 dowel press")
     rows += [(x, y, OUTPUT_BOLT_D, "M3 flange") for x, y in _flange_xy()]
-    rows += [(x, y, FLANGE_DOWEL_HOLE_D, "flange dowel slip") for x, y in _flange_dowels()]
+    rows += [(x, y, FLANGE_DOWEL_HOLE_D, "actuator pin hole") for x, y in _flange_dowels()]
     y = _table(sh, 252, 14, rows, "Holes to machine")
     y = _lines(
         sh,
@@ -602,11 +606,11 @@ def draw_adapter(folder, shape, svg_dir):
             "Insert drill Ø4.20. We supply",
             "the inserts. Do not tap.",
             "+X is the distal lever at 0°.",
-            "Flange: 6× Ø3.4 on Ø25.",
-            "Dowels: 3× Ø4.02 on Ø20.4.",
-            "Clocking is TBD-PHASE.",
-            "Confirm on the install drawing",
-            "before the toolpath is posted.",
+            "Flange: 6× Ø3.4 on Ø25",
+            "at 30° + k·60°.",
+            "Pin holes: 3× Ø4.10 × 2.0",
+            "at 0°/120°/240°.",
+            "The pins are on the actuator.",
         ],
     )
     _lines(
@@ -626,8 +630,8 @@ def draw_adapter(folder, shape, svg_dir):
 
 
 def draw_spacer(folder, shape, svg_dir):
-    sh = _sheet("output_spacer.svg", "Output spacer, 4 mm")
-    _stamp(sh, "IF-02 output spacer", f"{AL_MAT}, 4.00 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    sh = _sheet("output_spacer.svg", "Output spacer, 2 mm")
+    _stamp(sh, "IF-02 output spacer", f"{AL_MAT}, 2.00 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
     ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226, max_scale=2.6)
     _circle(sh, ox, oy, scale, 0, 0, SPACER_OD / 2.0, sw=0.55)
     _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.4, dash="1.3 0.8")
@@ -637,7 +641,7 @@ def draw_spacer(folder, shape, svg_dir):
         _circle(sh, ox, oy, scale, x, y, FLANGE_DOWEL_HOLE_D / 2.0, stroke="#111", sw=0.4)
     _overall(sh, ox, oy, scale, shape.BoundingBox())
     rows = [(x, y, OUTPUT_BOLT_D, "M3 flange") for x, y in _flange_xy()]
-    rows += [(x, y, FLANGE_DOWEL_HOLE_D, "flange dowel slip") for x, y in _flange_dowels()]
+    rows += [(x, y, FLANGE_DOWEL_HOLE_D, "actuator pin hole") for x, y in _flange_dowels()]
     y = _table(sh, 252, 16, rows, "Holes to machine")
     y = _lines(
         sh,
@@ -645,14 +649,11 @@ def draw_spacer(folder, shape, svg_dir):
         y + 1,
         "Critical",
         [
-            "Disc Ø33.00 max. Thickness 4.00 mm.",
-            "Contact face stays inside the",
-            "rotating Ø34. No material at",
-            "the stationary Ø50 or Ø60.",
-            "6× Ø3.4 on Ø25, 3× Ø4.02 on Ø20.4.",
-            "Same clocking as the adapter.",
-            "TBD-PHASE. Confirm before cutting.",
-            "No thread. No M4 tip pockets.",
+            "Disc Ø32.00. Thickness 2.00 mm.",
+            "Inside the Ø33 flat.",
+            "6× Ø3.4 on Ø25 at 30°+k·60°.",
+            "3× Ø4.10 on Ø20.4 at 0/120/240.",
+            "Holes clear the actuator pins.",
         ],
     )
     _lines(
@@ -1049,11 +1050,10 @@ def draw_column(folder, shape, svg_dir):
         [
             f"Length {length:.3f} mm.",
             f"Ring face at z = {RING_Z0:.3f}.",
-            f"Stator face is {STATOR_FACE_FROM_OUTPUT:.1f} mm from the output tip",
-            f"({ACTUATOR_LENGTH:.1f} mm box minus the {DRIVER_CAP_L:.0f} mm cap).",
+            f"Stator face is {STATOR_FACE_FROM_OUTPUT:.1f} mm behind the Ø34 face.",
+            f"Ring face at z = {RING_Z0:.3f} with the 2 mm spacer.",
             f"{RING_Z0:.3f} + {STATOR_FACE_FROM_OUTPUT:.1f} = {length:.3f}.",
-            "Not 28.875 + 44. That would put the plate on the back of the cap",
-            "and the M3×12 would not reach the thread.",
+            "h = 9 is unchanged. Do not use 58.375.",
         ],
     )
     _save_pdf(sh, folder, "module_column", svg_dir)
@@ -1154,13 +1154,13 @@ Stop bolts, one length only. {ext} {kne_ext}
 
 | Part | Qty (1 set / 3 sets / 10 sets) | Material | Finish | Critical tolerances | Notes |
 |---|---|---|---|---|---|
-| Module plate `plates/module_plate` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | 120 mm square. 8× Ø3.4 on Ø92, phase 22.5°. Centre Ø60. Column holes Ø4.50, 8.00 mm apart | Stator holes and the Ø60 opening are in the STEP. Cable notch: do not cut. See below. |
+| Module plate `plates/module_plate` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | 120 mm square. 4× Ø3.4 on the tapped holes. 4× Ø6.5 × 3.5 blind pockets. Centre Ø60 | Cable notch: do not cut. See below. |
 | Module ring `plates/module_ring` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Dowel press Ø4.00. Insert drill Ø4.20. Bolts on a 40 mm square | Pattern is rotated 180°. We supply the inserts. Centre bore: drill at assembly. |
 | Distal hub `plates/hub_distal` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Dowel slip Ø4.02 on the disc. Dowel press Ø4.00 in the lug. Plate 6.35, 12.70 at the lug | One hub, used for both kits. Tab and lug are on the drawing. Centre bore: drill at assembly. |
 | Proximal hub, elbow `plates/hub_proximal_elbow` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Index holes Ø5.00 at r=40. Stop holes Ø6.00 only where listed. Dowel slip Ø4.02 | No arc slot. Centre bore: drill at assembly. {elbow_bolts} |
 | Proximal hub, knee `plates/hub_proximal_knee` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Same fits as the elbow hub. Hole positions differ | Do not mix the two hubs. {knee_bolts} |
-| Output spacer `plates/output_spacer` | 1 / 3 / 10 | 6061-T6/T651, 4.00 mm | Clear anodize or as-machined | Disc Ø33.00 max. Thickness 4.00 mm. 6× Ø3.40 on Ø25. 3× Ø4.02 on Ø20.4 | Contact face inside the rotating Ø34. No thread. Centre bore: drill at assembly. Flange clocking TBD-PHASE. |
-| Output adapter `output_adapter/output_adapter` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Disc Ø64. Dowel press Ø4.00 at (+20, 0) and (0, −20). Insert drill Ø4.20. 6× Ø3.40 on Ø25. 3× Ø4.02 on Ø20.4 | Flange screws and dowels are in the STEP. Centre bore: drill at assembly. Flange clocking TBD-PHASE. |
+| Output spacer `plates/output_spacer` | 1 / 3 / 10 | 6061-T6/T651, 2.00 mm | Clear anodize or as-machined | Disc Ø32.00. Thickness 2.00 mm. 6× Ø3.40 on Ø25. 3× Ø4.10 on Ø20.4 | Clears the actuator pins. Centre bore: drill at assembly. |
+| Output adapter `output_adapter/output_adapter` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Disc Ø64. 6× Ø3.40 with Ø6.5 × 2.3 counterbore. 3× Ø4.10 × 2.0 blind | Screws at 30°+k·60°. Pins at 0/120/240. Centre bore: drill at assembly. |
 | Proximal lever, elbow `levers/lever_elbow_proximal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | M5 clearance Ø5.50. Dowel slip Ø4.02 | Blank runs from X=42 to X=180. Hole X is from the joint axis, not from the end of the bar. |
 | Distal lever, elbow `levers/lever_elbow_distal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | Same hole fits. One slot, X 137.25 to 202.75, width 5.50, round ends | Blank runs from X=50 to X=230. |
 | Proximal lever, knee `levers/lever_knee_proximal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | Same hole fits as the elbow proximal lever | Blank runs from X=42 to X=230. |
@@ -1182,8 +1182,8 @@ These features are left solid on purpose. The drawing marks them in red.
 
 - Module plate: the cable-exit notch, 38 mm wide at 245°, is machined at assembly. The dashed line is only the direction. The stator holes and the Ø60 opening are already in the STEP.
 - Centre bore Ø12, on the ring, the spacer, the adapter, the distal hub and both proximal hubs. Drill at assembly. The seller extract does not show a centre hole on the output face.
-- Flange clocking. The 6× M3 on Ø25 and the 3× Ø4 on Ø20.4 are cut in the STEP at phase 0° and 30°. Those angles are not on the seller extract (TBD-PHASE). Confirm them on the install drawing before posting the toolpath.
-- Module column length is {COLUMN_Z1 - COLUMN_Z0:.3f} mm. That is {RING_Z0:.3f} mm plus the stator-face distance {STATOR_FACE_FROM_OUTPUT:.1f} mm (bounding box {ACTUATOR_LENGTH:.1f} mm minus the {DRIVER_CAP_L:.0f} mm driver cap). Do not add the full 44 mm.
+- Relative flange clocking is closed: screws at 30° + k·60°, actuator pins at 0°/120°/240°. Absolute rotation versus the cable is still open.
+- Module column length is {COLUMN_Z1 - COLUMN_Z0:.3f} mm. Ring face {RING_Z0:.3f} mm plus stator face {STATOR_FACE_FROM_OUTPUT:.1f} mm. The 2 mm spacer is already in the ring height.
 
 ## Optional print quote — cuffs
 

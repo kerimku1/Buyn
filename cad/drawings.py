@@ -22,6 +22,7 @@ from params import (
     FLANGE_DOWEL_R,
     MODULE_BORE_D,
     SPACER_OD,
+    SPACER_T,
     STATOR_BOLT_LENGTH,
     STATOR_FACE_FROM_OUTPUT,
     circle_points,
@@ -80,9 +81,9 @@ from params import (
     SLOT_R,
     SLOT_WIDTH,
     STATOR_BOLT_D,
-    STATOR_BOLT_N,
-    STATOR_BOLT_PHASE_DEG,
     STATOR_BOLT_R,
+    STATOR_HEAD_ANGLES,
+    STATOR_TAPPED_ANGLES,
     STOP_PIN_D,
     STOP_PIN_L,
     TAB_FILLET_R,
@@ -203,9 +204,9 @@ def draw_actuator(folder: Path):
             f"D-027: Ø{ACTUATOR_OD:.0f} over the ears, {ACTUATOR_LENGTH:.1f} mm overall,",
             f"including the Ø{DRIVER_CAP_OD:.0f} × {DRIVER_CAP_L:.0f} mm driver cap on the back.",
             f"Stator face is {STATOR_FACE_FROM_OUTPUT:.1f} mm from the output tip.",
-            f"Stator: {STATOR_BOLT_N}× M3×{STATOR_BOLT_LENGTH:.0f} on Ø{2*STATOR_BOLT_R:.0f}, phase {STATOR_BOLT_PHASE_DEG:.1f}°.",
+            f"Stator: {len(STATOR_TAPPED_ANGLES)} tapped M3×{STATOR_BOLT_LENGTH:.0f} on Ø{2*STATOR_BOLT_R:.0f}.",
             f"Output: {OUTPUT_BOLT_N}× M3×{FLANGE_BOLT_LENGTH:.0f} on Ø{2*OUTPUT_BOLT_R:.0f}.",
-            f"Dowels: {FLANGE_DOWEL_N}× Ø4 on Ø{2*FLANGE_DOWEL_R:.1f}. Clocking is TBD-PHASE.",
+            f"Pins: {FLANGE_DOWEL_N}× Ø4 on Ø{2*FLANGE_DOWEL_R:.1f} at 0/120/240. They are part of the actuator.",
             f"Cable nub Ø{CABLE_D:.0f} at {CABLE_ANGLE_DEG:.0f}° is still an assumption.",
             "Do not machine the actuator from this sheet.",
         ],
@@ -228,10 +229,12 @@ def draw_module_plate(folder: Path):
     x1, y1 = _map(ox, oy, s, (ACTUATOR_OD / 2) * math.cos(ang), (ACTUATOR_OD / 2) * math.sin(ang))
     x2, y2 = _map(ox, oy, s, 80 * math.cos(ang), 80 * math.sin(ang))
     sh.line(x1, y1, x2, y2, "#c0392b", 0.4)
-    for k in range(STATOR_BOLT_N):
-        a = STATOR_BOLT_PHASE_DEG + k * (360 / STATOR_BOLT_N)
-        x, y = (STATOR_BOLT_R * math.cos(math.radians(a)), STATOR_BOLT_R * math.sin(math.radians(a)))
+    for ang in STATOR_TAPPED_ANGLES:
+        x, y = (STATOR_BOLT_R * math.cos(math.radians(ang)), STATOR_BOLT_R * math.sin(math.radians(ang)))
         _circle_at(sh, ox, oy, s, x, y, STATOR_BOLT_D / 2, stroke="#1d4e89")
+    for ang in STATOR_HEAD_ANGLES:
+        x, y = (STATOR_BOLT_R * math.cos(math.radians(ang)), STATOR_BOLT_R * math.sin(math.radians(ang)))
+        _circle_at(sh, ox, oy, s, x, y, 3.25, stroke="#888")
     sh.dim_h(ox - half, ox + half, oy - half - 8, f"{MODULE_PLATE:.0f}")
     sh.dim_v(oy - half, oy + half, ox + half + 4, f"{MODULE_PLATE:.0f} × {PLATE_T}")
     sh.note(
@@ -245,8 +248,8 @@ def draw_module_plate(folder: Path):
             "clear each side.",
             "",
             "Stator bolts, D-027",
-            f"{STATOR_BOLT_N}× Ø{STATOR_BOLT_D} on Ø{2*STATOR_BOLT_R:.0f}",
-            f"phase {STATOR_BOLT_PHASE_DEG:.1f}°.",
+            f"{len(STATOR_TAPPED_ANGLES)}× Ø{STATOR_BOLT_D} through.",
+            f"{len(STATOR_HEAD_ANGLES)}× Ø6.5 × 3.5 blind pockets.",
             f"M3×{STATOR_BOLT_LENGTH:.0f} + 0.5 washer.",
             f"Centre opening Ø{MODULE_BORE_D:.0f}.",
             "",
@@ -362,12 +365,12 @@ def draw_adapter(folder: Path):
             f"on Ø{2*OUTPUT_BOLT_R:.0f}, phase {OUTPUT_BOLT_PHASE_DEG:.0f}°.",
             f"Dowels {FLANGE_DOWEL_N}× Ø{FLANGE_DOWEL_HOLE_D}",
             f"on Ø{2*FLANGE_DOWEL_R:.1f}, phase {FLANGE_DOWEL_PHASE_DEG:.0f}°.",
-            "Clocking is TBD-PHASE.",
+            "Relative clocking is the STEP.",
             f"Screws M3×{FLANGE_BOLT_LENGTH:.0f}.",
             "No hard-stop features.",
         ],
     )
-    sh.titleblock(["Rotates with the output flange.", "Confirm clocking on the install drawing."])
+    sh.titleblock(["Rotates with the output flange.", "Screws 30°+k·60°. Pins 0/120/240."])
     sh.save(folder)
 
 
@@ -732,19 +735,14 @@ def draw_all(folder: Path):
         folder,
         "output_spacer.svg",
         "Output spacer",
-        "6061-T651, 4 mm disc, part we machine",
+        "6061-T651, 2 mm disc",
         SPACER_OD,
         SPACER_OD,
-        4.0,
+        SPACER_T,
         [
-            "Disc on the rotating Ø34 face. OD 33 max, so it does not touch",
-            "the stationary Ø50 or Ø60 faces. The square on this sheet is the",
-            "bounding box of that disc, not a square part.",
-            "6× Ø3.4 on Ø25 and 3× Ø4.02 on Ø20.4, same clocking as the adapter.",
-            "Clocking is TBD-PHASE. Confirm it on the install drawing.",
-            "Flange screws are M3×14: 4 mm + 6.35 mm = 10.35 mm grip,",
-            "3.65 mm in the 5 mm thread. M3×16 would bottom at 5.65 mm.",
-            "No M4 tip pockets. The IF-02 tips are outside this disc.",
+            "Disc on the Ø33 flat. OD 32. The square is the bounding box.",
+            "6× Ø3.4 on Ø25 at 30°+k·60°. 3× Ø4.10 on Ø20.4 at 0/120/240.",
+            "The Ø4 pins belong to the actuator. Do not buy dowels for them.",
             "Centre bore Ø12 is still drill at assembly.",
         ],
         ["Output-flange spacer. Not a hard stop.", "No thread in this part."],

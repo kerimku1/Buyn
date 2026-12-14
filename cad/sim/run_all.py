@@ -333,7 +333,7 @@ def _report(static, impact, rom, rfq):
         lines.append("")
         lines.append(
             "Provisional because the cable is not a solid. The D-027 extract does not give the cable exit. "
-            "When GIM8108-8_install.stp is in cad/vendor/steadywin/, read the exit point and the direction off that solid."
+            "The seller STEP has no cable body and no radial exit. 245 degrees stays assumption A4."
         )
         lines.append("")
         lines.append(

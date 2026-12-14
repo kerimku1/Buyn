@@ -239,8 +239,13 @@ def module_plate(folder):
         pen.poly(_notch(), RED, PINK)
         pen.holes(_column_bolts(), 2.25, black)
         pen.holes(
-            _circle_pts(params.STATOR_BOLT_N, params.STATOR_BOLT_R, params.STATOR_BOLT_PHASE_DEG),
+            [params.polar(params.STATOR_BOLT_R, a) for a in params.STATOR_TAPPED_ANGLES],
             params.STATOR_BOLT_D / 2.0,
+            black,
+        )
+        pen.holes(
+            [params.polar(params.STATOR_BOLT_R, a) for a in params.STATOR_HEAD_ANGLES],
+            params.STATOR_POCKET_D / 2.0,
             black,
         )
         pen.text(2, 2, "+X", 8)
@@ -254,8 +259,8 @@ def module_plate(folder):
         NOTE
         + (
             "Dashed square is the 120 mm plate datum. Grey circle is the actuator OD, not a hole.",
-            "Black: 8 x dia 3.4 on dia 92, phase 22.5 deg, the dia 60 opening, and the column holes.",
-            "Those are already in the STEP. Red: the 38 mm notch at 245 deg only. Do not move it.",
+            "Black: 4 through holes, 4 head pockets, the dia 60 opening, and the column holes.",
+            "Those are already in the STEP. Red: the 38 mm notch at 245 deg. That angle is assumption A4.",
         ),
         100,
         108,
@@ -300,8 +305,8 @@ def adapter(folder):
         "Output adapter — centre bore only",
         NOTE
         + (
-            "Grey circle is the dia 64 disc. Black: IF-02, 6 x dia 3.4 on dia 25, 3 x dia 4.02 on dia 20.4.",
-            "Flange clocking is TBD-PHASE (not on the seller extract). Red: dia 12 centre bore only.",
+            "Grey circle is the dia 64 disc. Black: IF-02, 6 x dia 3.4 on dia 25, 3 x dia 4.10 pin holes.",
+            "Relative clocking is closed. Red: dia 12 centre bore only.",
         ),
         85,
         95,
@@ -332,8 +337,8 @@ def spacer(folder):
         "Output spacer — centre bore only",
         NOTE
         + (
-            "4.00 mm thick. Grey circle is dia 33, the contact face. Black: flange screws and dowels.",
-            "Red: dia 12 centre bore only. No M4 tip pockets. Clocking is TBD-PHASE.",
+            "2.00 mm thick, dia 32. Black: flange screws and the actuator pin holes.",
+            "Red: dia 12 centre bore only. No M4 tip pockets.",
         ),
         90,
         100,

@@ -24,10 +24,10 @@
 <text x="16.00" y="200.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">ENVELOPE ONLY. The seller STEP and PDF are not in the repo.</text>
 <text x="16.00" y="204.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">D-027: Ø97 over the ears, 44.0 mm overall,</text>
 <text x="16.00" y="208.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">including the Ø57 × 11 mm driver cap on the back.</text>
-<text x="16.00" y="212.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator face is 33.0 mm from the output tip.</text>
-<text x="16.00" y="216.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator: 8× M3×12 on Ø92, phase 22.5°.</text>
-<text x="16.00" y="220.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Output: 6× M3×14 on Ø25.</text>
-<text x="16.00" y="224.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Dowels: 3× Ø4 on Ø20.4. Clocking is TBD-PHASE.</text>
+<text x="16.00" y="212.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator face is 29.5 mm from the output tip.</text>
+<text x="16.00" y="216.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Stator: 4 tapped M3×12 on Ø92.</text>
+<text x="16.00" y="220.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Output: 6× M3×10 on Ø25.</text>
+<text x="16.00" y="224.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Pins: 3× Ø4 on Ø20.4 at 0/120/240. They are part of the actuator.</text>
 <text x="16.00" y="228.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Cable nub Ø8 at 245° is still an assumption.</text>
 <text x="16.00" y="232.80" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Do not machine the actuator from this sheet.</text>
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
