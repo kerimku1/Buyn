@@ -156,7 +156,6 @@ def main():
         [
             ("module_plate", model.module_plate()),
             ("module_ring", model.module_ring()),
-            ("output_spacer", model.output_spacer()),
             ("output_adapter", model.output_adapter()),
             ("hub_distal", model.hub_distal()),
             ("hub_proximal", model.hub_proximal("elbow")),

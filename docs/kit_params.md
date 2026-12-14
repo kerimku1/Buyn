@@ -54,11 +54,14 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Kit distal mass + COM (est.) | 0.23 kg @ 0.12 m | 0.35 kg @ 0.19 m |
 | Rig dummy mass + COM | 1.8 kg @ 0.17 m (≈ 3 Nm) | 2.5 kg @ 0.26 m (≈ 6.4 Nm) → 5 kg @ 0.26 m only after G6 (gravity 5 × 9.81 × 0.26 = 12.75 Nm, below the REQ-04 16 Nm cap) |
 | Software torque limit (REQ-03/04) | ≤ 8 Nm | ≤ 16 Nm |
+| Mount torque ceiling (IF-06) | **8.0 N·m** | **8.0 N·m** |
 | Max gravity torque, rig (+ kit mass), limb horizontal | 3.00 Nm (3.27 Nm) | 12.75 Nm (13.41 Nm); 2.5 kg rig 6.38 Nm (7.03 Nm) |
 | Max gravity torque, human (Winter 80 kg, 1.80 m) (+ kit) | forearm + hand 3.12 Nm (3.39 Nm) | shank + foot 12.14 Nm (12.78 Nm) |
 | Regen power lowering under gravity, P = T·ω, before losses: 1.0 / 1.6 rad/s (1.6 = rig planned peak) (rig + kit) | 3.3 W / 5.2 W | 13.4 W / 21.4 W |
 | Regen power, human + kit: 1.0 / 1.6 rad/s | 3.4 W / 5.4 W | 12.8 W / 20.4 W |
 | Regen bound if the limb back-drives at the torque limit: 1.0 / 1.6 rad/s | 8.0 W / 12.8 W | 16.0 W / 25.6 W |
+
+The mount torque ceiling is **8.0 N·m** on both kits. That is the value Software compiles. A kit value above 8.0 refuses ARM. It rises only after a 22 N·m mount pull request passes QA and its proofs. Until the comm-loss test has been run, the rig stays at or under **2 N·m**. The static proof for this 8 N·m mount is 16 N·m.
 
 Soft limits in the table are per D-016. Elbow 0° / 120° and knee 5° / 90° each sit 5° inside the hard stops. REQ-02 knee usable range is 5°–90° (D-022). REQ-01 is unchanged. Knee 0° is not a soft limit; that would need the hard stop moved.
 

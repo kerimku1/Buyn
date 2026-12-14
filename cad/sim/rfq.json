@@ -109,13 +109,6 @@
       "pass": true
     },
     {
-      "part": "output_spacer",
-      "file": "cad/RFQ/plates/output_spacer.step",
-      "bbox_delta_mm": 0.0,
-      "volume_delta_mm3": 0.0,
-      "pass": true
-    },
-    {
       "part": "sb_elb_ext",
       "file": "cad/RFQ/stop_blocks/sb_elb_ext.step",
       "bbox_delta_mm": 0.0,
