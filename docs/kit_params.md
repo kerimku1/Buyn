@@ -54,11 +54,19 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Kit distal mass + COM (est.) | 0.23 kg @ 0.12 m | 0.35 kg @ 0.19 m |
 | Rig dummy mass + COM | 1.8 kg @ 0.17 m (≈ 3 Nm) | 2.5 kg @ 0.26 m (≈ 6.4 Nm) → 5 kg @ 0.26 m only after G6 (gravity 5 × 9.81 × 0.26 = 12.75 Nm, below the REQ-04 16 Nm cap) |
 | Software torque limit (REQ-03/04) | ≤ 8 Nm | ≤ 16 Nm |
+| Mount torque ceiling (IF-06) | **8.0 N·m** | **8.0 N·m** |
+| `mount_play_deg` (total, contact to contact) | **3.03** | **3.03** |
 | Max gravity torque, rig (+ kit mass), limb horizontal | 3.00 Nm (3.27 Nm) | 12.75 Nm (13.41 Nm); 2.5 kg rig 6.38 Nm (7.03 Nm) |
 | Max gravity torque, human (Winter 80 kg, 1.80 m) (+ kit) | forearm + hand 3.12 Nm (3.39 Nm) | shank + foot 12.14 Nm (12.78 Nm) |
 | Regen power lowering under gravity, P = T·ω, before losses: 1.0 / 1.6 rad/s (1.6 = rig planned peak) (rig + kit) | 3.3 W / 5.2 W | 13.4 W / 21.4 W |
 | Regen power, human + kit: 1.0 / 1.6 rad/s | 3.4 W / 5.4 W | 12.8 W / 20.4 W |
 | Regen bound if the limb back-drives at the torque limit: 1.0 / 1.6 rad/s | 8.0 W / 12.8 W | 16.0 W / 25.6 W |
+
+The mount torque ceiling is **8.0 N·m** on both kits. That is the value Software compiles. A kit value above 8.0 refuses ARM. It rises only after a 22 N·m mount pull request passes QA and its proofs. Until the comm-loss test has been run, the rig stays at or under **2 N·m**. The static proof for this mount is 16 N·m.
+
+`mount_play_deg` is the total output lash, contact to contact, **3.03°** on both kits. It is twice the one-sided gap atan(0.27 / 10.2). Software pulls each soft limit in by this total, on top of the 5° margin. Firmware refuses ARM if the field is missing, negative, or NaN. Zero is allowed. Replace 3.03° with the rig measurement before the first powered run: take up one way, zero, take up the other way, and record the full difference.
+
+The 16 N·m proof, any operation above 2 N·m, and any powered hard-stop strike wait on two OPEN rows. The actuator bearing needs C0 ≥ 3,880 N. The actuator pin needs a SteadyWin material statement with yield ≥ 1,165 MPa and shear ≥ 333 MPa. At 2 N·m the Hertz yield need is about 356 MPa, which any steel pin meets, so a rig run at ≤ 2 N·m with no strike is not blocked by these two rows. That run is still gated by D-026, the bench-config route, and the comm-loss test. Owner: ME. Deadline: 12 Jan OpenELAB visit.
 
 Soft limits in the table are per D-016. Elbow 0° / 120° and knee 5° / 90° each sit 5° inside the hard stops. REQ-02 knee usable range is 5°–90° (D-022). REQ-01 is unchanged. Knee 0° is not a soft limit; that would need the hard stop moved.
 
