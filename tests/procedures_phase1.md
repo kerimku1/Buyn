@@ -14,6 +14,7 @@
 7. Steps marked **PROVISIONAL** depend on the CAN protocol or the seller's manual (not yet in hand). Steps that need firmware not on `main` (CAN driver, controller, `ZERO`) say so. Do not run them on stubs.
 8. A step with **TBD (owner)** has no number in the repo. Record what you measure and send it to the owner. Do not make up a limit on the day.
 9. **Every re-arm, including a power cycle, gets the bypass-closed check before any motor current** when D-026 is fitted. Bench, driver unplugged at the XT30: the coil node energizes between 0.27 s and 1.2 s, and with the 33 Ω load fitted, V across 20J10R is at or above 0.215 × V_bus and then < 0.05 V (P1-05 step 3). In service, with the driver connected, use the coil-node timing check. The thermal cutoff (D-028) and Software’s BYPASS_OPEN backstop (SW PR2, SAFE within 100 ms) cover a stuck-open bypass that the coil check misses. No more than 6 re-arms per minute, the same limit as the bleed.
+10. **No powered hard-stop strike** until ME records an actuator-bearing part number with C0 ≥ 3,880 N. The stop strike is 1,940 N. It is not waived by the 8 N·m mount cap. A run at ≤ 2 N·m with no strike is allowed. Owner: ME. Deadline: 12 Jan OpenELAB visit.
 
 Related: `tests/sim_criteria.md` (SIM / FEA / ELE criteria), `tests/fmea.md` (F-xx), `tests/incoming_inspection.md`, `electronics/estop_isolation_wiring.md`, `electronics/bringup.md`, `docs/kit_params.md` (kit-swap checklist).
 
