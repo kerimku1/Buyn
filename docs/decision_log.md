@@ -24,3 +24,10 @@ Write a new row whenever a requirement, interface, budget, or scope changes.
 - [D-020](decisions/D-020.md) | 2026-12-01 | Knee/elbow stop block gets an R0.30 fillet before the RFQ (Option B over accepting SF 1.45 provisionally). Implemented in PR #55.
 - [D-021](decisions/D-021.md) | 2026-12-02 | Bleed resistor changes from ~6.8 Ω (D-017) to 2.7 Ω (Ohmite RH3R0DB2R70J placeholder), with a Littelfuse 0287004 4 A fuse in the 87a bleed leg. Implemented in PR #52.
 - [D-022](decisions/D-022.md) | 2026-12-02 | REQ-02 knee range starts at 5° instead of 0°, matching the D-016 soft limit 5°–90°, closing the untestable 0°–5° gap QA raised in PR #54.
+- [D-023](decisions/D-023.md) | 2026-12-03 | Bleed-path fuse is Littelfuse 0997004.WXN (4 A MINI, 58 V DC) in a Littelfuse 0FHM0001SXJ 58 V holder; F1 changes to 099707.5WXN (7.5 A, 58 V DC) in its own 0FHM0001SXJ holder.
+- [D-024](decisions/D-024.md) | 2026-12-03 | Knee OVERSPEED trip 0.65 rad/s; human-stage speed ceiling 0.65 rad/s. Both the 0.585 rad/s command clamp and the 0.65 rad/s ceiling constant land in SW PR3, with tests, before any powered rig run. Current firmware still has 0.9f.
+- [D-025](decisions/D-025.md) | 2026-12-03 | Phase 1 volunteers limited to the 80 kg / 1.80 m reference person, an upper-bound design envelope (largest intended user).
+- [D-026](decisions/D-026.md) | 2026-12-07 | Driver inrush on e-stop re-arm: NTC limiter rejected; precharge is Ohmite 20J10R with a TE V23134 bypass relay. STATUS OPEN, fit-if-needed, pending SteadyWin's answer or Dec 20. Hardware record merged in PR #57 at b423000.
+- D-027: IF-01 actuator mount, amended Dec 7, to be logged when PR #58 passes QA.
+- [D-028](decisions/D-028.md) | 2026-12-07 | In-service protection against a stuck-open bypass: Panasonic EYP2BN082 thermal cutoff in series with the 20J10R, plus a firmware BYPASS_OPEN backstop in SW PR2 (#59). Human-Test Gate stays closed until QA signs it.
+- [D-029](decisions/D-029.md) | 2026-12-14 | Power supplies: Phase 1 uses Mean Well LRS-150-24 set to 24.0 ± 0.5 V for the bypass-closed check; Phase 2 uses LRS-200-24 (8.8 A), per ELE-10.
