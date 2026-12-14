@@ -235,12 +235,18 @@ def module_plate(folder):
     def draw(pen):
         pen.square(params.MODULE_PLATE / 2.0, GRAY)
         pen.circle(0, 0, params.ACTUATOR_OD / 2.0, GRAY, 0.25)
+        pen.circle(0, 0, params.MODULE_BORE_D / 2.0, black, 0.3)
         pen.poly(_notch(), RED, PINK)
-        pen.holes(_column_bolts(), params.STATOR_BOLT_D / 2.0, black)
+        pen.holes(_column_bolts(), 2.25, black)
         pen.holes(
-            _circle_pts(params.STATOR_BOLT_N, params.STATOR_BOLT_R, params.STATOR_BOLT_PHASE_DEG),
+            [params.polar(params.STATOR_BOLT_R, a) for a in params.STATOR_TAPPED_ANGLES],
             params.STATOR_BOLT_D / 2.0,
-            RED,
+            black,
+        )
+        pen.holes(
+            [params.polar(params.STATOR_BOLT_R, a) for a in params.STATOR_HEAD_ANGLES],
+            params.STATOR_POCKET_D / 2.0,
+            black,
         )
         pen.text(2, 2, "+X", 8)
         pen.text(-28, -58, "notch, machine", 7)
@@ -249,12 +255,12 @@ def module_plate(folder):
         folder / "module_plate_stator_notch.pdf",
         200,
         230,
-        "Module plate — stator bolts and cable notch",
+        "Module plate — cable notch only",
         NOTE
         + (
             "Dashed square is the 120 mm plate datum. Grey circle is the actuator OD, not a hole.",
-            "Red: 6 x dia 4.5 on dia 72, phase 15 deg, and the 38 mm notch at 245 deg.",
-            "Black: column holes, dia 4.5, already drilled. Pin the sheet on two of them.",
+            "Black: 4 through holes, 4 head pockets, the dia 60 opening, and the column holes.",
+            "Those are already in the STEP. Red: the 38 mm notch at 245 deg. That angle is assumption A4.",
         ),
         100,
         108,
@@ -268,22 +274,27 @@ def _if02(rotate180, bolt_d, dowel_d):
     return bolts, dowels, bolt_d / 2.0, dowel_d / 2.0
 
 
-def _centre_and_pattern(pen, rotate180, bolt_d, dowel_d, disc_r):
+def _centre_and_pattern(pen, rotate180, bolt_d, dowel_d, disc_r, centre_d, label):
     pen.circle(0, 0, disc_r, GRAY, 0.3)
     bolts, dowels, br, dr = _if02(rotate180, bolt_d, dowel_d)
     pen.holes(bolts, br, black)
     pen.holes(dowels, dr, black)
-    pen.holes([(0.0, 0.0)], params.CENTER_BORE_D / 2.0, RED)
-    pen.text(7, 4, "dia 12 drill", 7)
+    pen.holes([(0.0, 0.0)], centre_d / 2.0, RED)
+    pen.text(7, 4, label, 7)
 
 
 def adapter(folder):
     def draw(pen):
-        _centre_and_pattern(pen, False, params.IF02_THREAD_D, params.IF02_DOWEL_D, params.HUB_R)
+        _centre_and_pattern(pen, False, params.IF02_THREAD_D, params.IF02_DOWEL_D, params.HUB_R, 12.0, "dia 12, in STEP")
         pen.holes(
             _circle_pts(params.OUTPUT_BOLT_N, params.OUTPUT_BOLT_R, params.OUTPUT_BOLT_PHASE_DEG),
             params.OUTPUT_BOLT_D / 2.0,
-            RED,
+            black,
+        )
+        pen.holes(
+            _circle_pts(params.FLANGE_DOWEL_N, params.FLANGE_DOWEL_R, params.FLANGE_DOWEL_PHASE_DEG),
+            params.FLANGE_DOWEL_HOLE_D / 2.0,
+            black,
         )
         pen.arrow(8, -28, 28, -28, "+X lever")
 
@@ -291,11 +302,11 @@ def adapter(folder):
         folder / "output_adapter_flange_bore.pdf",
         170,
         200,
-        "Output adapter — flange screws and centre bore",
+        "Output adapter — centre bore only",
         NOTE
         + (
-            "Grey circle is the dia 64 disc. Black: IF-02 insert drills and dia 4 dowels.",
-            "Red: 6 x dia 3.4 on dia 44, phase 15 deg, and the dia 12 centre bore.",
+            "Grey circle is the dia 64 disc, 8.35 mm from 3/8 in. Black: IF-02, flange screws, three dia 7.00 liner holes.",
+            "Red: dia 12.00 centre bore, already in the STEP. Liner holes dia 7.00 H7 x 4.00, position dia 0.20, dia 1.50 vent. No epoxy.",
         ),
         85,
         95,
@@ -306,24 +317,28 @@ def adapter(folder):
 def spacer(folder):
     def draw(pen):
         pen.circle(0, 0, params.SPACER_OD / 2.0, GRAY, 0.3)
-        pen.holes(list(params.IF02_BOLTS), params.TIP_POCKET_D / 2.0, black)
         pen.holes(
             _circle_pts(params.OUTPUT_BOLT_N, params.OUTPUT_BOLT_R, params.OUTPUT_BOLT_PHASE_DEG),
             params.OUTPUT_BOLT_D / 2.0,
-            RED,
+            black,
+        )
+        pen.holes(
+            _circle_pts(params.FLANGE_DOWEL_N, params.FLANGE_DOWEL_R, params.FLANGE_DOWEL_PHASE_DEG),
+            params.FLANGE_DOWEL_HOLE_D / 2.0,
+            black,
         )
         pen.holes([(0.0, 0.0)], params.CENTER_BORE_D / 2.0, RED)
-        pen.text(7, 4, "dia 12 drill", 7)
+        pen.text(4, 2, "dia 12 drill", 7)
 
     _sheet(
         folder / "output_spacer_flange_bore.pdf",
         180,
         210,
-        "Output spacer — flange screws and centre bore",
+        "Output spacer — centre bore only",
         NOTE
         + (
-            "4.00 mm thick. Grey circle is dia 80. Black: dia 8 tip pockets, already machined.",
-            "Red: same flange pattern as the adapter, and the dia 12 centre bore.",
+            "2.00 mm thick, dia 32. Black: flange screws and the actuator pin holes.",
+            "Red: dia 12 centre bore only. No M4 tip pockets.",
         ),
         90,
         100,
@@ -333,7 +348,7 @@ def spacer(folder):
 
 def ring(folder):
     def draw(pen):
-        _centre_and_pattern(pen, True, params.IF02_THREAD_D, params.IF02_DOWEL_D, params.RING_R)
+        _centre_and_pattern(pen, True, params.IF02_THREAD_D, params.IF02_DOWEL_D, params.RING_R, 10.0, "dia 10.00 H7")
 
     _sheet(
         folder / "module_ring_centre_bore.pdf",
@@ -343,7 +358,7 @@ def ring(folder):
         NOTE
         + (
             "Grey circle is dia 80. The IF-02 pattern is rotated 180 deg.",
-            "Red: dia 12 centre bore only. Black holes are already machined.",
+            "Red: dia 10.00 H7 journal bore, already in the STEP. Black holes are already machined.",
         ),
         90,
         100,
@@ -353,7 +368,7 @@ def ring(folder):
 
 def distal(folder):
     def draw(pen):
-        _centre_and_pattern(pen, False, params.IF02_BOLT_CLEAR_D, params.IF02_DOWEL_SLIP_D, params.HUB_R)
+        _centre_and_pattern(pen, False, params.IF02_BOLT_CLEAR_D, params.IF02_DOWEL_SLIP_D, params.HUB_R, 12.0, "dia 12 H7")
         pen.arrow(10, -28, 30, -28, "+X lever")
 
     _sheet(
@@ -364,7 +379,7 @@ def distal(folder):
         NOTE
         + (
             "Register on the dia 64 disc and the two dowels. The lug runs to +X and is off this circle.",
-            "Red: dia 12 centre bore. Black: IF-02 clearance and dowel slip, already machined.",
+            "Red: dia 12 H7 bushing bore, machined, already in the STEP. Black: IF-02 clearance and dowel slip.",
         ),
         85,
         95,
@@ -376,7 +391,7 @@ def proximal(folder, kit):
     holes = layout.index_holes(layout.stop_records(kit))
 
     def draw(pen):
-        _centre_and_pattern(pen, True, params.IF02_BOLT_CLEAR_D, params.IF02_DOWEL_SLIP_D, params.HUB_R)
+        _centre_and_pattern(pen, True, params.IF02_BOLT_CLEAR_D, params.IF02_DOWEL_SLIP_D, params.HUB_R, 10.036, "dia 10.036 E8")
         pen.holes([params.polar(params.INDEX_R, ang) for ang in holes], params.STOP_PIN_D / 2.0, black)
         pen.arrow(-8, 8, -30, 8, "lever")
 
@@ -388,7 +403,7 @@ def proximal(folder, kit):
         NOTE
         + (
             "IF-02 pattern is rotated 180 deg. Black index holes are this hub only.",
-            "The other hub's sheet will not pin onto these holes. Red: dia 12 centre bore.",
+            "The other hub's sheet will not pin onto these holes. Red: dia 10.036 E8 journal bore, in the STEP.",
             "Lever points to -X (left). The ear is longer than the dia 64 circle.",
         ),
         90,
@@ -401,7 +416,6 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     module_plate(OUT)
     adapter(OUT)
-    spacer(OUT)
     ring(OUT)
     distal(OUT)
     proximal(OUT, "elbow")
