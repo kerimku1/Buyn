@@ -1,5 +1,5 @@
 %PDF-1.4
-%“Œ‹ž ReportLab Generated PDF document http://www.reportlab.com
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
 <<
 /F1 2 0 R /F2 3 0 R
@@ -32,7 +32,7 @@ endobj
 endobj
 6 0 obj
 <<
-/Author (anonymous) /CreationDate (D:20261201224028+00'00') /Creator (ReportLab PDF Library - www.reportlab.com) /Keywords () /ModDate (D:20261201224028+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+/Author (anonymous) /CreationDate (D:20261214050817+00'00') /Creator (anonymous) /Keywords () /ModDate (D:20261214050817+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
   /Subject (unspecified) /Title (Module ring \204 centre bore) /Trapped /False
 >>
 endobj
@@ -43,7 +43,7 @@ endobj
 endobj
 8 0 obj
 <<
-/Length 4780
+/Length 4802
 >>
 stream
 1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
@@ -55,7 +55,7 @@ BT 1 0 0 1 22.67717 561.2598 Tm (Print at 100% scale. Do not fit to page. The 50
 BT 1 0 0 1 22.67717 551.0551 Tm (View from +Z. Do not mirror. Placeholder pattern from cad/params.py until the seller STEP arrives.) Tj T* ET
 BT 1 0 0 1 22.67717 540.8504 Tm (Red is drilled or machined at assembly. Black is already in the STEP: pin the sheet there.) Tj T* ET
 BT 1 0 0 1 22.67717 530.6457 Tm (Grey circle is dia 80. The IF-02 pattern is rotated 180 deg.) Tj T* ET
-BT 1 0 0 1 22.67717 520.4409 Tm (Red: dia 12 centre bore only. Black holes are already machined.) Tj T* ET
+BT 1 0 0 1 22.67717 520.4409 Tm (Red: dia 10 H7 journal bore, already in the STEP. Black holes are already machined.) Tj T* ET
 0 0 0 RG
 0 0 0 rg
 .8 w
@@ -172,45 +172,45 @@ n 255.1181 332.2205 m 255.1181 327.1181 l S
 .75 .05 .05 RG
 .3 w
 n
-272.126 283.4646 m
-272.126 292.8578 264.5113 300.4724 255.1181 300.4724 c
-245.7249 300.4724 238.1102 292.8578 238.1102 283.4646 c
-238.1102 274.0714 245.7249 266.4567 255.1181 266.4567 c
-264.5113 266.4567 272.126 274.0714 272.126 283.4646 c
+269.2913 283.4646 m
+269.2913 291.2922 262.9458 297.6378 255.1181 297.6378 c
+247.2905 297.6378 240.9449 291.2922 240.9449 283.4646 c
+240.9449 275.6369 247.2905 269.2913 255.1181 269.2913 c
+262.9458 269.2913 269.2913 275.6369 269.2913 283.4646 c
 S
 .75 .05 .05 RG
 .2 w
-n 274.3937 283.4646 m 279.4961 283.4646 l S
-n 235.8425 283.4646 m 230.7402 283.4646 l S
-n 255.1181 302.7402 m 255.1181 307.8425 l S
-n 255.1181 264.189 m 255.1181 259.0866 l S
+n 271.5591 283.4646 m 276.6614 283.4646 l S
+n 238.6772 283.4646 m 233.5748 283.4646 l S
+n 255.1181 299.9055 m 255.1181 305.0079 l S
+n 255.1181 267.0236 m 255.1181 261.9213 l S
 0 0 0 rg
 BT /F1 7 Tf 8.4 TL ET
-BT 1 0 0 1 274.9606 294.8031 Tm (dia 12 drill) Tj T* ET
+BT 1 0 0 1 274.9606 294.8031 Tm (dia 10 H7) Tj T* ET
  
 endstream
 endobj
 xref
 0 9
 0000000000 65535 f 
-0000000073 00000 n 
-0000000114 00000 n 
-0000000221 00000 n 
-0000000333 00000 n 
-0000000536 00000 n 
-0000000604 00000 n 
-0000000920 00000 n 
-0000000979 00000 n 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000592 00000 n 
+0000000873 00000 n 
+0000000932 00000 n 
 trailer
 <<
 /ID 
-[<c9e8824c658f717eaf3774d7113b6e92><c9e8824c658f717eaf3774d7113b6e92>]
-% ReportLab generated PDF document -- digest (http://www.reportlab.com)
+[<f52359523b47863fda746cbab41af53b><f52359523b47863fda746cbab41af53b>]
+% ReportLab generated PDF document -- digest (opensource)
 
 /Info 6 0 R
 /Root 5 0 R
 /Size 9
 >>
 startxref
-5810
+5785
 %%EOF
