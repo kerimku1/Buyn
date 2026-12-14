@@ -40,4 +40,6 @@ The line items below are the Week 1 snapshot (priced 2026-11-10, America/New_Yor
 
 ## Cap (D-010)
 
-The REQ-18 cap is **$700**, part prices only. The v6.1 estimate is **$684.11** with the clutch. No safe cuts reach the old ~$650 interim figure, so that interim cap is replaced. The clutch stays (D-009). Nothing is spent until the owner approves a purchase.
+The REQ-18 cap is **$700**, part prices only. The v6.1 estimate was **$684.11** with the clutch. No safe cuts reach the old ~$650 interim figure, so that interim cap is replaced. The clutch stays (D-009). Nothing is spent until the owner approves a purchase.
+
+The mechanical sheet is the current parts total for this mount. Cap **$681.85**. With EE's $10 hold, **$691.85** ($8.15 under $700). Phase 1 **$543.51** of $550 ($6.49 of headroom). Lab-stock risk is **$77.31**. If those five lines are bought new the cap total is **$759.16**. Detail is in `docs/bom_mechanical.md`.
