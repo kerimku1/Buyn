@@ -1,0 +1,6 @@
+case,delay_s,vs_0p139
+min final minus trip,3.865,18.68 vs 14.82
+earliest from 0 V,0.294,2.12
+earliest from 1.0 V diode drop,0.28,2.02
+earliest after 1 s off,0.281,2.02
+latest,1.11,7.99
