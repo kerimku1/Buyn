@@ -1,5 +1,7 @@
 #include "s1.h"
 
+#include "config.h"
+
 S1Step s1_heartbeat_step(const S1Input& in) {
   S1Step out;
   out.level = in.level;
@@ -18,9 +20,16 @@ bool s1_cut_latches(DeviceState state, bool power_cut) {
          state == STATE_RETURN;
 }
 
-FaultCode s1_reported_fault(DeviceState state, bool power_cut, bool boot_cut_missing) {
-  // Stuck-available at boot never clears. RESET must not be able to
-  // pretend the latch powered up cut.
+bool s1_pin6_power_present(bool pin_high, bool phase2_fitted) {
+  if (!phase2_fitted) return false;
+  return !cut_readback_is_cut(pin_high);
+}
+
+FaultCode s1_reported_fault(DeviceState state, bool power_cut, bool boot_cut_missing,
+                            bool phase2_fitted) {
+  // Phase 1: pin 6 is not on the board. Do not latch, and do not treat
+  // either level as power present (s1_pin6_power_present).
+  if (!phase2_fitted) return FAULT_NONE;
   if (boot_cut_missing) return FAULT_POWER_CUT_BOOT;
   if (s1_cut_latches(state, power_cut)) return FAULT_POWER_CUT;
   return FAULT_NONE;

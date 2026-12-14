@@ -51,7 +51,7 @@ Changing a contract requires agreement from both sides and a PM decision-log ent
 | IF-04 | Teensy pinout | EE ↔ CS | Pin table below (D-012). CAN1 pins 22/23; EMG A0 (`A0_PIN`) and A2 (`A2_PIN`) each through 1 kΩ then a BAT54S clamp to 3.3 V and logic GND; Kit ID A1; e-stop sense pin 2 (`ESTOP_SENSE`) per D-007: NC #2 to `ESTOP_LGND`, INPUT_PULLUP, LOW = released, HIGH = pressed or open wire; LED pin 13; buzzer pin 3. Pins 5 (S1 heartbeat, out, 1 kHz), 6 (cut-state readback of the logic-side latch), 18 (I2C SDA) and 19 (I2C SCL, distal-hub angle sensor, part TBD) are approved IF-04 uses (D-012). Net names are assigned by Electrical in `electronics/`. |
 | IF-05 | Actuator protocol | EE ↔ CS | CAN 1 Mbps, IDs and frame format per seller manual; EE confirms bit rate + termination, CS writes driver |
 | IF-06 | Kit parameter set | ME ↔ CS | ME provides per kit: range (min/max °), hard-stop angles, lever length, kit mass + COM; CS stores them in `kit_params` |
-| IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz (D-005): `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault` |
+| IF-07 | Log format | CS ↔ QA | CSV over USB serial, 100 Hz (D-005, plus `vbus_v,ibus_a` before `fault`): `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault` |
 | IF-08 | Test hooks | CS ↔ QA | Serial commands: `FAULT_INJECT <name>`, `SET_LIMIT`, `LOG ON/OFF`, `CAL START` (command table below) |
 
 ### IF-03 kit ID circuit
@@ -102,8 +102,12 @@ D-012 aligns this table to the merged electronics docs. Net names are from `elec
 Copied from the v1 software guide §11 (git history). This is the frozen IF-07 format (D-005): a superset of the previous overview and CS §11 lines. It adds `q_des_deg` and `effort` (needed for the QA latency metric) and keeps `emg_raw` for analysis.
 
 ```
-t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
+t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault
 ```
+
+D-005 column order is unchanged ahead of `fault`. `vbus_v` (volts) and `ibus_a` (amperes) are the latest `0x017` sample, or 0 when that sample is missing. They are there so the bypass bench can name the sag next to the fault token (QA S2-2).
+
+The `fault` column is `none` or a reason token. Tokens: `ARM_HOLDOFF_PRECHARGE` ([D-026](decisions/D-026.md)), `NO_HEARTBEAT`, `BYPASS_OPEN` ([D-028](decisions/D-028.md)), `BUS_STALE`, `LIMIT_UNVERIFIED`, `LIMIT_MISMATCH`, `LIMIT_NO_REPLY` ([D-019](decisions/D-019.md)). `LIMIT_MISMATCH` and `LIMIT_NO_REPLY` are reserved until the current-limit read-back exists. T2 passes only on a real `LIMIT_MISMATCH`; the stub never emits it. See `tests/t2_limit_mismatch.md`.
 
 | Command | Effect |
 |---|---|
@@ -115,5 +119,5 @@ t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,e
 | `SET TARGET <deg>` / `SET TIME <s>` / `SET HOLD <s>` | exercise parameters (clamped to kit limits) |
 | `SET LIMIT TAU <nm>` | lower the torque limit (cannot exceed kit tau_max) |
 | `RESET` | clear latched fault (only if the cause is gone) |
-| `FAULT_INJECT <CAN_TIMEOUT\|ANGLE\|OVERSPEED\|EMG_BAD\|KIT>` | QA testing: simulate a fault; disabled by a compile flag in release builds |
+| `FAULT_INJECT <CAN_TIMEOUT\|ANGLE\|OVERSPEED\|EMG_BAD\|KIT\|HB_STOP\|BUS_SAG>` | QA testing. Disabled unless `BUYN_ENABLE_FAULT_INJECT`. `BUS_SAG` feeds one fake `0x017` with Vbus lowered. It can only move the gate toward SAFE. It never enables the motor. |
 | `ZERO` | store current angle as 0° (rig setup only, IDLE state) |

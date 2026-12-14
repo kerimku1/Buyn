@@ -18,9 +18,9 @@ static int commas(const char* s) {
 void test_log_header_is_d005(void) {
   TEST_ASSERT_EQUAL_STRING(
       "t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,"
-      "torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault",
+      "torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault",
       comms_log_header());
-  TEST_ASSERT_EQUAL_INT(12, commas(comms_log_header()));
+  TEST_ASSERT_EQUAL_INT(14, commas(comms_log_header()));
 }
 
 void test_log_line_fields(void) {
@@ -37,13 +37,15 @@ void test_log_line_fields(void) {
   frame.emg_env = 0.25f;
   frame.emg_thr = 0.5f;
   frame.effort = 1;
+  frame.vbus_v = 0.0f;
+  frame.ibus_a = 0.0f;
   frame.fault = FAULT_NONE;
 
   char buf[192];
   TEST_ASSERT_TRUE(comms_format_log(frame, buf, static_cast<int>(sizeof buf)));
   TEST_ASSERT_EQUAL_STRING(
-      "1500,IDLE,elbow,10.00,12.25,-1.50,1.500,1.250,2048,0.250,0.500,1,none", buf);
-  TEST_ASSERT_EQUAL_INT(12, commas(buf));
+      "1500,IDLE,elbow,10.00,12.25,-1.50,1.500,1.250,2048,0.250,0.500,1,0.000,0.000,none", buf);
+  TEST_ASSERT_EQUAL_INT(14, commas(buf));
 
   struct {
     char buf[8];

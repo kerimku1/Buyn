@@ -17,7 +17,7 @@ from pathlib import Path
 # Decision D-005. Keep this identical to comms_log_header() in firmware/src/comms.cpp.
 HEADER = (
     "t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,"
-    "torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault"
+    "torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault"
 )
 
 

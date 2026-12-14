@@ -217,7 +217,7 @@ The original overview line and the original role-spec §11 line did not match. T
 D-005, as logged by PM, is the source of truth. It keeps `emg_raw`, adds `q_des_deg` and `effort`, names the threshold `emg_thr`, and places `q_des_deg` before `vel_dps`:
 
 ```
-t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault
+t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault
 ```
 
 `emg_raw` is 12-bit counts. `emg_env` and `emg_thr` are volts. `effort` is 0 or 1. `t_ms` is milliseconds since boot. The header is printed on `LOG ON`. `tools/serial_logger.py` warns if a header does not match this line.
