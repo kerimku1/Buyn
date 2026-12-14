@@ -8,14 +8,14 @@
 <circle cx="173.00" cy="163.00" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
 <circle cx="127.00" cy="117.00" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
 <circle cx="127.00" cy="163.00" r="2.59" stroke="#1d4e89" stroke-width="0.35" fill="none"/>
-<circle cx="173.00" cy="140.00" r="2.31" stroke="#333" stroke-width="0.35" fill="#333"/>
-<circle cx="150.00" cy="163.00" r="2.31" stroke="#333" stroke-width="0.35" fill="#333"/>
+<circle cx="173.00" cy="140.00" r="2.30" stroke="#333" stroke-width="0.35" fill="#333"/>
+<circle cx="150.00" cy="163.00" r="2.30" stroke="#333" stroke-width="0.35" fill="#333"/>
 <circle cx="150.00" cy="140.00" r="6.90" stroke="#c0392b" stroke-width="0.35" fill="none"/>
 <text x="270.00" y="28.00" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">IF-02  kit side (slip)</text>
 <text x="270.00" y="32.10" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">40 mm square, dowels</text>
 <text x="270.00" y="36.20" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">at (+20, 0), (0, −20).</text>
 <text x="270.00" y="40.30" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Ø4.5 clearance,</text>
-<text x="270.00" y="44.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">dowel Ø4.02.</text>
+<text x="270.00" y="44.40" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">dowel Ø4.006.</text>
 <text x="270.00" y="48.50" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">Centre Ø12.0.</text>
 <text x="270.00" y="52.60" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal"></text>
 <text x="270.00" y="56.70" font-family="sans-serif" font-size="3.0" fill="#111" text-anchor="start" font-weight="normal">HARD STOP TAB</text>
