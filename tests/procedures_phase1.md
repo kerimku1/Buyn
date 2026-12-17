@@ -324,7 +324,7 @@ hdr,rows=rows[0],[r for r in rows[1:] if r and r[0].isdigit()]
 exp="t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault".split(',')
 t=[int(r[0]) for r in rows]; d=[b-a for a,b in zip(t,t[1:])]
 print('header ok',hdr==exp,'lines',len(rows),'dt min/max',min(d),max(d),
-      'faults',{r[12] for r in rows},'monotonic',all(x>0 for x in d))
+      'faults',{r[14] for r in rows},'monotonic',all(x>0 for x in d))
 PY
 ```
 **Pass:** steps 1–5 P (6 recorded). **Fail:** any missing line, any fault, any reset.

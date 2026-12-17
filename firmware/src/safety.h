@@ -6,8 +6,9 @@
 // kit change, EMG_BAD, and the D-007 e-stop. Faults latch. RESET is
 // accepted only in FAULT, with the e-stop released and no active cause.
 // Torque is 0 in FAULT and in every state except ASSIST/HOLD/RETURN.
-// The actuator driver is still a stub: safety_command() disables after
-// the decision, so the stored command is 0 Nm.
+// safety_command() is the only torque path. A disabled or faulted output
+// sends 0.0 N·m and a disable frame in that same call. The evaluated
+// tau_final may still show the clamp; the wire command does not.
 //
 // TODO(REQ-14, no D-number yet): a CAN zero-torque frame cannot stop the
 // motor once the bus is lost. Driver watchdog or Duration, plus a
@@ -29,9 +30,10 @@ struct SafetyInput {
   float overspeed_rad_s;  // trip = min(1.3 * stage cap, 2.0 rad/s).
   float q_rad;
   float qd_rad_s;
-  float q_soft_min;
+  float q_soft_min;       // D-016 soft stop, rad, before mount play
   float q_soft_max;
-  bool feedback_valid;    // invalid feedback is not an angle or speed trip.
+  float mount_play_deg;   // pulled in full on each side. 0 is no pull-in.
+  bool feedback_valid;    // invalid while armed/active latches; not a speed/angle trip.
   bool kit_changed;       // debounced change while armed, or still uncleared.
   bool emg_bad;
   DeviceState state;
@@ -68,5 +70,11 @@ FaultLatch fault_latch(FaultCode active, FaultCode latched, bool reset_request);
 SafetyOutput safety_evaluate(const SafetyInput& in);
 
 // Torque path. On reinit_actuator, disables and calls act_init(). Never
-// calls act_enable().
+// calls act_enable(). Disabled or faulted: the torque frame is 0.0f,
+// then the disable frame, in this call.
 void safety_command(const SafetyOutput& out);
+
+// Soft wall at the pulled-in limits. Restoring torque never points
+// further outward and never exceeds kMountTorqueCeilingNm. Inside the
+// window the request is returned, still under that ceiling.
+float soft_wall_tau(float q, float qd, float emin, float emax, float tau_request);

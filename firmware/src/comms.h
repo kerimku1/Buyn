@@ -8,6 +8,8 @@
 //   emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault
 // emg_raw is 12-bit counts. emg_env and emg_thr are volts. effort is 0 or 1.
 // t_ms is milliseconds since boot.
+// vbus_v and ibus_a are the latest 0x017 sample. A missing or stale sample
+// (arm_gate bus_have clear) is NaN, written as "nan", not 0.
 
 #include "config.h"
 #include "types.h"

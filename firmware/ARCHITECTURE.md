@@ -97,24 +97,24 @@ Live transitions (QA-T-S08, QA-T-S09):
 
 ## Safety checks
 
-The supervisor runs after the controller. Faults latch. Torque on this branch is 0 regardless.
+The supervisor runs after the controller. Faults latch. A disabled or faulted tick sends 0 N·m and a disable frame together. `motor_disable` stays set, so the wire torque on this image is 0.
 
 | # | Check | Condition | Action | Code | REQ | This branch |
 |---|---|---|---|---|---|---|
 | 1 | E-stop sense | fault level on pin 2 (see below) | torque 0, disable, latch | `ESTOP` | 12 | live |
-| 2 | Kit | no kit, short, unknown, changed, or blocked by stage | no motion | `KIT_*` | 13 | `KIT_CHANGED` latches after 20 ms away from the kit captured at ARM |
-| 3 | Comms | no feedback for 20 ms once the driver expects frames | torque 0, disable | `CAN_TIMEOUT` | 14 | reported under `ESTOP` when both are true; driver not live |
-| 4 | Soft wall | q past `q_soft` | virtual wall | — | 10 | limits stored; wall not applied |
-| 5 | Angle fault | 3° past the soft stop | torque 0 | `ANGLE_LIMIT` | 10 | not applied |
-| 6 | Torque clamp | always | clamp to the effective tau | — | 3/4 | effective limit is computed; command is 0 |
+| 2 | Kit | no kit, short, unknown, changed, blocked by stage, or outside the mount ceiling | no motion | `KIT_*`, `LIMIT_KIT` | 13 | `KIT_CHANGED` latches after 20 ms away from the kit captured at ARM. `LIMIT_KIT` refuses ARM |
+| 3 | Comms | no feedback for 20 ms once the driver expects frames, or invalid feedback while armed | torque 0, disable | `CAN_TIMEOUT` | 14 | wired. Reported under `ESTOP` when both are true. Expecting starts only while armed and CAN is up |
+| 4 | Soft wall | q past the pulled-in soft stop | restoring torque, never outward, ≤ mount ceiling | — | 10 | live at `eff_soft` |
+| 5 | Angle fault | 3° past the pulled-in soft stop | torque 0 | `ANGLE_LIMIT` | 10 | live |
+| 6 | Torque clamp | always | clamp to min(effective tau, mount ceiling) | — | 3/4 | live. Ceiling is 2.0 N·m (D-030 pre-v7) |
 | 7 | Torque rate | always | dτ/dt ≤ 50 N·m/s | — | — | not applied |
-| 8 | Speed | \|q̇\| > trip | damping below the trip; trip faults | `OVERSPEED` | 6 | trip = min(1.3× effective omega, 2.0 rad/s). Not applied yet |
+| 8 | Speed | \|q̇\| > trip | trip faults | `OVERSPEED` | 6 | live. Trip = min(1.3× effective omega, 2.0 rad/s). Knee human-stage ceiling is 0.65 rad/s. Commanded knee speed clamps at 0.585 rad/s |
 | 9 | Motor error / temp | driver flag or over temp | torque 0 | `MOTOR_ERR` | — | not applied |
 | 10 | Tracking | \|q_d − q\| > 25° for > 0.5 s | torque 0 | `TRACKING` | — | not applied |
-| 11 | EMG quality | saturated or flat | stop assist | `EMG_BAD` | 8 | reported through the existing `other_fault` hook only while armed (or while that latch is held). Supervisor source unchanged; torque stays 0. A bad calibration does not use this fault. |
-| 12 | Loop overrun | tick gap > 2 periods | torque 0 | `LOOP_OVERRUN` | — | flag only |
+| 11 | EMG quality | saturated or flat | stop assist | `EMG_BAD` | 8 | reported through the existing `other_fault` hook only while armed (or while that latch is held). A bad calibration does not use this fault. |
+| 12 | Loop overrun | tick gap > 2 periods | torque 0 | `LOOP_OVERRUN` | — | latched |
 | 13 | Soft start | first 1 s after arm | tau ramps 0→100% | — | — | not applied |
-| 14 | Not armed | state not ASSIST/HOLD/RETURN | torque 0 | — | — | torque is 0 in every state |
+| 14 | Not armed | state not ASSIST/HOLD/RETURN | torque 0 | — | — | torque is 0 outside ASSIST/HOLD/RETURN |
 
 Check 8 trips at **min(1.3 × the effective omega, 2.0 rad/s)**. On the rig stages that is 2.0 rad/s, not 2.6. At `HUMAN_FIRST` it is 0.65 rad/s. The minimum-jerk move is lengthened so its planned peak is at most 0.8× the trip (1.6 rad/s on the rig).
 
@@ -144,11 +144,11 @@ Medical advice relayed by the PM. **Not frozen.** These numbers wait on the QA H
 | Stage | Torque cap | Speed cap | Knee |
 |---|---|---|---|
 | `RIG_BRINGUP` (boot default) | ≤ 2 N·m | ≤ 2.0 rad/s | allowed |
-| `RIG_FULL` | kit `tau_max` (8 elbow / 16 knee) | ≤ 2.0 rad/s | allowed |
+| `RIG_FULL` | kit `tau_max` (2.0 N·m pre-v7, D-030) | ≤ 2.0 rad/s | allowed |
 | `HUMAN_FIRST` | ≤ 1 N·m | ≤ 0.5 rad/s (~30°/s) | no motion |
 | `HUMAN_VOLUNTEER` | ≤ 3 N·m, elbow only | ≤ 1.0 rad/s | no motion |
 
-Effective torque = min(kit `tau_max`, stage cap, SET LIMIT ceiling).
+Effective torque = min(kit `tau_max`, stage cap, SET LIMIT ceiling, mount ceiling 2.0 N·m). D-030 raises the mount ceiling to 3.0 N·m only after the v7 mount passes QA.
 Effective speed = min(kit `omega_max`, stage cap).
 
 `SET LIMIT TAU` can only lower the stored ceiling. It starts at the actuator peak (22 N·m, REQ-05) so it does not bind until someone lowers it. A power cycle restores that ceiling. There is no command to raise it again; that is an open question for PM.
@@ -168,16 +168,17 @@ On the rig stages the planned peak is 1.6 rad/s, so a 90° move in 1.5 s (about 
 
 `docs/kit_params.md` is not on `main`.
 
-Elbow hard stops are −5° and 125°, matching Mechanical `kit_params.md` (IF-06) as confirmed by PM. Soft limits stay 5° and 115°, a 10° margin inside those stops. Usable range stays 0°..120°.
+Elbow hard stops are −5° and 125°, matching Mechanical `kit_params.md` (IF-06) as confirmed by PM. D-016 soft limits are 0° and 120° (exactly 5° inside those stops). Usable range stays 0°..120°. `mount_play_deg` is 3.03° (D-030, computed IF-06 until measured). Each soft limit is pulled in by that full amount: effective elbow soft stops are 3.03° and 116.97°.
 
-Knee stops follow D-008 (provisional, pending the medical partner). Extension hard stop is 0° and soft extension stays at 5°, so the REQ-10 margin is exactly 5° and the check is `>=`, not `>`. Flexion hard stop is 95° and the soft flexion limit stays at 85°.
+Knee stops follow D-008 (provisional, pending the medical partner). Extension hard stop is 0° and the D-016 soft extension is 5°, so the REQ-10 margin is exactly 5° and the check is `>=`, not `>`. Flexion hard stop is 95° and the D-016 soft flexion limit is 90°. The same 3.03° `mount_play_deg` pulls those in to 8.03° and 86.97°.
 
 | | Elbow | Knee |
 |---|---|---|
 | `q_min`..`q_max` (REQ-01/02) | 0°..120° | 0°..90° |
 | hard stops | −5°..125° (IF-06, PM confirmed) | extension 0°, flexion 95° (D-008, provisional) |
-| soft stops (REQ-10) | 5°..115° | 5°..85° |
-| `tau_max` | 8 N·m (REQ-03) | 16 N·m (REQ-04) |
+| soft stops (D-016) | 0°..120° | 5°..90° |
+| effective soft stops (`mount_play_deg` 3.03) | 3.03°..116.97° | 8.03°..86.97° |
+| `tau_max` | 2.0 N·m pre-v7 (D-030; REQ-03 is 8) | 2.0 N·m pre-v7 (D-030; REQ-04 is 16) |
 | `omega_max` | 2.0 rad/s (REQ-06) | 2.0 rad/s |
 | assist ratio | 1.0 | 0.6 |
 | ADC center, ±150 (IF-03) | 2048 | 2816 |

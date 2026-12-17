@@ -268,12 +268,109 @@ void test_set_limits_and_foreign_node(void) {
 void test_inject_sag_does_not_enable(void) {
   ArmGate g;
   arm_ready(&g, 24.0f);
+  act_test_reset();
+  // One command holds two bad samples a poll period apart.
   arm_gate_inject_sag(&g, 1000u);
-  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(arm_gate_step(&g, 1000u, true, 1.0f)));
-  arm_gate_inject_sag(&g, 2000u);
-  TEST_ASSERT_EQUAL_INT(FAULT_BYPASS_OPEN, static_cast<int>(arm_gate_step(&g, 2000u, true, 1.0f)));
+  FaultCode saw = FAULT_NONE;
+  const uint32_t period = 1000000u / kBusPollHz;
+  for (uint32_t t = 1000u; t <= 1000u + period; t += 1000u) {
+    const FaultCode f = arm_gate_step(&g, t, true, 1.0f);
+    if (f == FAULT_BYPASS_OPEN) saw = f;
+  }
+  TEST_ASSERT_EQUAL_INT(FAULT_BYPASS_OPEN, static_cast<int>(saw));
   TEST_ASSERT_FALSE(act_is_enabled());
   TEST_ASSERT_EQUAL_FLOAT(0.0f, act_last_tau_cmd());
+  TEST_ASSERT_EQUAL_INT(0, act_nonzero_torque_cmd_count());
+}
+
+void test_one_bus_sag_latches_bypass_open(void) {
+  ArmGate g;
+  arm_ready(&g, 24.0f);
+  arm_gate_inject_sag(&g, 0);
+  FaultCode saw = FAULT_NONE;
+  const uint32_t period = 1000000u / kBusPollHz;
+  for (uint32_t t = 0; t <= period + 1000u; t += 1000u) {
+    // A live good 0x017 during the hold must not clear the streak.
+    if (t == 5000u) bus(&g, 24.0f, 0.10f, t);
+    const FaultCode f = arm_gate_step(&g, t, true, 1.0f);
+    if (f != FAULT_NONE && f != FAULT_BYPASS_OPEN) {
+      TEST_ASSERT_EQUAL_INT(FAULT_BYPASS_OPEN, static_cast<int>(f));
+    }
+    if (f == FAULT_BYPASS_OPEN) saw = f;
+  }
+  TEST_ASSERT_EQUAL_INT(FAULT_BYPASS_OPEN, static_cast<int>(saw));
+  TEST_ASSERT_FALSE(act_is_enabled());
+}
+
+void test_holdoff_anchors_on_first_heartbeat_after_restore(void) {
+  ArmGate g;
+  arm_gate_init(&g);
+  arm_gate_note_power(&g, false, false, false, 0);
+  // Heartbeat inside the blocked window must not start the 1.5 s clock.
+  arm_gate_note_power(&g, true, false, false, 100000u);
+  hb(&g, 200000u);
+  arm_gate_note_power(&g, true, false, false, 200000u);
+  TEST_ASSERT_FALSE(g.hb_since_restore);
+  arm_gate_note_power(&g, false, false, false, 300000u);
+  TEST_ASSERT_FALSE(g.hb_since_restore);
+  TEST_ASSERT_FALSE(arm_gate_holdoff_clear(&g, 300000u));
+  const uint32_t anchor = 400000u;
+  hb(&g, anchor);
+  TEST_ASSERT_TRUE(g.hb_since_restore);
+  TEST_ASSERT_EQUAL_UINT32(anchor, g.hb_anchor_us);
+  // Last beat 1.7 s. A clock anchored on the in-window beat (200 ms) would
+  // already be clear at 1.75 s. The real anchor is 400 ms, so it is not.
+  beats(&g, anchor + 100000u, 1700000u);
+  TEST_ASSERT_FALSE(arm_gate_holdoff_clear(&g, 1750000u));
+  beats(&g, 1800000u, anchor + 1400000u);
+  TEST_ASSERT_FALSE(arm_gate_holdoff_clear(&g, anchor + 1490000u));
+  hb(&g, anchor + 1500000u);
+  TEST_ASSERT_TRUE(arm_gate_holdoff_clear(&g, anchor + 1500000u));
+}
+
+void test_set_limits_standard_and_extended(void) {
+  TEST_ASSERT_TRUE(can_id_is_set_limits(0x00Fu));
+  TEST_ASSERT_TRUE(hal_can_id_blocked(0x00Fu, false));
+  TEST_ASSERT_TRUE(hal_can_id_blocked(0x00Fu, true));
+  TEST_ASSERT_TRUE(can_id_is_set_limits((1u << 5) | 0x0Fu));
+  TEST_ASSERT_TRUE(hal_can_id_blocked((1u << 5) | 0x0Fu, true));
+  TEST_ASSERT_TRUE(hal_can_id_blocked(0x8000000Fu, true));
+  TEST_ASSERT_FALSE(hal_can_id_blocked(0x00Eu, false));
+  TEST_ASSERT_FALSE(hal_can_id_blocked(0x00Eu, true));
+  TEST_ASSERT_FALSE(can_id_is_set_limits(can_simple_id(kCanCmdSetTorque)));
+  TEST_ASSERT_FALSE(hal_can_id_blocked(can_simple_id(kCanCmdBusVi), false));
+
+  uint8_t payload[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+  hal_test_reset();
+  TEST_ASSERT_FALSE(hal_can_send(0x00Fu, payload, 8));
+  TEST_ASSERT_FALSE(hal_can_send_rtr(0x00Fu));
+  TEST_ASSERT_FALSE(hal_can_send(0x8000000Fu, payload, 8));
+  TEST_ASSERT_FALSE(hal_can_send((1u << 5) | 0x0Fu, payload, 8));
+  TEST_ASSERT_EQUAL_INT(0, hal_test_can_tx_count());
+  TEST_ASSERT_EQUAL_INT(0, hal_test_tx_count());
+  TEST_ASSERT_TRUE(hal_can_send(can_simple_id(kCanCmdSetTorque), payload, 8));
+  TEST_ASSERT_EQUAL_INT(1, hal_test_can_tx_count());
+  TEST_ASSERT_EQUAL_UINT32(can_simple_id(kCanCmdSetTorque), hal_test_tx_id(0));
+}
+
+void test_stale_vbus_is_nan(void) {
+  ArmGate g;
+  arm_gate_init(&g);
+  TEST_ASSERT_TRUE(arm_gate_vbus(&g) != arm_gate_vbus(&g));
+  bus(&g, 24.0f, 0.2f, 0);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 24.0f, arm_gate_vbus(&g));
+  arm_gate_note_power(&g, false, false, false, kBusStaleUs + 1u);
+  TEST_ASSERT_FALSE(g.bus_have);
+  TEST_ASSERT_TRUE(arm_gate_vbus(&g) != arm_gate_vbus(&g));
+  LogFrame frame = {};
+  frame.vbus_v = arm_gate_vbus(&g);
+  frame.ibus_a = arm_gate_ibus(&g);
+  frame.state = STATE_IDLE;
+  frame.kit = KIT_ELBOW;
+  frame.fault = FAULT_NONE;
+  char line[192];
+  TEST_ASSERT_TRUE(comms_format_log(frame, line, 192));
+  TEST_ASSERT_NOT_NULL(strstr(line, "nan"));
 }
 
 void test_safe_torque_and_tokens(void) {
@@ -314,6 +411,10 @@ int main(int argc, char** argv) {
   RUN_TEST(test_reset_restarts_holdoff_and_needs_fresh_bus);
   RUN_TEST(test_set_limits_and_foreign_node);
   RUN_TEST(test_inject_sag_does_not_enable);
+  RUN_TEST(test_one_bus_sag_latches_bypass_open);
+  RUN_TEST(test_holdoff_anchors_on_first_heartbeat_after_restore);
+  RUN_TEST(test_set_limits_standard_and_extended);
+  RUN_TEST(test_stale_vbus_is_nan);
   RUN_TEST(test_safe_torque_and_tokens);
   return UNITY_END();
 }

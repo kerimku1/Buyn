@@ -93,6 +93,7 @@ MotionLimits stage_limits(TestStage stage, KitId kit, float set_limit_nm) {
   const float omega_cap = stage_omega_cap(stage);
   float tau = min2(kp->tau_max, tau_cap);
   tau = min2(tau, set_limit_nm);
+  tau = min2(tau, kMountTorqueCeilingNm);
   if (tau < 0.0f) tau = 0.0f;
   float omega = min2(kp->omega_max, omega_cap);
   if (omega < 0.0f) omega = 0.0f;

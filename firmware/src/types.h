@@ -44,6 +44,8 @@ enum FaultCode : uint8_t {
   FAULT_LIMIT_UNVERIFIED,
   FAULT_LIMIT_MISMATCH,
   FAULT_LIMIT_NO_REPLY,
+  // Kit tau_max or mount_play_deg is outside the D-030 pre-v7 ceiling.
+  FAULT_LIMIT_KIT,
   FAULT_NO_HEARTBEAT    // no 0x001 yet, or a gap >= kHeartbeatLossMs
 };
 

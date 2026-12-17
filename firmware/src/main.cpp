@@ -36,7 +36,7 @@ bool g_hb_hold = false;
 // the rest of the power cycle.
 bool g_boot_cut_missing = false;
 ArmGate g_gate;
-FaultCode g_arm_pending = FAULT_NONE;
+ArmRefusalHold g_arm_hold = {};
 EmgOutput g_emg = {};
 KitId g_kit = KIT_UNKNOWN;
 ArmButton g_arm_button;
@@ -240,12 +240,13 @@ void handle_cmd(const ParsedCmd& cmd) {
       }
       const uint32_t t_us = hal_micros();
       arm_gate_note_power(&g_gate, hal_estop_fault(), hal_cut_pin_high(), kPhase2CutFitted, t_us);
-      const FaultCode why = arm_gate_refuse(&g_gate, t_us);
+      const FaultCode kit_why = kit_arm_fault(kit_params_for(g_kit));
+      const FaultCode why = (kit_why != FAULT_NONE) ? kit_why : arm_gate_refuse(&g_gate, t_us);
       if (why != FAULT_NONE) {
         char line[48];
         arm_format_refuse(why, line, static_cast<int>(sizeof line));
         hal_serial_print(line);
-        g_arm_pending = why;
+        arm_refusal_set(&g_arm_hold, why);
         break;
       }
       g_arm_pulse = true;
@@ -314,8 +315,6 @@ void poll_serial(void) {
 
 void maybe_log(const EmgOutput& emg, float q, float qd, float q_des, float tau_cmd,
                float tau_est) {
-  if (!g_log_on) return;
-  if ((g_tick % kLogDivider) != 0u) return;
   LogFrame frame;
   frame.t_ms = hal_millis();
   frame.state = g_state;
@@ -331,13 +330,17 @@ void maybe_log(const EmgOutput& emg, float q, float qd, float q_des, float tau_c
   frame.effort = emg.effort ? 1u : 0u;
   frame.vbus_v = arm_gate_vbus(&g_gate);
   frame.ibus_a = arm_gate_ibus(&g_gate);
-  // Refusal token only on this tick's line. Cleared after the log attempt.
-  frame.fault = g_latched;
-  if (frame.fault == FAULT_NONE && g_arm_pending != FAULT_NONE) frame.fault = g_arm_pending;
+  const bool pending = arm_refusal_pending(&g_arm_hold);
+  // Hold the refusal until one IF-07 line carries it. Force that line
+  // even off the 100 Hz grid, including when LOG is off.
+  if (!g_log_on && !pending) return;
+  if (!pending && (g_tick % kLogDivider) != 0u) return;
+  frame.fault = arm_refusal_for_frame(&g_arm_hold, g_latched);
   char line[192];
   if (!comms_format_log(frame, line, static_cast<int>(sizeof line))) return;
   hal_serial_print(line);
   hal_serial_print("\n");
+  if (pending && frame.fault == g_arm_hold.token) arm_refusal_mark_logged(&g_arm_hold);
 }
 
 }  // namespace
@@ -362,7 +365,7 @@ void loop() {
 
   const uint32_t now = hal_micros();
   if (static_cast<uint32_t>(now - g_last_us) < kControlPeriodUs) {
-    g_arm_pending = FAULT_NONE;
+    // Keep an ARM refusal until an IF-07 line has carried it.
     return;
   }
   const uint32_t gap = static_cast<uint32_t>(now - g_last_us);
@@ -375,6 +378,7 @@ void loop() {
   for (int ntry = 0; ntry < 4; ++ntry) {
     const int n = hal_can_recv(&rx_id, rx, 8);
     if (n <= 0) break;
+    act_ingest(rx_id, rx, static_cast<uint8_t>(n), now);
     arm_gate_ingest(&g_gate, rx_id, rx, static_cast<uint8_t>(n), now);
   }
   if ((g_tick % kBusPollDivider) == 0u) (void)can_simple_request_bus();
@@ -407,15 +411,20 @@ void loop() {
   const KitId limits_kit = watched.have_limits ? watched.limits_kit : KIT_UNKNOWN;
   const MotionLimits lim = stage_limits(g_stage, limits_kit, g_tau_limit);
   const float q_target = deg_to_rad(g_target_deg);
-  const float move_T = stage_clamp_move_time(g_move_time_s, q_target - q, lim.omega_rad_s);
+  // D-024: knee commands stay at or below 0.585 rad/s. The overspeed trip
+  // is unchanged (rig 2.0, human-stage ceiling 0.65).
+  float plan_omega = lim.omega_rad_s;
+  if (limits_kit == KIT_KNEE) plan_omega = knee_clamp_cmd_speed(plan_omega);
+  const float move_T = stage_clamp_move_time(g_move_time_s, q_target - q, plan_omega);
   const TrajSample des = traj_eval(q, q, (move_T > 0.0f) ? move_T : g_move_time_s, 0.0f);
+  const float qd_cmd = (limits_kit == KIT_KNEE) ? knee_clamp_cmd_speed(des.qd) : des.qd;
   const KitParams* kit = kit_params_for(limits_kit);
 
   CtrlInput ctrl = {};
   ctrl.q = q;
   ctrl.qd = qd;
   ctrl.q_des = des.q;
-  ctrl.qd_des = des.qd;
+  ctrl.qd_des = qd_cmd;
   ctrl.q_target = q_target;
   ctrl.move_time_s = move_T;
   ctrl.hold_s = g_hold_s;
@@ -432,25 +441,31 @@ void loop() {
     g_arm_pulse = false;
   }
   if (arm_request && g_state == STATE_IDLE) {
-    const FaultCode why = arm_gate_refuse(&g_gate, now);
+    const FaultCode kit_why = kit_arm_fault(kit_params_for(g_kit));
+    const FaultCode why = (kit_why != FAULT_NONE) ? kit_why : arm_gate_refuse(&g_gate, now);
     if (why != FAULT_NONE) {
       arm_request = false;
       char line[48];
       if (arm_format_refuse(why, line, static_cast<int>(sizeof line))) hal_serial_print(line);
-      g_arm_pending = why;
+      arm_refusal_set(&g_arm_hold, why);
     }
   }
 
   // Pin 6 cut is not an active cause once the state is FAULT, so RESET
   // can restart the heartbeat before the latch closes. E-stop still blocks
-  // it. The stub driver is not expecting frames (not a CAN_TIMEOUT).
+  // it. Feedback is expected only while armed and the CAN driver is up.
   // Phase 1 ignores pin 6. Unfitted/floating must not read as power present.
   const bool power_cut =
       kPhase2CutFitted && cut_readback_is_cut(hal_cut_pin_high());
+  act_note_time(now);
+  const bool link_active = g_state == STATE_ARMED || g_state == STATE_ASSIST ||
+                           g_state == STATE_HOLD || g_state == STATE_RETURN;
+  act_set_expecting(act_can_ready() && link_active, now);
   SafetyInput sin = {};
   sin.estop_fault = hal_estop_fault();
   sin.can_timeout = act_link_lost();
-  sin.can_expecting = false;
+  sin.can_expecting = act_expecting();
+  sin.feedback_age_ms = act_feedback_age_ms();
   sin.other_fault = s1_reported_fault(g_state, power_cut, g_boot_cut_missing, kPhase2CutFitted);
   sin.reset_request = reset_request;
   sin.loop_overrun = overrun;
@@ -464,6 +479,7 @@ void loop() {
   if (kit) {
     sin.q_soft_min = kit->q_soft_min;
     sin.q_soft_max = kit->q_soft_max;
+    sin.mount_play_deg = kit->mount_play_deg;
   }
   sin.kit_changed = watched.kit_changed ||
                     (g_latched == FAULT_KIT_CHANGED && !watched.reset_kit_ok);
@@ -510,7 +526,8 @@ void loop() {
   print_emg_note(emg);
   if (g_state == STATE_ARMED && prev_state != STATE_ARMED) {
     arm_gate_capture_vref(&g_gate, now);
-    g_arm_pending = FAULT_NONE;
+    // A refusal that already happened must not ride onto this ARM line.
+    arm_refusal_clear(&g_arm_hold);
     hal_serial_print("OK\n");
     kit_watch_capture(&g_kit_watch);
     if (g_kit_watch.has_capture) g_kit = g_kit_watch.captured;
@@ -544,7 +561,6 @@ void loop() {
   ActState sensed;
   act_read(sensed);
   maybe_log(emg, q, qd, des.q, sout.tau_final_nm, sensed.tau_est_nm);
-  g_arm_pending = FAULT_NONE;
 
   ++g_tick;
 }

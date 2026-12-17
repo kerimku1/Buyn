@@ -59,6 +59,11 @@ struct ArmGate {
   float v_ref;
   uint8_t bad_samples;
   uint32_t bad_sample_us;
+  // FAULT_INJECT BUS_SAG holds this many bad 0x017 samples (poll periods).
+  uint8_t sag_hold;
+  float sag_v;
+  float sag_i;
+  uint32_t sag_next_us;
 };
 
 void arm_gate_init(ArmGate* g);
@@ -75,10 +80,24 @@ bool arm_gate_capture_vref(ArmGate* g, uint32_t now_us);
 FaultCode arm_gate_step(ArmGate* g, uint32_t now_us, bool armed, float dt_ms);
 // New precharge and a fresh 0x017. Does not enable the motor.
 void arm_gate_on_reset(ArmGate* g, uint32_t now_us);
-// One lower 0x017 sample. Cannot enable the motor.
+// Holds at least two bad 0x017 samples, one poll period apart.
+// Cannot enable the motor. A live 0x017 during the hold is overwritten.
 void arm_gate_inject_sag(ArmGate* g, uint32_t now_us);
+// Fresh 0x017, or NaN when the sample is missing or stale.
 float arm_gate_vbus(const ArmGate* g);
 float arm_gate_ibus(const ArmGate* g);
+
+// ARM refusal token held until one IF-07 line has carried it.
+struct ArmRefusalHold {
+  FaultCode token;
+  bool logged;
+};
+
+void arm_refusal_set(ArmRefusalHold* h, FaultCode why);
+FaultCode arm_refusal_for_frame(const ArmRefusalHold* h, FaultCode latched);
+bool arm_refusal_pending(const ArmRefusalHold* h);
+void arm_refusal_mark_logged(ArmRefusalHold* h);
+void arm_refusal_clear(ArmRefusalHold* h);
 // "ERR ARM <TOKEN>\n" for a refusal. False when why is NONE.
 bool arm_format_refuse(FaultCode why, char* buf, int cap);
 

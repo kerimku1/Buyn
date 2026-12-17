@@ -4,6 +4,8 @@
 #include "stage.h"
 #include "trajectory.h"
 
+#include <math.h>
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -25,12 +27,13 @@ void test_effective_torque_is_the_min(void) {
   expect_tau(STAGE_RIG_BRINGUP, KIT_ELBOW, 1.0f, 1.0f);     // SET LIMIT
   expect_tau(STAGE_RIG_BRINGUP, KIT_KNEE, open, 2.0f);      // stage, not knee 16
 
-  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, open, 8.0f);        // kit
-  expect_tau(STAGE_RIG_FULL, KIT_KNEE, open, 16.0f);        // kit
-  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, 3.0f, 3.0f);        // SET LIMIT
+  // D-030: kit tau_max and the mount ceiling are 2.0 until v7 passes QA.
+  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, open, 2.0f);
+  expect_tau(STAGE_RIG_FULL, KIT_KNEE, open, 2.0f);
+  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, 3.0f, 2.0f);        // ceiling, not the request
 
   expect_tau(STAGE_HUMAN_FIRST, KIT_ELBOW, open, 1.0f);     // stage
-  expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, open, 3.0f); // stage, elbow
+  expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, open, 2.0f); // ceiling binds under 3.0
   expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, 1.0f, 1.0f); // SET LIMIT
 }
 
@@ -120,11 +123,14 @@ void test_human_stages_locked_unless_flag(void) {
                            stage_command_result(STATE_ARMED, STAGE_HUMAN_FIRST, true));
 }
 
-// D-015. Start 0.65 rad/s, ceiling 0.9. Rig trip stays 2.0.
+// D-024. Start and human-stage ceiling are both 0.65. Command clamp is 0.585.
+// Rig trip stays 2.0. The old 0.9 operating ceiling is not used.
 void test_d015_knee_human_trip(void) {
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, kKneeHumanTripStartRadS);
-  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.9f, kKneeHumanTripCeilingRadS);
-  TEST_ASSERT_TRUE(kKneeHumanTripStartRadS < kKneeHumanTripCeilingRadS);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, kKneeHumanTripCeilingRadS);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, kKneeHumanStageCeilingRadS);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.585f, kKneeCmdSpeedClampRadS);
+  TEST_ASSERT_TRUE(kKneeCmdSpeedClampRadS < kKneeHumanStageCeilingRadS);
 
   const MotionLimits first = stage_limits(STAGE_HUMAN_FIRST, KIT_KNEE, 22.0f);
   TEST_ASSERT_FALSE(first.motion_allowed);
@@ -132,12 +138,19 @@ void test_d015_knee_human_trip(void) {
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, knee_human_overspeed_trip(kStageHumanFirstOmega));
 
   const MotionLimits vol = stage_limits(STAGE_HUMAN_VOLUNTEER, KIT_KNEE, 22.0f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kKneeHumanTripCeilingRadS, vol.overspeed_rad_s);
-  TEST_ASSERT_TRUE(vol.overspeed_rad_s > kKneeHumanTripStartRadS);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kKneeHumanStageCeilingRadS, vol.overspeed_rad_s);
+  TEST_ASSERT_TRUE(vol.overspeed_rad_s <= kKneeHumanStageCeilingRadS);
   TEST_ASSERT_TRUE(vol.overspeed_rad_s < kOverspeedRatio * kStageHumanVolunteerOmega);
 
   const MotionLimits rig = stage_limits(STAGE_RIG_FULL, KIT_KNEE, 22.0f);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, rig.overspeed_rad_s);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, rig.omega_rad_s);
+
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.50f, knee_clamp_cmd_speed(0.50f));
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.585f, knee_clamp_cmd_speed(0.585f));
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.585f, knee_clamp_cmd_speed(2.0f));
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, -0.585f, knee_clamp_cmd_speed(-1.0f));
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.0f, knee_clamp_cmd_speed(nanf("")));
 }
 
 void test_move_time_clamp_respects_effective_omega(void) {

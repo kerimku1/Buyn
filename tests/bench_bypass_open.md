@@ -4,6 +4,16 @@ The Panasonic EYP2BN082 thermal cutoff ([D-028](../docs/decisions/D-028.md)) is 
 
 The real driver is not powered until **[D-026](../docs/decisions/D-026.md) is closed** (coil-node check in `electronics/BUILD_GUIDE.md` §10 and `tests/procedures_phase1.md`). `electronics/bringup.md` is the only earlier power-up, and it is the driver alone.
 
+## Prerequisites
+
+Do not run this procedure until every line below is true. The numeric pass criteria later in this file are unchanged.
+
+- **D-026 closed.** The coil-node check in `electronics/BUILD_GUIDE.md` has passed. D-026 is still open on this firmware PR.
+- **D-019 real read-back implemented.** ARM must be able to pass on a real `LIMIT_MATCH`. `LIMIT_UNVERIFIED` (the production stub) refuses ARM, so this bench cannot be armed on the current image. T2 is not closed by a native mapping test.
+- **FlexCAN live.** `hal_can_begin` / send / RTR / recv are on the `teensy41` image (`FlexCAN_T4` CAN1). A host `native` build does not drive the bus.
+- **Nonzero hold torque available.** The hold used below is at most **2 N·m** (D-030 pre-v7 ceiling; 3.0 N·m only after the v7 mount passes QA). This image still sends 0 N·m while the supervisor keeps the motor disabled, so the current step cannot be met until a later PR leaves a nonzero hold on the wire.
+- **Build.** The pass method is the coil switch on the production `teensy41` image (`pio run -e teensy41`). That image does not define `BUYN_ENABLE_FAULT_INJECT`. The software inject is a separate test build with that flag, and it is not the pass method.
+
 ## Fixture
 
 Reference [D-026](../docs/decisions/D-026.md), [D-028](../docs/decisions/D-028.md), `electronics/BUILD_GUIDE.md` §10, and `electronics/schematic/netlist.md` (PR #57): pin 30, Panasonic EYP2BN082, Ohmite **20J10R (10 Ω)**, the bypass relay **TE V23134-A0053-C643** (second F4, coil fed from pin 30), and the **MBR1645G** that clamps that coil.
@@ -54,4 +64,4 @@ Time the **100 ms from the Vbus step on the scope** (channel A), **not from the 
 
 ## Software inject
 
-`FAULT_INJECT BUS_SAG` (only if the build defines `BUYN_ENABLE_FAULT_INJECT`) posts one fake `0x017` with Vbus lowered by more than **2.0 V**. It cannot enable the motor. The production teensy41 image does not define that flag. The pass method is the coil switch, not the inject. Two sag samples are required to latch `BYPASS_OPEN`.
+`FAULT_INJECT BUS_SAG` (only if the build defines `BUYN_ENABLE_FAULT_INJECT`) holds at least two bad `0x017` samples, one poll period apart, with Vbus lowered by more than **2.0 V**. One command latches `BYPASS_OPEN`. It cannot enable the motor. A live `0x017` during that hold does not clear the streak. The production teensy41 image does not define that flag. The pass method is the coil switch, not the inject. Two sag samples are still required to latch `BYPASS_OPEN`.

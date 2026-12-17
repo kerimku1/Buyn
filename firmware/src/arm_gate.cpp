@@ -73,7 +73,22 @@ float load_f32(const uint8_t* p) {
   return v;
 }
 
-void store_f32(uint8_t* p, float v) { memcpy(p, &v, sizeof v); }
+float missing_sample(void) {
+  float n;
+  const uint32_t bits = 0x7fc00000u;
+  memcpy(&n, &bits, sizeof n);
+  return n;
+}
+
+void post_sag(ArmGate* g, uint32_t now_us) {
+  if (!g || g->sag_hold == 0 || now_us < g->sag_next_us) return;
+  g->v_bus = g->sag_v;
+  g->i_bus = g->sag_i;
+  g->bus_us = now_us;
+  g->bus_have = true;
+  g->sag_hold--;
+  g->sag_next_us = now_us + (1000000u / kBusPollHz);
+}
 
 }  // namespace
 
@@ -112,8 +127,13 @@ bool arm_gate_ingest(ArmGate* g, uint32_t id, const uint8_t* data, uint8_t len,
     return true;
   }
   if (cmd != kCanCmdBusVi || !data || len < 8) return false;
-  const float v = load_f32(data);
-  const float i = load_f32(data + 4);
+  float v = load_f32(data);
+  float i = load_f32(data + 4);
+  // A held BUS_SAG replaces a live sample so one good frame cannot clear it.
+  if (g->sag_hold > 0) {
+    v = g->sag_v;
+    i = g->sag_i;
+  }
   if (!finite_f(v) || !finite_f(i)) return false;
   g->v_bus = v;
   g->i_bus = i;
@@ -159,6 +179,7 @@ bool arm_gate_capture_vref(ArmGate* g, uint32_t now_us) {
 FaultCode arm_gate_step(ArmGate* g, uint32_t now_us, bool armed, float dt_ms) {
   (void)dt_ms;
   if (!g) return FAULT_NONE;
+  post_sag(g, now_us);
   observe_clock(g, now_us);
   if (!armed) {
     g->bad_samples = 0;
@@ -203,19 +224,51 @@ void arm_gate_inject_sag(ArmGate* g, uint32_t now_us) {
   float base = 24.0f;
   if (g->vref_have) base = g->v_ref;
   else if (g->bus_have) base = g->v_bus;
-  const float v = base - (kBypassSagV + 1.0f);
-  const float i = 0.30f;
-  uint8_t raw[8];
-  store_f32(raw, v);
-  store_f32(raw + 4, i);
-  uint32_t stamp = now_us;
-  if (g->bus_have && stamp == g->bus_us) stamp = now_us + 1u;
-  arm_gate_ingest(g, can_simple_id(kCanCmdBusVi), raw, 8, stamp);
+  g->sag_v = base - (kBypassSagV + 1.0f);
+  g->sag_i = 0.30f;
+  // Two poll periods. The first sample is posted now; step posts the next.
+  g->sag_hold = 2;
+  g->sag_next_us = now_us;
+  post_sag(g, now_us);
 }
 
-float arm_gate_vbus(const ArmGate* g) { return (g && g->bus_have) ? g->v_bus : 0.0f; }
+float arm_gate_vbus(const ArmGate* g) {
+  if (!g || !g->bus_have) return missing_sample();
+  return g->v_bus;
+}
 
-float arm_gate_ibus(const ArmGate* g) { return (g && g->bus_have) ? g->i_bus : 0.0f; }
+float arm_gate_ibus(const ArmGate* g) {
+  if (!g || !g->bus_have) return missing_sample();
+  return g->i_bus;
+}
+
+void arm_refusal_set(ArmRefusalHold* h, FaultCode why) {
+  if (!h || why == FAULT_NONE) return;
+  h->token = why;
+  h->logged = false;
+}
+
+FaultCode arm_refusal_for_frame(const ArmRefusalHold* h, FaultCode latched) {
+  if (latched != FAULT_NONE) return latched;
+  if (!h || h->logged || h->token == FAULT_NONE) return latched;
+  return h->token;
+}
+
+bool arm_refusal_pending(const ArmRefusalHold* h) {
+  return h && !h->logged && h->token != FAULT_NONE;
+}
+
+void arm_refusal_mark_logged(ArmRefusalHold* h) {
+  if (!h) return;
+  h->token = FAULT_NONE;
+  h->logged = true;
+}
+
+void arm_refusal_clear(ArmRefusalHold* h) {
+  if (!h) return;
+  h->token = FAULT_NONE;
+  h->logged = true;
+}
 
 bool arm_format_refuse(FaultCode why, char* buf, int cap) {
   if (!buf || cap < 12 || why == FAULT_NONE) return false;
