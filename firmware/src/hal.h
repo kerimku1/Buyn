@@ -40,8 +40,9 @@ void hal_serial_print(const char* text);
 int hal_serial_available(void);
 int hal_serial_read(void);
 
-// IF-05. The FlexCAN_T4 driver is not written yet (needs the seller manual).
-// hal_can_begin returns false on this skeleton. No frame is sent.
+// IF-05. Teensy uses FlexCAN_T4 on CAN1. Both sends go through one filter:
+// Set_Limits (0x00F) is dropped for standard and extended ids.
+// hal_can_begin returns false when the controller did not start.
 bool hal_can_begin(uint32_t bitrate);
 bool hal_can_send(uint32_t id, const uint8_t* data, uint8_t len);
 // Remote frame. DLC 8. Used to poll Get_Bus_Voltage_Current (0x017).

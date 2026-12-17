@@ -172,6 +172,7 @@ const char* fault_name(FaultCode fault) {
     case FAULT_LIMIT_UNVERIFIED: return "LIMIT_UNVERIFIED";
     case FAULT_LIMIT_MISMATCH: return "LIMIT_MISMATCH";
     case FAULT_LIMIT_NO_REPLY: return "LIMIT_NO_REPLY";
+    case FAULT_LIMIT_KIT: return "LIMIT_KIT";
     case FAULT_NO_HEARTBEAT: return "NO_HEARTBEAT";
   }
   return "unknown";

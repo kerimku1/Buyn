@@ -105,9 +105,9 @@ Copied from the v1 software guide §11 (git history). This is the frozen IF-07 f
 t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault
 ```
 
-D-005 column order is unchanged ahead of `fault`. `vbus_v` (volts) and `ibus_a` (amperes) are the latest `0x017` sample, or 0 when that sample is missing. They are there so the bypass bench can name the sag next to the fault token (QA S2-2).
+D-005 column order is unchanged ahead of `fault`. `vbus_v` (volts) and `ibus_a` (amperes) are the latest `0x017` sample. A missing or stale sample is `nan` in the log, not 0. A numeric 0 is a real sample. They are there so the bypass bench can name the sag next to the fault token (QA S2-2).
 
-The `fault` column is `none` or a reason token. Tokens: `ARM_HOLDOFF_PRECHARGE` ([D-026](decisions/D-026.md)), `NO_HEARTBEAT`, `BYPASS_OPEN` ([D-028](decisions/D-028.md)), `BUS_STALE`, `LIMIT_UNVERIFIED`, `LIMIT_MISMATCH`, `LIMIT_NO_REPLY` ([D-019](decisions/D-019.md)). `LIMIT_MISMATCH` and `LIMIT_NO_REPLY` are reserved until the current-limit read-back exists. T2 passes only on a real `LIMIT_MISMATCH`; the stub never emits it. See `tests/t2_limit_mismatch.md`.
+The `fault` column is `none` or a reason token. Tokens: `ARM_HOLDOFF_PRECHARGE` ([D-026](decisions/D-026.md)), `NO_HEARTBEAT`, `BYPASS_OPEN` ([D-028](decisions/D-028.md)), `BUS_STALE`, `LIMIT_UNVERIFIED`, `LIMIT_MISMATCH`, `LIMIT_NO_REPLY` ([D-019](decisions/D-019.md)), `LIMIT_KIT` ([D-030](decisions/D-030.md), kit `tau_max` or `mount_play_deg` outside the pre-v7 ceiling). `LIMIT_MISMATCH` and `LIMIT_NO_REPLY` are reserved until the current-limit read-back exists. T2 passes only on a real `LIMIT_MISMATCH`; the stub never emits it. See `tests/t2_limit_mismatch.md`.
 
 | Command | Effect |
 |---|---|
@@ -119,5 +119,5 @@ The `fault` column is `none` or a reason token. Tokens: `ARM_HOLDOFF_PRECHARGE` 
 | `SET TARGET <deg>` / `SET TIME <s>` / `SET HOLD <s>` | exercise parameters (clamped to kit limits) |
 | `SET LIMIT TAU <nm>` | lower the torque limit (cannot exceed kit tau_max) |
 | `RESET` | clear latched fault (only if the cause is gone) |
-| `FAULT_INJECT <CAN_TIMEOUT\|ANGLE\|OVERSPEED\|EMG_BAD\|KIT\|HB_STOP\|BUS_SAG>` | QA testing. Disabled unless `BUYN_ENABLE_FAULT_INJECT`. `BUS_SAG` feeds one fake `0x017` with Vbus lowered. It can only move the gate toward SAFE. It never enables the motor. |
+| `FAULT_INJECT <CAN_TIMEOUT\|ANGLE\|OVERSPEED\|EMG_BAD\|KIT\|HB_STOP\|BUS_SAG>` | QA testing. Disabled unless `BUYN_ENABLE_FAULT_INJECT`. `BUS_SAG` holds two fake `0x017` samples with Vbus lowered, one poll period apart, so one command can latch `BYPASS_OPEN`. It can only move the gate toward SAFE. It never enables the motor. |
 | `ZERO` | store current angle as 0° (rig setup only, IDLE state) |

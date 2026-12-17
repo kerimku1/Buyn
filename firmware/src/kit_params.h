@@ -34,17 +34,28 @@ constexpr int kKneeHardMaxDeg = 95;       // D-008 provisional flexion stop
 constexpr int kKneeSoftMinDeg = 5;        // D-016, exactly 5 deg inside 0
 constexpr int kKneeSoftMaxDeg = 90;       // D-016, exactly 5 deg inside 95
 
-// D-015. Knee human-test overspeed trip starts at 0.65 rad/s.
-// 0.9 rad/s is the ceiling, not the operating value. Rig trips stay
-// min(1.3 * cap, 2.0) via stage_overspeed_trip.
+// D-015 trip start, D-024 operating ceiling. The old 0.9 rad/s value is
+// not the ceiling this image uses. Raising 0.65 needs a new logged decision.
+// Rig trips stay min(1.3 * cap, 2.0) via stage_overspeed_trip.
 constexpr float kKneeHumanTripStartRadS = 0.65f;
-constexpr float kKneeHumanTripCeilingRadS = 0.9f;
+constexpr float kKneeHumanStageCeilingRadS = 0.65f;
+constexpr float kKneeHumanTripCeilingRadS = kKneeHumanStageCeilingRadS;
+// Commanded knee speed stays under the 0.65 rad/s trip (D-024).
+constexpr float kKneeCmdSpeedClampRadS = 0.585f;
 
 constexpr float knee_human_overspeed_trip(float omega_eff_rad_s) {
   if (!(omega_eff_rad_s > 0.0f)) return 0.0f;
   float trip = kOverspeedRatio * omega_eff_rad_s;
   if (trip > kKneeHumanTripCeilingRadS) trip = kKneeHumanTripCeilingRadS;
   return trip;
+}
+
+// NaN becomes 0. Sign is kept. Magnitude never exceeds 0.585 rad/s.
+constexpr float knee_clamp_cmd_speed(float qd_rad_s) {
+  if (!(qd_rad_s == qd_rad_s)) return 0.0f;
+  if (qd_rad_s > kKneeCmdSpeedClampRadS) return kKneeCmdSpeedClampRadS;
+  if (qd_rad_s < -kKneeCmdSpeedClampRadS) return -kKneeCmdSpeedClampRadS;
+  return qd_rad_s;
 }
 
 constexpr int kReq10MarginDeg = 5;
@@ -69,6 +80,11 @@ static_assert(kElbowSoftMinDeg == 0 && kElbowSoftMaxDeg == 120,
               "D-016: elbow soft limits are 0..120 deg");
 static_assert(kKneeSoftMinDeg == 5 && kKneeSoftMaxDeg == 90,
               "D-016: knee soft limits are 5..90 deg");
+static_assert(kKneeCmdSpeedClampRadS < kKneeHumanStageCeilingRadS,
+              "D-024: commanded knee speed stays under the 0.65 rad/s ceiling");
+static_assert(kKneeHumanTripCeilingRadS == kKneeHumanStageCeilingRadS,
+              "D-024: human-stage ceiling is the trip ceiling");
+static_assert(kMountTorqueCeilingNm == 2.0f, "D-030: pre-v7 mount ceiling is 2.0 N·m");
 
 // IF-03 divider, 12-bit. Windows are +/- this many counts around adc_center.
 // Spec: >3900 NO_KIT, <200 KIT_SHORT, anything else outside a window
@@ -88,14 +104,20 @@ struct KitParams {
   float q_hard_max;
   float q_soft_min;    // software stop, rad, >= 5 deg inside the hard stop (REQ-10)
   float q_soft_max;
-  float tau_max;       // N·m. Elbow 8 (REQ-03), knee 16 (REQ-04).
+  float tau_max;       // N·m. Held at the pre-v7 mount ceiling (D-030).
   float omega_max;     // rad/s (REQ-06)
   float m_distal;      // kg, distal mass for gravity comp. Provisional 0.
   float l_com;         // m, COM distance from the joint. Provisional 0.
   float kp;            // N·m/rad, starting gain
   float kd;            // N·m·s/rad, starting gain
   float assist_ratio_max;  // knee <= 0.6 (REQ-04), elbow 1
+  // IF-06 computed play until it is measured on the rig (D-030). Pulled
+  // in full on each side of the D-016 soft limits. 0 is allowed.
+  float mount_play_deg;
 };
+
+// D-030. 3.03 deg until a rig measurement replaces it.
+constexpr float kMountPlayDeg = 3.03f;
 
 // Starting impedance: 0.3 N·m/deg ≈ 17.2 N·m/rad, Kd = 0.6 N·m·s/rad.
 // Stored in SI units (radians). Tune on the rig; safety still clamps.
@@ -111,13 +133,16 @@ constexpr KitParams kKitElbow = {
     deg_to_rad(static_cast<float>(kElbowHardMaxDeg)),
     deg_to_rad(static_cast<float>(kElbowSoftMinDeg)),
     deg_to_rad(static_cast<float>(kElbowSoftMaxDeg)),
-    8.0f,
+    // PM/QA 17 Dec 2026, D-030: 2.0 N·m until the v7 mount passes QA.
+    // REQ-03 stays 8 N·m. A follow-up raises this with the ceiling.
+    kMountTorqueCeilingNm,
     kOmegaMaxRadS,
     0.0f,
     0.0f,
     kStartKpNmPerRad,
     kStartKdNmSPerRad,
     1.0f,
+    kMountPlayDeg,
 };
 
 constexpr KitParams kKitKnee = {
@@ -129,14 +154,22 @@ constexpr KitParams kKitKnee = {
     deg_to_rad(static_cast<float>(kKneeHardMaxDeg)),
     deg_to_rad(static_cast<float>(kKneeSoftMinDeg)),
     deg_to_rad(static_cast<float>(kKneeSoftMaxDeg)),
-    16.0f,
+    // PM/QA 17 Dec 2026, D-030: 2.0 N·m until the v7 mount passes QA.
+    // REQ-04 stays 16 N·m. A follow-up raises this with the ceiling.
+    kMountTorqueCeilingNm,
     kOmegaMaxRadS,
     0.0f,
     0.0f,
     kStartKpNmPerRad,
     kStartKdNmSPerRad,
     0.6f,
+    kMountPlayDeg,
 };
+
+static_assert(kKitElbow.tau_max <= kMountTorqueCeilingNm, "elbow tau_max above mount ceiling");
+static_assert(kKitKnee.tau_max <= kMountTorqueCeilingNm, "knee tau_max above mount ceiling");
+static_assert(kKitElbow.mount_play_deg == kMountPlayDeg, "elbow mount play");
+static_assert(kKitKnee.mount_play_deg == kMountPlayDeg, "knee mount play");
 
 // Decode one 12-bit sample. Windows are checked before the open/short
 // rails so a center that someday sits near a rail still wins.
@@ -153,7 +186,16 @@ bool kit_id_changed(KitId previous, KitId now);
 
 const char* kit_name(KitId id);
 
-// SET LIMIT TAU cannot exceed the kit limit (REQ-03 / REQ-04) or the
-// actuator peak (REQ-05). Null kit caps at the actuator peak. Negatives
-// become 0. This only lowers a ceiling; it does not command torque.
+// SET LIMIT TAU cannot exceed the kit limit, the mount ceiling (D-030),
+// or the actuator peak (REQ-05). A null kit or a non-finite tau_max
+// commands 0. Negatives and NaN become 0. This only lowers a ceiling.
 float kit_clamp_session_tau(float requested_nm, const KitParams* kit);
+
+// D-016 soft limit pulled in by the full mount_play_deg on this side.
+float kit_eff_soft_min(const KitParams& kit);
+float kit_eff_soft_max(const KitParams& kit);
+
+// FAULT_LIMIT_KIT when tau_max is NaN, <= 0, or above the mount ceiling,
+// or mount_play_deg is NaN, negative, or collapses the soft window.
+// 0 play and tau_max == kMountTorqueCeilingNm are allowed. Null is refused.
+FaultCode kit_arm_fault(const KitParams* kit);

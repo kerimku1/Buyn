@@ -57,38 +57,104 @@ bool motion_state(DeviceState state) {
   return state == STATE_ASSIST || state == STATE_HOLD || state == STATE_RETURN;
 }
 
+bool armed_active(DeviceState state) {
+  return state == STATE_ARMED || motion_state(state);
+}
+
+bool soft_window(const SafetyInput& in, float* emin, float* emax) {
+  if (!(in.mount_play_deg == in.mount_play_deg) || in.mount_play_deg < 0.0f) return false;
+  const float play = deg_to_rad(in.mount_play_deg);
+  *emin = in.q_soft_min + play;
+  *emax = in.q_soft_max - play;
+  return *emax > *emin;
+}
+
 bool speed_tripped(const SafetyInput& in) {
+  // Invalid feedback is not a speed trip. The caller latches that itself.
   if (!in.feedback_valid || !(in.overspeed_rad_s > 0.0f)) return false;
   return absf(in.qd_rad_s) > in.overspeed_rad_s;
 }
 
 bool angle_tripped(const SafetyInput& in) {
-  if (!in.feedback_valid || !(in.q_soft_max > in.q_soft_min)) return false;
+  if (!in.feedback_valid) return false;
+  float emin = 0.0f;
+  float emax = 0.0f;
+  if (!soft_window(in, &emin, &emax)) return false;
   const float extra = deg_to_rad(kAngleFaultExtraDeg);
-  return in.q_rad >= in.q_soft_max + extra || in.q_rad <= in.q_soft_min - extra;
+  return in.q_rad >= emax + extra || in.q_rad <= emin - extra;
 }
 
 float clamp_sym(float value, float limit) {
   // NaN torque is 0. A NaN limit fails closed to 0 as well.
+  // The mount ceiling binds even if the caller passed a higher limit.
   if (!(value == value) || !(limit == limit)) return 0.0f;
   if (limit < 0.0f) limit = 0.0f;
+  if (limit > kMountTorqueCeilingNm) limit = kMountTorqueCeilingNm;
   if (value > limit) return limit;
   if (value < -limit) return -limit;
   return value;
 }
 
+float clamp_ceiling(float tau) {
+  if (!(tau == tau)) return 0.0f;
+  if (tau > kMountTorqueCeilingNm) return kMountTorqueCeilingNm;
+  if (tau < -kMountTorqueCeilingNm) return -kMountTorqueCeilingNm;
+  return tau;
+}
+
 }  // namespace
+
+float soft_wall_tau(float q, float qd, float emin, float emax, float tau_request) {
+  if (!(q == q) || !(qd == qd) || !(emin == emin) || !(emax == emax) || !(emax > emin)) {
+    return 0.0f;
+  }
+  float tau = tau_request;
+  if (!(tau == tau)) tau = 0.0f;
+  // Saturates inside a fraction of a degree, then the ceiling holds.
+  constexpr float kWallKp = 80.0f;
+  constexpr float kWallKd = 2.0f;
+  if (q > emax) {
+    if (tau > 0.0f) tau = 0.0f;
+    float restore = -kWallKp * (q - emax);
+    if (qd > 0.0f) restore -= kWallKd * qd;
+    tau += restore;
+    if (tau > 0.0f) tau = 0.0f;
+  } else if (q < emin) {
+    if (tau < 0.0f) tau = 0.0f;
+    float restore = kWallKp * (emin - q);
+    if (qd < 0.0f) restore -= kWallKd * qd;
+    tau += restore;
+    if (tau < 0.0f) tau = 0.0f;
+  }
+  return clamp_ceiling(tau);
+}
 
 SafetyOutput safety_evaluate(const SafetyInput& in) {
   SafetyOutput out = {};
   out.motor_disable = true;
 
   FaultCode derived = in.other_fault;
+  // Armed with no usable sample: latch. Do not pretend the angle and
+  // speed checks ran.
+  if (derived == FAULT_NONE && armed_active(in.state) && !in.feedback_valid) {
+    derived = FAULT_CAN_TIMEOUT;
+  }
   if (derived == FAULT_NONE && speed_tripped(in)) derived = FAULT_OVERSPEED;
   if (derived == FAULT_NONE && angle_tripped(in)) derived = FAULT_ANGLE_LIMIT;
   if (derived == FAULT_NONE && in.kit_changed) derived = FAULT_KIT_CHANGED;
   if (derived == FAULT_NONE && in.emg_bad) derived = FAULT_EMG_BAD;
   if (derived == FAULT_NONE && in.loop_overrun) derived = FAULT_LOOP_OVERRUN;
+  // A motion state whose torque limit is 0 / NaN is refused, not skipped.
+  if (derived == FAULT_NONE && motion_state(in.state) && !(in.tau_limit_nm > 0.0f)) {
+    derived = FAULT_LIMIT_KIT;
+  }
+  float emin = 0.0f;
+  float emax = 0.0f;
+  const bool window = soft_window(in, &emin, &emax);
+  if (derived == FAULT_NONE && motion_state(in.state) &&
+      (!(in.mount_play_deg == in.mount_play_deg) || in.mount_play_deg < 0.0f)) {
+    derived = FAULT_LIMIT_KIT;
+  }
 
   const bool can_down =
       in.can_timeout || safety_can_timed_out(in.can_expecting, in.feedback_age_ms);
@@ -102,17 +168,24 @@ SafetyOutput safety_evaluate(const SafetyInput& in) {
   out.reinit_actuator = latch.reinit_actuator;
 
   // Check 14 and the FAULT rule: torque is 0 unless a motion state is
-  // healthy. The controller request is 0 today, so this is 0 at runtime.
+  // healthy. The wall runs at the pulled-in soft limits.
   if (latch.latched == FAULT_NONE && motion_state(in.state)) {
-    out.tau_final_nm = clamp_sym(in.tau_request_nm, in.tau_limit_nm);
+    float tau = clamp_sym(in.tau_request_nm, in.tau_limit_nm);
+    if (window) tau = soft_wall_tau(in.q_rad, in.qd_rad_s, emin, emax, tau);
+    out.tau_final_nm = tau;
   }
   return out;
 }
 
 void safety_command(const SafetyOutput& out) {
-  act_cmd_torque(out.tau_final_nm);
-  if (out.motor_disable) {
-    // Disable zeros the stored command (stub driver, free joint).
+  float tau = out.tau_final_nm;
+  if (!(tau == tau)) tau = 0.0f;
+  if (tau > kMountTorqueCeilingNm) tau = kMountTorqueCeilingNm;
+  if (tau < -kMountTorqueCeilingNm) tau = -kMountTorqueCeilingNm;
+  // Disabled or faulted: the frame on the wire is 0, never tau_final.
+  if (out.motor_disable || out.fault != FAULT_NONE) tau = 0.0f;
+  act_cmd_torque(tau);
+  if (out.motor_disable || out.fault != FAULT_NONE) {
     act_disable();
   }
   if (out.reinit_actuator) {

@@ -71,7 +71,8 @@ constexpr uint32_t kKitIdDivider = kControlHz / kKitIdHz;
 
 // Safety check 12 uses a gap longer than two periods (role spec §8).
 // The timing note in §3 says "> period"; the fault table says "period ×2".
-// The fault table wins until PM says otherwise. Not latched until safety W6.
+// The fault table wins until PM says otherwise. A gap past this latches
+// LOOP_OVERRUN.
 constexpr uint32_t kLoopOverrunUs = kControlPeriodUs * 2u;
 
 // --- Global limits ---
@@ -83,6 +84,10 @@ constexpr float kOmegaMaxRadS = 2.0f;         // REQ-06, both kits
 constexpr float kTauHardwarePeakNm = 22.0f;   // REQ-05, actuator absolute limit
 constexpr float kTauRateMaxNmPerS = 50.0f;    // safety check 7, no torque jerks
 constexpr float kTauBringupNm = 2.0f;         // RIG_BRINGUP torque cap; team safety rule 4
+// D-030 / PM-QA 17 Dec 2026. The v7 mount ceiling is 3.0 N·m after that
+// mount passes QA. This image stays at 2.0 N·m until that follow-up.
+// Do not raise this constant in place.
+constexpr float kMountTorqueCeilingNm = 2.0f;
 constexpr float kCanTimeoutMs = 20.0f;        // REQ-14, torque 0 well inside 50 ms
 
 // D-026 (docs/decisions/D-026.md): 1.5 s after the later of "power restored" and the first 0x001
@@ -125,8 +130,13 @@ constexpr float kBypassSagV = 2.0f; // PROVISIONAL until the sag-vs-current step
 constexpr uint8_t kBypassMinSamples = 2;
 
 constexpr uint32_t kCanCmdHeartbeat = 0x01u;
+constexpr uint32_t kCanCmdSetAxisState = 0x07u; // CANSimple idle / closed-loop
+constexpr uint32_t kCanCmdGetEncoder = 0x09u;   // pos [rev], vel [rev/s]
+constexpr uint32_t kCanCmdSetTorque = 0x0Eu;    // Set_Input_Torque, not Set_Limits
 constexpr uint32_t kCanCmdSetLimits = 0x0Fu; // D-019: firmware must never send this
 constexpr uint32_t kCanCmdBusVi = 0x17u;     // RTR to (node_id << 5) | 0x17
+constexpr uint32_t kAxisStateIdle = 1u;      // disable frame, motor not enabled
+constexpr uint32_t kAxisStateClosedLoop = 8u;
 // TRA T-06 #8: shipped default node id was not in the manual. 0 is the
 // ODrive CAN Simple default. A wrong id fails closed (no 0x017 → no ARM).
 constexpr uint32_t kActuatorNodeId = 0u;
@@ -135,7 +145,18 @@ constexpr uint32_t can_simple_id(uint32_t cmd) {
   return (kActuatorNodeId << 5) | (cmd & 0x1Fu);
 }
 constexpr bool can_id_is_set_limits(uint32_t id_or_cmd) {
-  return (id_or_cmd & 0x1Fu) == kCanCmdSetLimits;
+  // Low 5 bits are the CANSimple command for an 11-bit id and for a
+  // 29-bit extended id. Bit 31 is ignored so a stack that tags IDE there
+  // still cannot sneak 0x00F through.
+  const uint32_t id = id_or_cmd & 0x1FFFFFFFu;
+  return (id & 0x1Fu) == kCanCmdSetLimits;
+}
+
+// Single send-path predicate. `extended` is the IDE bit. Set_Limits is
+// refused for both standard and extended frames.
+constexpr bool hal_can_id_blocked(uint32_t id, bool extended) {
+  (void)extended;
+  return can_id_is_set_limits(id);
 }
 
 static_assert(kBusPollHz >= 50u, "D-028: bus poll >= 50 Hz");

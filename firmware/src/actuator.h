@@ -1,10 +1,12 @@
 #pragma once
-// Actuator driver interface (S3, IF-05). The CAN frames are not written:
-// they wait on the seller manual. REQ-14: once frames exist, 20 ms without
-// valid feedback becomes CAN_TIMEOUT and torque is 0 (budget 50 ms).
+// Actuator driver (S3, IF-05). Torque and disable frames go out through
+// hal_can_send. Set_Limits is never built here. REQ-14: 20 ms without
+// feedback while expecting becomes CAN_TIMEOUT (budget 50 ms).
 //
 // act_cmd_torque() is the only torque path to the hardware, and only
 // safety.cpp may call it. Every other module produces a request.
+// CANSimple 0x009 scaling (revolutions) is provisional until the seller
+// manual confirms it. D-019 read-back stays fail-closed.
 
 #include "hal.h"
 
@@ -35,9 +37,31 @@ bool act_read(ActState& state);
 // Last torque value passed to act_cmd_torque, for the logger.
 float act_last_tau_cmd(void);
 
-// False until the CAN driver is expecting frames. A driver that is not
-// written yet must not look like REQ-14 CAN_TIMEOUT.
+// Encoder frame (0x009). False when the id or the payload is not ours.
+bool act_ingest(uint32_t id, const uint8_t* data, uint8_t len, uint32_t now_us);
+
+// Clock for feedback age. Call once per control tick.
+void act_note_time(uint32_t now_us);
+
+// Expect feedback while armed and the CAN driver came up. Age starts at
+// 0 when expecting turns on with no sample yet.
+void act_set_expecting(bool expecting, uint32_t now_us);
+bool act_expecting(void);
+float act_feedback_age_ms(void);
+
+// True when expecting and the last good frame is at least kCanTimeoutMs old.
 bool act_link_lost(void);
 
+// True after hal_can_begin succeeded.
+bool act_can_ready(void);
+
 // True only after act_enable(). Fault recovery must leave this false.
+// act_enable does not put the axis in closed loop.
 bool act_is_enabled(void);
+
+// Torque commands since the last act_test_reset / act_init. The cap is
+// the number of values act_torque_cmd_at can return.
+int act_torque_cmd_count(void);
+float act_torque_cmd_at(int index);
+int act_nonzero_torque_cmd_count(void);
+void act_test_reset(void);

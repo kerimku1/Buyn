@@ -35,7 +35,7 @@ void test_sustained_change_latches_and_keeps_captured_limits(void) {
   TEST_ASSERT_TRUE(changed.kit_changed);
   TEST_ASSERT_EQUAL_INT(KIT_ELBOW, static_cast<int>(changed.limits_kit));
   const MotionLimits lim = stage_limits(STAGE_RIG_FULL, changed.limits_kit, 22.0f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 8.0f, lim.tau_nm);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 2.0f, lim.tau_nm);
 
   const KitWatchOut unplugged = feed(&watch, KIT_NO_KIT, kKitChangeDebounceMs, STATE_FAULT);
   TEST_ASSERT_FALSE(unplugged.reset_kit_ok);
@@ -76,7 +76,7 @@ void test_elbow_to_knee_swap_then_reset_captures_knee(void) {
   TEST_ASSERT_EQUAL_INT(KIT_KNEE, static_cast<int>(idle.limits_kit));
   TEST_ASSERT_FALSE(idle.has_capture);
   const MotionLimits knee_lim = stage_limits(STAGE_RIG_FULL, idle.limits_kit, 22.0f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 16.0f, knee_lim.tau_nm);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 2.0f, knee_lim.tau_nm);
 
   TEST_ASSERT_TRUE(kit_watch_capture(&watch));
   const KitWatchOut armed = feed(&watch, KIT_KNEE, 1.0f, STATE_ARMED);

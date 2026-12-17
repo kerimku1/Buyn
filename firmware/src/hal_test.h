@@ -13,3 +13,9 @@ void hal_test_set_cut_pin_high(bool high);
 int hal_test_can_tx_count(void);
 int hal_test_can_rtr_count(void);
 uint32_t hal_test_last_rtr_id(void);
+// Data frames accepted by the send path, in order. Rejected ids are absent.
+int hal_test_tx_count(void);
+uint32_t hal_test_tx_id(int index);
+bool hal_test_tx_extended(int index);
+uint8_t hal_test_tx_len(int index);
+uint8_t hal_test_tx_byte(int index, int byte_index);

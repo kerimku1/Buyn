@@ -3,6 +3,30 @@
 #include "config.h"
 
 #include <Arduino.h>
+#include <FlexCAN_T4.h>
+
+// CAN1 on Teensy 4.1 is pins 22 (TX) and 23 (RX), matching IF-04.
+static FlexCAN_T4<CAN1, RX_SIZE_256, TX_SIZE_16> g_can;
+static bool g_can_up = false;
+
+static bool can_write(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
+  const bool extended = id > 0x7FFu;
+  // Same predicate for IDE=0 and IDE=1. Set_Limits never reaches write().
+  if (hal_can_id_blocked(id, extended) || hal_can_id_blocked(id, !extended)) return false;
+  if (!g_can_up) return false;
+  if (!rtr && len > 0 && !data) return false;
+  if (len > 8) len = 8;
+  CAN_message_t msg = {};
+  msg.id = id & 0x1FFFFFFFu;
+  msg.len = rtr ? static_cast<uint8_t>(8) : len;
+  msg.flags.extended = extended ? 1 : 0;
+  msg.flags.remote = rtr ? 1 : 0;
+  for (uint8_t i = 0; i < 8; ++i) msg.buf[i] = 0;
+  if (!rtr && data) {
+    for (uint8_t i = 0; i < len; ++i) msg.buf[i] = data[i];
+  }
+  return g_can.write(msg) > 0;
+}
 
 // Teensy 4.1 bodies for hal.h. No delay() anywhere in the firmware.
 
@@ -63,29 +87,27 @@ int hal_serial_available(void) { return Serial.available(); }
 int hal_serial_read(void) { return Serial.read(); }
 
 bool hal_can_begin(uint32_t bitrate) {
-  (void)bitrate;
-  // FlexCAN_T4 is linked for the W5 driver. Nothing is put on the bus yet.
-  return false;
+  g_can.begin();
+  g_can.setBaudRate(bitrate);
+  g_can_up = true;
+  return true;
 }
 
 bool hal_can_send(uint32_t id, const uint8_t* data, uint8_t len) {
-  (void)data;
-  (void)len;
-  // D-019: refuse Set_Limits (0x00F) before any driver write.
-  if (can_id_is_set_limits(id)) return false;
-  return false;
+  return can_write(id, data, len, false);
 }
 
-bool hal_can_send_rtr(uint32_t id) {
-  if (can_id_is_set_limits(id)) return false;
-  (void)id;
-  // FlexCAN_T4 is linked. The bus write waits with the rest of the driver.
-  return false;
-}
+bool hal_can_send_rtr(uint32_t id) { return can_write(id, nullptr, 8, true); }
 
 int hal_can_recv(uint32_t* id, uint8_t* data, uint8_t cap) {
-  (void)id;
-  (void)data;
-  (void)cap;
-  return 0;
+  if (!g_can_up || !id || !data || cap == 0) return 0;
+  g_can.events();
+  CAN_message_t msg;
+  if (!g_can.read(msg)) return 0;
+  *id = msg.id;
+  uint8_t n = msg.len;
+  if (n > 8) n = 8;
+  if (n > cap) n = cap;
+  for (uint8_t i = 0; i < n; ++i) data[i] = msg.buf[i];
+  return static_cast<int>(n);
 }

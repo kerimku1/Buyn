@@ -1,11 +1,18 @@
 #include <unity.h>
 
 #include "actuator.h"
+#include "arm_gate.h"
+#include "comms.h"
 #include "config.h"
+#include "controller.h"
+#include "hal_test.h"
 #include "kit_params.h"
 #include "safety.h"
 #include "stage.h"
 #include "state_machine.h"
+
+#include <math.h>
+#include <string.h>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -143,6 +150,7 @@ void test_torque_limit_uses_stage_cap(void) {
     const MotionLimits lim = stage_limits(stages[i], KIT_ELBOW, kTauHardwarePeakNm);
     SafetyInput in = {};
     in.state = STATE_ASSIST;
+    in.feedback_valid = true;
     in.tau_limit_nm = lim.tau_nm;
     in.tau_request_nm = 100.0f;
     const SafetyOutput hi = safety_evaluate(in);
@@ -180,6 +188,10 @@ void test_overspeed_trip_per_stage(void) {
     const SafetyOutput under = safety_evaluate(in);
     TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(under.fault));
     TEST_ASSERT_FLOAT_WITHIN(1e-3f, 1.0f, under.tau_final_nm);
+    in.qd_rad_s = lim.overspeed_rad_s + 0.05f;
+    const SafetyOutput over_pos = safety_evaluate(in);
+    TEST_ASSERT_EQUAL_INT(FAULT_OVERSPEED, static_cast<int>(over_pos.fault));
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, over_pos.tau_final_nm);
     in.qd_rad_s = -(lim.overspeed_rad_s + 0.05f);
     const SafetyOutput over = safety_evaluate(in);
     TEST_ASSERT_EQUAL_INT(FAULT_OVERSPEED, static_cast<int>(over.fault));
@@ -219,9 +231,6 @@ void test_angle_limit_three_deg_past_soft(void) {
   TEST_ASSERT_EQUAL_INT(FAULT_ANGLE_LIMIT, static_cast<int>(safety_evaluate(in).fault));
   in.q_rad = kKitKnee.q_soft_min - deg_to_rad(3.0f);
   TEST_ASSERT_EQUAL_INT(FAULT_ANGLE_LIMIT, static_cast<int>(safety_evaluate(in).fault));
-  in.feedback_valid = false;
-  in.q_rad = deg_to_rad(180.0f);
-  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(safety_evaluate(in).fault));
 }
 
 void test_can_timeout_zeros_within_50ms(void) {
@@ -253,6 +262,7 @@ void test_loop_overrun_zeros_torque(void) {
   TEST_ASSERT_EQUAL_UINT32(kControlPeriodUs * 2u, kLoopOverrunUs);
   SafetyInput in = {};
   in.state = STATE_ASSIST;
+  in.feedback_valid = true;
   in.tau_limit_nm = 2.0f;
   in.tau_request_nm = 1.0f;
   in.loop_overrun = true;
@@ -264,6 +274,7 @@ void test_loop_overrun_zeros_torque(void) {
 void test_kit_change_while_armed(void) {
   SafetyInput in = {};
   in.state = STATE_ARMED;
+  in.feedback_valid = true;
   in.kit_changed = true;
   in.tau_request_nm = 1.0f;
   in.tau_limit_nm = 2.0f;
@@ -287,6 +298,7 @@ void test_kit_change_while_armed(void) {
 void test_emg_bad_zeros_and_latches(void) {
   SafetyInput in = {};
   in.state = STATE_ARMED;
+  in.feedback_valid = true;
   in.emg_bad = true;
   in.tau_request_nm = 1.0f;
   in.tau_limit_nm = 2.0f;
@@ -339,6 +351,7 @@ void test_reset_only_in_fault_when_clear(void) {
 void test_command_stays_zero_on_the_stub(void) {
   SafetyInput in = {};
   in.state = STATE_ASSIST;
+  in.feedback_valid = true;
   in.tau_limit_nm = 2.0f;
   in.tau_request_nm = 5.0f;
   const SafetyOutput out = safety_evaluate(in);
@@ -347,6 +360,309 @@ void test_command_stays_zero_on_the_stub(void) {
   safety_command(out);
   TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, act_last_tau_cmd());
   TEST_ASSERT_FALSE(act_is_enabled());
+}
+
+void test_invalid_feedback_latches_when_armed(void) {
+  SafetyInput in = {};
+  in.state = STATE_ASSIST;
+  in.feedback_valid = false;
+  in.tau_limit_nm = 2.0f;
+  in.tau_request_nm = 1.0f;
+  in.overspeed_rad_s = 2.0f;
+  in.qd_rad_s = 10.0f;
+  in.q_soft_min = kKitElbow.q_soft_min;
+  in.q_soft_max = kKitElbow.q_soft_max;
+  in.mount_play_deg = kKitElbow.mount_play_deg;
+  in.q_rad = deg_to_rad(180.0f);
+  const SafetyOutput armed = safety_evaluate(in);
+  TEST_ASSERT_EQUAL_INT(FAULT_CAN_TIMEOUT, static_cast<int>(armed.fault));
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, armed.tau_final_nm);
+
+  in.state = STATE_ARMED;
+  TEST_ASSERT_EQUAL_INT(FAULT_CAN_TIMEOUT, static_cast<int>(safety_evaluate(in).fault));
+
+  in.state = STATE_IDLE;
+  in.q_rad = deg_to_rad(180.0f);
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(safety_evaluate(in).fault));
+}
+
+void test_angle_2_9_both_sides_both_kits(void) {
+  const KitParams* kits[] = {&kKitElbow, &kKitKnee};
+  for (unsigned i = 0; i < 2; ++i) {
+    const KitParams& kit = *kits[i];
+    SafetyInput in = {};
+    in.state = STATE_ASSIST;
+    in.feedback_valid = true;
+    in.tau_limit_nm = 2.0f;
+    in.tau_request_nm = 1.0f;
+    in.q_soft_min = kit.q_soft_min;
+    in.q_soft_max = kit.q_soft_max;
+    in.mount_play_deg = kit.mount_play_deg;
+    const float emin = kit_eff_soft_min(kit);
+    const float emax = kit_eff_soft_max(kit);
+    in.q_rad = emax + deg_to_rad(2.9f);
+    TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(safety_evaluate(in).fault));
+    in.q_rad = emin - deg_to_rad(2.9f);
+    TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(safety_evaluate(in).fault));
+    in.q_rad = emax + deg_to_rad(3.0f);
+    TEST_ASSERT_EQUAL_INT(FAULT_ANGLE_LIMIT, static_cast<int>(safety_evaluate(in).fault));
+    in.q_rad = emin - deg_to_rad(3.0f);
+    TEST_ASSERT_EQUAL_INT(FAULT_ANGLE_LIMIT, static_cast<int>(safety_evaluate(in).fault));
+  }
+}
+
+void test_knee_human_stage_065_trip(void) {
+  const MotionLimits lim = stage_limits(STAGE_HUMAN_FIRST, KIT_KNEE, 22.0f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, lim.overspeed_rad_s);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kKneeHumanStageCeilingRadS, lim.overspeed_rad_s);
+  SafetyInput in = {};
+  in.state = STATE_ASSIST;
+  in.feedback_valid = true;
+  in.tau_limit_nm = 2.0f;
+  in.tau_request_nm = 0.5f;
+  in.overspeed_rad_s = 0.65f;
+  in.q_soft_min = kKitKnee.q_soft_min;
+  in.q_soft_max = kKitKnee.q_soft_max;
+  in.mount_play_deg = kKitKnee.mount_play_deg;
+  in.q_rad = deg_to_rad(45.0f);
+  in.qd_rad_s = 0.65f;
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(safety_evaluate(in).fault));
+  in.qd_rad_s = 0.65f + 0.05f;
+  TEST_ASSERT_EQUAL_INT(FAULT_OVERSPEED, static_cast<int>(safety_evaluate(in).fault));
+  in.qd_rad_s = -(0.65f + 0.05f);
+  const SafetyOutput neg = safety_evaluate(in);
+  TEST_ASSERT_EQUAL_INT(FAULT_OVERSPEED, static_cast<int>(neg.fault));
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, neg.tau_final_nm);
+}
+
+void test_mount_ceiling_clamps_supervisor(void) {
+  SafetyInput in = {};
+  in.state = STATE_ASSIST;
+  in.feedback_valid = true;
+  in.tau_limit_nm = 8.0f;
+  in.tau_request_nm = 5.0f;
+  in.q_soft_min = kKitElbow.q_soft_min;
+  in.q_soft_max = kKitElbow.q_soft_max;
+  in.mount_play_deg = 0.0f;
+  in.q_rad = deg_to_rad(40.0f);
+  const SafetyOutput out = safety_evaluate(in);
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(out.fault));
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, kMountTorqueCeilingNm, out.tau_final_nm);
+
+  SafetyOutput live = out;
+  live.motor_disable = false;
+  live.fault = FAULT_NONE;
+  act_test_reset();
+  hal_test_reset();
+  safety_command(live);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, kMountTorqueCeilingNm, act_last_tau_cmd());
+  TEST_ASSERT_TRUE(act_nonzero_torque_cmd_count() >= 1);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, kMountTorqueCeilingNm, act_torque_cmd_at(0));
+}
+
+void test_disabled_sends_only_zero_torque(void) {
+  act_test_reset();
+  hal_test_reset();
+  SafetyOutput out = {};
+  out.tau_final_nm = 4.0f;
+  out.motor_disable = true;
+  out.fault = FAULT_ESTOP;
+  safety_command(out);
+  TEST_ASSERT_EQUAL_INT(0, act_nonzero_torque_cmd_count());
+  TEST_ASSERT_TRUE(act_torque_cmd_count() >= 1);
+  for (int i = 0; i < act_torque_cmd_count() && i < 16; ++i) {
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, act_torque_cmd_at(i));
+  }
+  TEST_ASSERT_FALSE(act_is_enabled());
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, act_last_tau_cmd());
+
+  bool saw_torque = false;
+  bool saw_idle = false;
+  const int n = hal_test_tx_count();
+  TEST_ASSERT_TRUE(n >= 2);
+  for (int i = 0; i < n && i < 8; ++i) {
+    if (hal_test_tx_id(i) == can_simple_id(kCanCmdSetTorque)) {
+      float tau = 0.0f;
+      uint8_t raw[4];
+      for (int b = 0; b < 4; ++b) raw[b] = hal_test_tx_byte(i, b);
+      memcpy(&tau, raw, sizeof tau);
+      TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, tau);
+      saw_torque = true;
+    }
+    if (hal_test_tx_id(i) == can_simple_id(kCanCmdSetAxisState)) {
+      uint32_t state = 0;
+      uint8_t raw[4];
+      for (int b = 0; b < 4; ++b) raw[b] = hal_test_tx_byte(i, b);
+      memcpy(&state, raw, sizeof state);
+      TEST_ASSERT_EQUAL_UINT32(kAxisStateIdle, state);
+      saw_idle = true;
+    }
+    TEST_ASSERT_FALSE(can_id_is_set_limits(hal_test_tx_id(i)));
+  }
+  TEST_ASSERT_TRUE(saw_torque);
+  TEST_ASSERT_TRUE(saw_idle);
+}
+
+void test_p1_11_cable_pull_20ms(void) {
+  act_test_reset();
+  act_set_expecting(true, 0);
+  act_note_time(19000u);
+  TEST_ASSERT_FALSE(act_link_lost());
+  TEST_ASSERT_TRUE(act_feedback_age_ms() < kCanTimeoutMs);
+
+  SafetyInput in = {};
+  in.state = STATE_ASSIST;
+  in.feedback_valid = true;
+  in.tau_limit_nm = 2.0f;
+  in.tau_request_nm = 1.0f;
+  in.q_rad = deg_to_rad(40.0f);
+  in.can_expecting = act_expecting();
+  in.feedback_age_ms = act_feedback_age_ms();
+  in.can_timeout = act_link_lost();
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(safety_evaluate(in).fault));
+
+  act_note_time(20000u);
+  TEST_ASSERT_TRUE(act_link_lost());
+  in.can_expecting = act_expecting();
+  in.feedback_age_ms = act_feedback_age_ms();
+  in.can_timeout = act_link_lost();
+  const SafetyOutput out = safety_evaluate(in);
+  TEST_ASSERT_EQUAL_INT(FAULT_CAN_TIMEOUT, static_cast<int>(out.fault));
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, out.tau_final_nm);
+  act_test_reset();
+  safety_command(out);
+  TEST_ASSERT_EQUAL_INT(0, act_nonzero_torque_cmd_count());
+}
+
+void test_zero_limits_and_null_kit(void) {
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(kit_arm_fault(nullptr)));
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, kit_clamp_session_tau(5.0f, nullptr));
+  CtrlInput ctrl = {};
+  ctrl.kit = nullptr;
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, ctrl_torque_request(ctrl));
+
+  SmInput sm = {};
+  sm.self_test_ok = true;
+  sm.arm_request = true;
+  sm.kit_valid = false;
+  sm.calibrated = true;
+  TEST_ASSERT_EQUAL_INT(STATE_IDLE, static_cast<int>(sm_step(STATE_IDLE, sm)));
+
+  const MotionLimits blocked = stage_limits(STAGE_RIG_FULL, KIT_UNKNOWN, 22.0f);
+  TEST_ASSERT_FALSE(blocked.motion_allowed);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, blocked.tau_nm);
+
+  SafetyInput in = {};
+  in.state = STATE_ASSIST;
+  in.feedback_valid = true;
+  in.tau_request_nm = 5.0f;
+  in.tau_limit_nm = 0.0f;
+  in.q_rad = deg_to_rad(40.0f);
+  const SafetyOutput refused = safety_evaluate(in);
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(refused.fault));
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, refused.tau_final_nm);
+  TEST_ASSERT_TRUE(refused.motor_disable);
+
+  in.tau_limit_nm = nanf("");
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(safety_evaluate(in).fault));
+}
+
+void test_mount_play_pull_in(void) {
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 3.03f, kKitElbow.mount_play_deg);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 3.03f, kKitKnee.mount_play_deg);
+  const float emin = kit_eff_soft_min(kKitElbow);
+  const float emax = kit_eff_soft_max(kKitElbow);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kKitElbow.q_soft_min + deg_to_rad(3.03f), emin);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, kKitElbow.q_soft_max - deg_to_rad(3.03f), emax);
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(kit_arm_fault(&kKitElbow)));
+
+  KitParams play0 = kKitElbow;
+  play0.mount_play_deg = 0.0f;
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(kit_arm_fault(&play0)));
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, play0.q_soft_min, kit_eff_soft_min(play0));
+
+  KitParams neg = kKitElbow;
+  neg.mount_play_deg = -0.1f;
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(kit_arm_fault(&neg)));
+
+  KitParams bad = kKitElbow;
+  bad.mount_play_deg = nanf("");
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(kit_arm_fault(&bad)));
+
+  SafetyInput in = {};
+  in.state = STATE_ASSIST;
+  in.feedback_valid = true;
+  in.tau_limit_nm = 2.0f;
+  in.tau_request_nm = 1.0f;
+  in.q_soft_min = kKitElbow.q_soft_min;
+  in.q_soft_max = kKitElbow.q_soft_max;
+  in.mount_play_deg = 3.03f;
+  in.q_rad = kit_eff_soft_max(kKitElbow) + deg_to_rad(0.2f);
+  const SafetyOutput wall = safety_evaluate(in);
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(wall.fault));
+  TEST_ASSERT_TRUE(wall.tau_final_nm <= 0.0f);
+  TEST_ASSERT_TRUE(wall.tau_final_nm >= -kMountTorqueCeilingNm - 1e-4f);
+}
+
+void test_sim12_wall_stops_before_hard_stop(void) {
+  const float emin = kit_eff_soft_min(kKitKnee);
+  const float emax = kit_eff_soft_max(kKitKnee);
+  const float hard = kKitKnee.q_hard_max;
+  const float J = 0.357f;
+  const float dt = 0.0002f;
+  const float speeds[] = {kKneeCmdSpeedClampRadS, kKneeHumanStageCeilingRadS};
+  for (unsigned s = 0; s < 2; ++s) {
+    float q = emax - 0.002f;
+    float qd = speeds[s];
+    float peak = q;
+    bool outward = false;
+    for (int i = 0; i < 15000; ++i) {
+      const float tau = soft_wall_tau(q, qd, emin, emax, 2.0f);
+      if (tau > kMountTorqueCeilingNm + 1e-4f || tau < -kMountTorqueCeilingNm - 1e-4f) {
+        outward = true;
+      }
+      if (q > emax && tau > 1e-4f) outward = true;
+      if (q < emin && tau < -1e-4f) outward = true;
+      qd += (tau / J) * dt;
+      q += qd * dt;
+      if (q > peak) peak = q;
+    }
+    TEST_ASSERT_FALSE(outward);
+    TEST_ASSERT_TRUE(peak < hard);
+    TEST_ASSERT_TRUE(peak > emax);
+  }
+
+  // No wall: the same 0.65 rad/s coast reaches the hard stop.
+  float q = emax - 0.002f;
+  float qd = kKneeHumanStageCeilingRadS;
+  bool hit = false;
+  for (int i = 0; i < 15000; ++i) {
+    q += qd * 0.0002f;
+    if (q >= hard) hit = true;
+  }
+  TEST_ASSERT_TRUE(hit);
+}
+
+void test_arm_refusal_held_until_logged(void) {
+  ArmRefusalHold serial = {};
+  arm_refusal_set(&serial, FAULT_LIMIT_UNVERIFIED);
+  TEST_ASSERT_TRUE(arm_refusal_pending(&serial));
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_UNVERIFIED,
+                        static_cast<int>(arm_refusal_for_frame(&serial, FAULT_NONE)));
+  LogFrame frame = {};
+  frame.fault = arm_refusal_for_frame(&serial, FAULT_NONE);
+  char line[192];
+  TEST_ASSERT_TRUE(comms_format_log(frame, line, 192));
+  TEST_ASSERT_NOT_NULL(strstr(line, "LIMIT_UNVERIFIED"));
+  arm_refusal_mark_logged(&serial);
+  TEST_ASSERT_FALSE(arm_refusal_pending(&serial));
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(arm_refusal_for_frame(&serial, FAULT_NONE)));
+
+  ArmRefusalHold button = {};
+  arm_refusal_set(&button, FAULT_LIMIT_KIT);
+  arm_refusal_clear(&button);
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(arm_refusal_for_frame(&button, FAULT_NONE)));
+  TEST_ASSERT_FALSE(arm_refusal_pending(&button));
 }
 
 int main(int argc, char** argv) {
@@ -371,5 +687,15 @@ int main(int argc, char** argv) {
   RUN_TEST(test_emg_bad_zeros_and_latches);
   RUN_TEST(test_reset_only_in_fault_when_clear);
   RUN_TEST(test_command_stays_zero_on_the_stub);
+  RUN_TEST(test_invalid_feedback_latches_when_armed);
+  RUN_TEST(test_angle_2_9_both_sides_both_kits);
+  RUN_TEST(test_knee_human_stage_065_trip);
+  RUN_TEST(test_mount_ceiling_clamps_supervisor);
+  RUN_TEST(test_disabled_sends_only_zero_torque);
+  RUN_TEST(test_p1_11_cable_pull_20ms);
+  RUN_TEST(test_zero_limits_and_null_kit);
+  RUN_TEST(test_mount_play_pull_in);
+  RUN_TEST(test_sim12_wall_stops_before_hard_stop);
+  RUN_TEST(test_arm_refusal_held_until_logged);
   return UNITY_END();
 }
