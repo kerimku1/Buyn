@@ -4,7 +4,7 @@ Priced 10 November 2026, America/New_York. Compared against `docs/budget.md` on 
 
 Rules used here: only unit prices from product pages that loaded in this lookup; shipping and tax excluded (same as the PM budget). DigiKey product pages returned 403 and Amazon product pages returned a bot wall, so those listings are **TBD** even when a search snippet showed a number. Lab-stock candidates are flagged; they are still listed with a buy-price when one was verified, so PM can compare “buy all” vs “use the lab.”
 
-PM planned total is **$456.95**, **$6.95 over** the REQ-18 cap of $450 (spare Teensy included). The PM $70 “hardware lot” is a midpoint of the $60–80 guide range and lumps ME metal/hardware together with “connectors, fuse holder,” so it does not itemize the EE bits below.
+PM planned total is **$456.95**, **$6.95 over** the original REQ-18 cap of $450 (spare Teensy included). That $450 figure is superseded: the current caps are a **$700** parts-only cap (D-010), with Phase 1 ≤ **$550** (REQ-18). The current project total is **$684.25** to the cap, plus EE's **$10** coil-switch hold; Phase 1 headroom is about **$4.09**. The PM $70 “hardware lot” is a midpoint of the $60–80 guide range and lumps ME metal/hardware together with “connectors, fuse holder,” so it does not itemize the EE bits below.
 
 ---
 
@@ -117,9 +117,9 @@ That is on top of PM’s $456.95, and it does not yet include TBD lines (18 AWG,
 
 **Added cost if lab stock covers the flagged passives/connectors/wire/box hardware** (fuse + holder, 18 AWG and signal wire, JST-XH, XT30, 1% resistors, 100 nF, perfboard, LED + resistor, buzzer, button, heat shrink) and the box is printed. The power bank is not lab stock:
 
-Only the parts we should not expect in a junk box: buck **$13.95** + MyoWare cable shield **$5.95** + electrode cable **$8.75** = **$28.65**, plus TBD mains cable/gland if the lab has no earthed flex and gland. That path is the realistic way to stay near the $450 cap.
+Only the parts we should not expect in a junk box: buck **$13.95** + MyoWare cable shield **$5.95** + electrode cable **$8.75** = **$28.65**, plus TBD mains cable/gland if the lab has no earthed flex and gland. That path is the realistic way to keep headroom under the current caps: $700 parts-only (D-010), Phase 1 ≤ $550 (REQ-18).
 
-### C. Effect on the $450 cap (illustrative)
+### C. Effect on the budget cap (illustrative; written against the original $450 cap, now $700 parts-only per D-010, Phase 1 ≤ $550 per REQ-18)
 
 Starting from PM’s $456.95:
 
@@ -165,7 +165,8 @@ The circuit-quantity subtotal of the lines with a verified unit price is **$1.35
 | D-026 precharge resistor, fit-if-needed. 10 Ω ±5 %, 10 W. Default fit 20 December if SteadyWin has not answered. Not ordered | Ohmite 20J10R | 0–1 | — | — | — | https://media.digikey.com/pdf/Data%20Sheets/Ohmite%20PDFs/20%20Series.pdf | Overload 10× for 5 s. No shop price copied |
 | D-026 thermal cutoff (D-028), in series with 20J10R, clipped to the body. 50 V DC, 4 A, opens at 82±2 °C. Fitted whenever the 20J10R is fitted. Not ordered | Panasonic EYP2BN082 | fitted with the 20J10R | — | — | — | https://media.digikey.com/pdf/Data%20Sheets/Panasonic%20Electronic%20Components/EYP_N,F,E,H,MP,MU_Series.pdf | 45 °C max operating, 50 °C holding at 4 A, 200 °C max |
 | Bypass-check load, test equipment only. 33 Ω ±5 %, 25 W on a heatsink, 9 W free air. Not a rig part | Ohmite HS25 33R J | 1 test | — | — | — | https://www.mouser.com/datasheet/2/303/HS_Datasheet3-779273.pdf | On a plate. Check at 24.0 V ± 0.5 V, ≤ 60 s. 28.8 V is about 25 W |
-| TCO fault-test load, test equipment only. 2.2 Ω ±5 %, 25 W on a plate. In series with the 10 Ω, so 24 V is 1.97 A. Not a rig part | Ohmite HS25 2R2 J | 1 test | — | — | — | https://www.mouser.com/datasheet/2/303/HS_Datasheet3-779273.pdf | 25 W rating is inside 14–28 W. On a plate |
+| TCO fault-test load, test equipment only. 2.2 Ω ±5 %, 25 W on a plate. In series with the 10 Ω, so 24 V is 1.97 A. Not a rig part | Ohmite HS25 2R2 J | 1 test | — | — | — | https://www.mouser.com/datasheet/2/303/HS_Datasheet3-779273.pdf | 2 A band (1.9–2.1 A). Dissipation in the 2.2 Ω at 1.97 A is about 8.5 W, under the 25 W plate rating. On a plate |
+| TCO fault-test load for the 1.5 A band (25–37 s), test equipment only. 6 Ω ±5 %, 25 W on a plate, 9 W free air. In series with the 10 Ω, so 24 V is 24 / 16 = 1.50 A. Dissipation in the 6 Ω at 1.5 A is 13.5 W, under the 25 W plate rating. Lab stock or test equipment first. Not a rig part | Ohmite HS25 6R J | 1 test | — | — | — | https://www.mouser.com/datasheet/2/303/HS_Datasheet3-779273.pdf | Only if the meter shows about 1.5 A. On a plate |
 | D-026 bypass relay, fit-if-needed. Second F4. NO across the 10 Ω. 60 A continuous at 23 °C. Not ordered | TE V23134-A0053-C643 | 0–1 | — | — | — | same F4 datasheet as K1 | Coil 24 V, 324 Ω |
 | D-026 diodes, fit-if-needed. Bleed path and bypass-coil clamp. 16 A, 45 V. Not ordered | onsemi MBR1645G | 0–2 | — | — | — | same diode as D1 | Vf ≤ 0.63 V at 16 A, 25 °C |
 | D-026 timing-cap reset diodes, one per channel. Vf 1.0 V at 10 mA, Ir 25 nA at 20 V. Not ordered | Vishay 1N4148 | 0–2 | — | — | — | https://www.vishay.com/docs/81857/1n4148.pdf | Each dumps its own capacitor on a cut |
