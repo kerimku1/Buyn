@@ -23,6 +23,7 @@ uint8_t hal_test_tx_byte(int index, int byte_index);
 // + 16 software slots, matching the Teensy controller.
 void hal_test_set_tx_fail(bool fail);
 void hal_test_set_bus_off(bool bus_off);
+void hal_test_set_error_passive(bool passive);
 int hal_test_abort_count(void);
 void hal_test_push_rx(uint32_t id, const uint8_t* data, uint8_t len, bool extended,
                       bool remote);

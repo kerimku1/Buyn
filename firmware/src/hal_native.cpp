@@ -29,6 +29,7 @@ TxFrame g_tx[kTxStore] = {};
 int g_tx_n = 0;
 bool g_tx_fail = false;
 bool g_bus_off = false;
+bool g_err_passive = false;
 int g_link = 0;
 int g_aborts = 0;
 bool g_rx_pending = false;
@@ -46,6 +47,11 @@ bool can_accept(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
   if (len > 8) len = 8;
   if (g_bus_off) {
     g_link = 3;
+    return false;
+  }
+  // Error-passive with a frame already waiting: the next write is not an ACK.
+  if (g_err_passive && g_tx_n > 0) {
+    g_link = 4;
     return false;
   }
   if (g_tx_fail) {
@@ -84,6 +90,7 @@ void hal_test_reset(void) {
   g_tx_n = 0;
   g_tx_fail = false;
   g_bus_off = false;
+  g_err_passive = false;
   g_link = 0;
   g_aborts = 0;
   g_rx_pending = false;
@@ -125,6 +132,8 @@ uint8_t hal_test_tx_byte(int index, int byte_index) {
 void hal_test_set_tx_fail(bool fail) { g_tx_fail = fail; }
 
 void hal_test_set_bus_off(bool bus_off) { g_bus_off = bus_off; }
+
+void hal_test_set_error_passive(bool passive) { g_err_passive = passive; }
 
 int hal_test_abort_count(void) { return g_aborts; }
 

@@ -13,6 +13,7 @@
 void setUp(void) {
   hal_test_reset();
   act_test_reset();
+  safety_tx_reset();
 }
 void tearDown(void) {}
 
@@ -47,6 +48,9 @@ void test_link_classify_registers(void) {
   TEST_ASSERT_EQUAL_INT(0, can_link_classify(0u, 0u, 1, 0, 16));
   // Mailbox accepted the frame; the queue is still full of older frames.
   TEST_ASSERT_EQUAL_INT(0, can_link_classify(0u, 0u, 1, 16, 16));
+  // Error-passive (FLTCONF = 01) with a mailbox still pending.
+  TEST_ASSERT_EQUAL_INT(4, can_link_classify(0x10u, 40u, 1, 0, 16, 2));
+  TEST_ASSERT_EQUAL_INT(0, can_link_classify(0x10u, 40u, 1, 0, 16, 0));
 }
 
 void test_tx_write_fail_latches(void) {
@@ -82,6 +86,17 @@ void test_bus_off_latches(void) {
   TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, out.tau_final_nm);
 }
 
+void test_error_passive_with_pending_latches(void) {
+  uint8_t raw[8] = {};
+  TEST_ASSERT_TRUE(hal_can_send(can_simple_id(kCanCmdSetTorque), raw, 8));
+  hal_test_set_error_passive(true);
+  TEST_ASSERT_FALSE(act_cmd_torque(0.2f));
+  TEST_ASSERT_EQUAL_INT(4, act_tx_reason());
+  const SafetyOutput out = safety_evaluate(assist_in());
+  TEST_ASSERT_EQUAL_INT(FAULT_CAN_TX, static_cast<int>(out.fault));
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, out.tau_final_nm);
+}
+
 void test_urgent_zero_aborts_stale_tx(void) {
   uint8_t raw[8] = {};
   const float stale = 1.5f;
@@ -110,6 +125,12 @@ void test_urgent_zero_aborts_stale_tx(void) {
   memcpy(&idle, got, 4);
   TEST_ASSERT_EQUAL_UINT32(kAxisStateIdle, idle);
   TEST_ASSERT_EQUAL_INT(0, act_nonzero_torque_cmd_count());
+
+  // A second kill tick must not abort again. The mailboxes stay usable.
+  const int aborts = hal_test_abort_count();
+  safety_command(kill);
+  TEST_ASSERT_EQUAL_INT(aborts, hal_test_abort_count());
+  TEST_ASSERT_TRUE(hal_can_send(can_simple_id(kCanCmdSetTorque), raw, 8));
 }
 
 void test_rx_rejects_extended_and_rtr(void) {
@@ -191,25 +212,37 @@ void test_cmd_zero_disarmed_armed_stale(void) {
   TEST_ASSERT_TRUE(act_encoder_zeroed());
 }
 
-void test_zero_persists_and_fails_closed(void) {
+void test_zero_is_this_boot_only(void) {
   act_set_encoder_map(1.0f, 1.0f);
   feed(0.75f, 0.0f, 1000u);
-  TEST_ASSERT_EQUAL_INT(ZERO_OK, static_cast<int>(act_cmd_zero(true, KIT_ELBOW, 1000u)));
-
-  act_init();
+  TEST_ASSERT_EQUAL_INT(ZERO_NO_KIT, static_cast<int>(act_cmd_zero(true, KIT_UNKNOWN, 1000u)));
+  TEST_ASSERT_EQUAL_INT(ZERO_NO_KIT, static_cast<int>(act_cmd_zero(true, KIT_NO_KIT, 1000u)));
   TEST_ASSERT_FALSE(act_encoder_zeroed());
+
+  feed(0.75f, 1.0f, 2000u);
+  TEST_ASSERT_EQUAL_INT(ZERO_MOVING, static_cast<int>(act_cmd_zero(true, KIT_ELBOW, 2000u)));
+  TEST_ASSERT_FALSE(act_encoder_zeroed());
+
+  feed(0.75f, 0.0f, 3000u);
+  TEST_ASSERT_EQUAL_INT(ZERO_OK, static_cast<int>(act_cmd_zero(true, KIT_ELBOW, 3000u)));
+  TEST_ASSERT_TRUE(act_encoder_zeroed());
+
+  // Driver reinit keeps the zero taken on this boot.
+  act_init();
+  TEST_ASSERT_TRUE(act_encoder_zeroed());
+
+  // A kit change drops it. Nothing is reloaded.
   act_bind_kit(KIT_KNEE);
   TEST_ASSERT_FALSE(act_encoder_zeroed());
   TEST_ASSERT_EQUAL_INT(FAULT_NOT_ZEROED, static_cast<int>(act_arm_fault()));
-  act_bind_kit(KIT_ELBOW);
-  TEST_ASSERT_TRUE(act_encoder_zeroed());
-  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(act_arm_fault()));
 
-  act_test_corrupt_store();
-  act_init();
-  act_bind_kit(KIT_ELBOW);
+  // A logic power-up (test reset) starts unzeroed.
+  feed(0.2f, 0.0f, 4000u);
+  TEST_ASSERT_EQUAL_INT(ZERO_OK, static_cast<int>(act_cmd_zero(true, KIT_ELBOW, 4000u)));
+  act_test_reset();
   TEST_ASSERT_FALSE(act_encoder_zeroed());
   TEST_ASSERT_EQUAL_INT(FAULT_NOT_ZEROED, static_cast<int>(act_arm_fault()));
+
 }
 
 void test_inf_torque_is_zero(void) {
@@ -234,11 +267,12 @@ int main(int argc, char** argv) {
   RUN_TEST(test_tx_write_fail_latches);
   RUN_TEST(test_tx_overflow_latches);
   RUN_TEST(test_bus_off_latches);
+  RUN_TEST(test_error_passive_with_pending_latches);
   RUN_TEST(test_urgent_zero_aborts_stale_tx);
   RUN_TEST(test_rx_rejects_extended_and_rtr);
   RUN_TEST(test_gear_ratio_and_sign);
   RUN_TEST(test_cmd_zero_disarmed_armed_stale);
-  RUN_TEST(test_zero_persists_and_fails_closed);
+  RUN_TEST(test_zero_is_this_boot_only);
   RUN_TEST(test_inf_torque_is_zero);
   return UNITY_END();
 }

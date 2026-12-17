@@ -5,33 +5,10 @@
 #include <cmath>
 #include <string.h>
 
-#if defined(BUYN_BOARD_TEENSY41)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wignored-qualifiers"
-#include <EEPROM.h>
-#pragma GCC diagnostic pop
-#endif
-
 namespace {
 
 constexpr int kTauLogCap = 16;
-constexpr uint32_t kEncMagic = 0x425A4E31u;  // 'BZN1'
-constexpr uint16_t kEncVersion = 1;
-#if defined(BUYN_BOARD_TEENSY41)
-constexpr int kEncStoreAddr = 64;
-#endif
 constexpr float kTurn = 6.28318530717958647692f;
-
-struct EncImage {
-  uint32_t magic;
-  uint16_t version;
-  uint8_t kit;
-  uint8_t flags;  // bit 0: zero captured
-  float zero_turns;
-  uint32_t crc;
-};
-
-static_assert(sizeof(EncImage) == 16, "encoder image is 16 bytes");
 
 ActState g_state = {};
 float g_tau_cmd = 0.0f;
@@ -54,11 +31,6 @@ KitId g_bound = KIT_UNKNOWN;
 bool g_bound_once = false;
 FaultCode g_tx_fault = FAULT_NONE;
 int g_tx_reason = 0;
-
-#if !defined(BUYN_BOARD_TEENSY41)
-EncImage g_image = {};
-bool g_image_have = false;
-#endif
 
 void remember_tau(float tau) {
   if (g_tau_log_count < kTauLogCap) g_tau_log[g_tau_log_count] = tau;
@@ -99,53 +71,6 @@ bool send_axis_idle(void) {
 
 bool for_us(uint32_t id) { return (id >> 5) == kActuatorNodeId; }
 
-uint32_t crc32_ieee(const uint8_t* data, unsigned n) {
-  uint32_t crc = 0xFFFFFFFFu;
-  for (unsigned i = 0; i < n; ++i) {
-    crc ^= data[i];
-    for (int b = 0; b < 8; ++b) {
-      const uint32_t mask = 0u - (crc & 1u);
-      crc = (crc >> 1) ^ (0xEDB88320u & mask);
-    }
-  }
-  return ~crc;
-}
-
-uint32_t image_crc(const EncImage& img) {
-  EncImage tmp = img;
-  tmp.crc = 0;
-  uint8_t raw[sizeof tmp];
-  memcpy(raw, &tmp, sizeof tmp);
-  return crc32_ieee(raw, sizeof raw - sizeof tmp.crc);
-}
-
-bool image_ok(const EncImage& img) {
-  if (img.magic != kEncMagic || img.version != kEncVersion) return false;
-  if (!std::isfinite(img.zero_turns)) return false;
-  return image_crc(img) == img.crc;
-}
-
-void image_write(const EncImage& img) {
-#if defined(BUYN_BOARD_TEENSY41)
-  EEPROM.put(kEncStoreAddr, img);
-#else
-  g_image = img;
-  g_image_have = true;
-#endif
-}
-
-bool image_read(EncImage* img) {
-  if (!img) return false;
-#if defined(BUYN_BOARD_TEENSY41)
-  EEPROM.get(kEncStoreAddr, *img);
-  return true;
-#else
-  if (!g_image_have) return false;
-  *img = g_image;
-  return true;
-#endif
-}
-
 bool map_ok(void) {
   return std::isfinite(g_gear) && g_gear > 0.0f && (g_sign == 1.0f || g_sign == -1.0f);
 }
@@ -162,7 +87,8 @@ void apply_map(void) {
   g_state.valid = true;
 }
 
-void clear_runtime(void) {
+void clear_link(void) {
+  // Driver reinit. The encoder zero taken on this boot stays.
   g_state = {};
   g_tau_cmd = 0.0f;
   g_enabled = false;
@@ -174,22 +100,22 @@ void clear_runtime(void) {
   g_tau_nonzero = 0;
   g_turns = 0.0f;
   g_turns_s = 0.0f;
-  g_gear = kEncoderGearRatio;
-  g_sign = kEncoderSign;
-  g_zero_turns = 0.0f;
-  g_zeroed = false;
-  g_bound = KIT_UNKNOWN;
-  g_bound_once = false;
   g_tx_fault = FAULT_NONE;
   g_tx_reason = 0;
+}
+
+void clear_zero(void) {
+  g_zero_turns = 0.0f;
+  g_zeroed = false;
 }
 
 }  // namespace
 
 bool act_init(void) {
-  // Treated as a power cycle (QA-T-S08). Never enables the motor.
-  // The persisted zero stays. The next act_bind_kit reloads it.
-  clear_runtime();
+  // Driver power cycle (QA-T-S08). Never enables the motor.
+  // Does not restore an encoder zero. A logic power-up starts unzeroed
+  // because RAM does; this call keeps a zero taken earlier on this boot.
+  clear_link();
   g_ready = hal_can_begin(1000000u);
   return g_ready;
 }
@@ -265,35 +191,24 @@ void act_bind_kit(KitId kit) {
   if (g_bound_once && kit == g_bound) return;
   g_bound = kit;
   g_bound_once = true;
-  g_zeroed = false;
-  g_zero_turns = 0.0f;
-  EncImage img;
-  if (!image_read(&img) || !image_ok(img)) return;
-  if (img.kit != static_cast<uint8_t>(kit)) return;
-  if ((img.flags & 1u) == 0u) return;
-  g_zero_turns = img.zero_turns;
-  g_zeroed = true;
+  // A different kit is a different joint. Nothing in EEPROM is trusted.
+  clear_zero();
   if (g_have_rx) apply_map();
 }
 
 ZeroStatus act_cmd_zero(bool disarmed, KitId kit, uint32_t now_us) {
   act_note_time(now_us);
   if (!disarmed) return ZERO_ARMED;
+  if (kit != KIT_ELBOW && kit != KIT_KNEE) return ZERO_NO_KIT;
   if (!g_state.valid || !g_have_rx || !std::isfinite(g_turns)) return ZERO_NO_FEEDBACK;
   if (act_feedback_age_ms() >= kCanTimeoutMs) return ZERO_STALE;
+  const float qd = g_state.qd_rad_s < 0.0f ? -g_state.qd_rad_s : g_state.qd_rad_s;
+  if (qd > kZeroStillRadS) return ZERO_MOVING;
   g_zero_turns = g_turns;
   g_zeroed = true;
   g_bound = kit;
   g_bound_once = true;
   apply_map();
-  EncImage img = {};
-  img.magic = kEncMagic;
-  img.version = kEncVersion;
-  img.kit = static_cast<uint8_t>(kit);
-  img.flags = 1u;
-  img.zero_turns = g_zero_turns;
-  img.crc = image_crc(img);
-  image_write(img);
   return ZERO_OK;
 }
 
@@ -356,22 +271,11 @@ float act_torque_cmd_at(int index) {
 int act_nonzero_torque_cmd_count(void) { return g_tau_nonzero; }
 
 void act_test_reset(void) {
-  clear_runtime();
+  clear_link();
+  clear_zero();
+  g_gear = kEncoderGearRatio;
+  g_sign = kEncoderSign;
+  g_bound = KIT_UNKNOWN;
+  g_bound_once = false;
   g_ready = false;
-#if !defined(BUYN_BOARD_TEENSY41)
-  g_image = {};
-  g_image_have = false;
-#endif
-}
-
-void act_test_corrupt_store(void) {
-#if defined(BUYN_BOARD_TEENSY41)
-  EncImage img;
-  if (!image_read(&img)) return;
-  img.crc ^= 0xFFFFFFFFu;
-  image_write(img);
-#else
-  if (!g_image_have) return;
-  g_image.crc ^= 0xFFFFFFFFu;
-#endif
 }

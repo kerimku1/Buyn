@@ -13,12 +13,14 @@
 
 #include <stdint.h>
 
-// GIM8108-8 gearbox is 8:1 (mech_calcs.md §5.4, assumption A2).
-// CANSimple 0x009 is treated as output-shaft revolutions, which is the
-// scaling act_ingest already used. Dividing those revolutions by 8 would
-// under-report the joint angle and fail open on REQ-10. Set the ratio to
-// 8 only if the seller manual says 0x009 is motor-side turns.
-// Sign +1: increasing turns is flexion. Flip it after the rig sign check.
+// GIM8108-8 gearbox is 8:1 (mech_calcs.md §5.4, assumption A2). The
+// manual also describes a 16-bit single-turn encoder, so a stored zero
+// is not absolute at the output (ambiguous by 45° through the 8:1).
+// 0x009 is treated as output-shaft revolutions. That ratio is provisional
+// until P1-08: a known 90° move must read 90°. Dividing by 8 would
+// under-report the angle and fail open on REQ-10.
+// Sign +1: increasing turns is flexion. P1-07 checks that +1 N·m flexes.
+// The zero lives in RAM for this boot only. A logic power-up is unzeroed.
 constexpr float kEncoderGearRatio = 1.0f;
 constexpr float kGearboxRatio = 8.0f;
 constexpr float kEncoderSign = 1.0f;
@@ -30,7 +32,9 @@ enum ZeroStatus : uint8_t {
   ZERO_OK = 0,
   ZERO_ARMED,        // not disarmed (IF-08: IDLE only)
   ZERO_STALE,        // last good frame is older than kCanTimeoutMs
-  ZERO_NO_FEEDBACK   // no finite sample yet
+  ZERO_NO_FEEDBACK,  // no finite sample yet
+  ZERO_MOVING,       // |qd| above kZeroStillRadS
+  ZERO_NO_KIT        // not an elbow or a knee
 };
 
 struct ActState {
@@ -72,12 +76,11 @@ float act_encoder_gear_ratio(void);
 float act_encoder_sign(void);
 bool act_encoder_zeroed(void);
 
-// Load a persisted zero when magic, version, CRC and kit id match.
-// Any mismatch leaves the joint unzeroed.
+// A kit change drops the zero. Nothing is loaded from EEPROM.
 void act_bind_kit(KitId kit);
 
-// IF-08 ZERO. Disarmed, with a fresh finite sample. Captures raw turns
-// as the zero (current joint angle becomes 0) and persists it.
+// IF-08 ZERO. IDLE, elbow or knee, joint still, fresh finite sample.
+// Captures raw turns as 0° in RAM for this boot. Not written to EEPROM.
 ZeroStatus act_cmd_zero(bool disarmed, KitId kit, uint32_t now_us);
 
 // FAULT_NOT_ZEROED until a zero is stored for the bound kit.
@@ -113,5 +116,3 @@ int act_torque_cmd_count(void);
 float act_torque_cmd_at(int index);
 int act_nonzero_torque_cmd_count(void);
 void act_test_reset(void);
-// Flips the stored CRC so the next bind fails closed.
-void act_test_corrupt_store(void);

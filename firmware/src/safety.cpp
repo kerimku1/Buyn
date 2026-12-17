@@ -190,18 +190,31 @@ SafetyOutput safety_evaluate(const SafetyInput& in) {
   return out;
 }
 
+namespace {
+// motor_disable stays true on every evaluated tick, so aborting inside
+// every kill would run on every tick. Abort only on the rising edge.
+bool g_tx_killed = false;
+}  // namespace
+
+void safety_tx_reset(void) { g_tx_killed = false; }
+
 void safety_command(const SafetyOutput& out) {
   float tau = out.tau_final_nm;
   if (!std::isfinite(tau)) tau = 0.0f;
   if (tau > kMountTorqueCeilingNm) tau = kMountTorqueCeilingNm;
   if (tau < -kMountTorqueCeilingNm) tau = -kMountTorqueCeilingNm;
   // Disabled or faulted: the frame on the wire is 0, never tau_final.
-  // Abort stale TX first so the zero-torque and IDLE frames are the
-  // ones that leave, not a torque command still sitting in the queue.
+  // Abort once, on the transition, so a later tick can still use the
+  // TX mailboxes. Aborting every tick leaves them stuck on the Teensy.
   const bool kill = out.motor_disable || out.fault != FAULT_NONE;
   if (kill) {
     tau = 0.0f;
-    hal_can_abort_tx();
+    if (!g_tx_killed) {
+      hal_can_abort_tx();
+      g_tx_killed = true;
+    }
+  } else {
+    g_tx_killed = false;
   }
   (void)act_cmd_torque(tau);
   if (kill) (void)act_disable();

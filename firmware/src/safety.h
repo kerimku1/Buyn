@@ -75,8 +75,10 @@ SafetyOutput safety_evaluate(const SafetyInput& in);
 void safety_command(const SafetyOutput& out);
 
 // Soft wall. Braking and outward-velocity damping start kSoftWallLeadDeg
-// inward of emin/emax so the joint stops before ANGLE_LIMIT and before
-// the hard stop minus mount play. Restoring torque never points further
-// outward and never exceeds kMountTorqueCeilingNm. A latched fault does
-// not use this torque: safety_evaluate commands 0.
+// inward of emin/emax. Restoring torque never points further outward
+// and never exceeds kMountTorqueCeilingNm. A latched fault does not
+// use this torque: safety_evaluate commands 0.
 float soft_wall_tau(float q, float qd, float emin, float emax, float tau_request);
+
+// Forget the "already aborted this kill" flag. Tests call this.
+void safety_tx_reset(void);

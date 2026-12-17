@@ -14,7 +14,7 @@
 #include <math.h>
 #include <string.h>
 
-void setUp(void) {}
+void setUp(void) { safety_tx_reset(); }
 void tearDown(void) {}
 
 struct Step {
@@ -622,14 +622,23 @@ static void sim12_one(KitId id, const KitParams& kit, float speed, int dir) {
   const float play = deg_to_rad(kit.mount_play_deg);
   const float extra = deg_to_rad(kAngleFaultExtraDeg);
   const float J = sim12_inertia(id);
-  const float dt = 0.0002f;
+  // 1 kHz plant. 0x009 is held for kEncFeedbackMaxS (2 ms). The first
+  // sample is fresh, at the braking boundary.
+  const float dt = 0.001f;
+  const int fb = static_cast<int>(kEncFeedbackMaxS * 1000.0f + 0.5f);
   const float grav = 1.0f * static_cast<float>(dir);
   float q = (dir > 0) ? (emax - lead) : (emin + lead);
   float qd = speed * static_cast<float>(dir);
+  float sq = q;
+  float sqd = qd;
   float extreme = q;
   bool tripped = false;
   bool pushed_out = false;
-  for (int i = 0; i < 20000 && !tripped; ++i) {
+  for (int i = 0; i < 4000 && !tripped; ++i) {
+    if ((i % fb) == 0) {
+      sq = q;
+      sqd = qd;
+    }
     SafetyInput in = {};
     in.state = STATE_ASSIST;
     in.feedback_valid = true;
@@ -639,15 +648,15 @@ static void sim12_one(KitId id, const KitParams& kit, float speed, int dir) {
     in.q_soft_min = kit.q_soft_min;
     in.q_soft_max = kit.q_soft_max;
     in.mount_play_deg = kit.mount_play_deg;
-    in.q_rad = q;
-    in.qd_rad_s = qd;
+    in.q_rad = sq;
+    in.qd_rad_s = sqd;
     const SafetyOutput out = safety_evaluate(in);
     if (out.fault != FAULT_NONE) {
       tripped = true;
       break;
     }
     const float tau = out.tau_final_nm;
-    const bool in_zone = (dir > 0) ? (q >= emax - lead) : (q <= emin + lead);
+    const bool in_zone = (dir > 0) ? (sq >= emax - lead) : (sq <= emin + lead);
     if (in_zone && dir > 0 && tau > 1.0e-4f) pushed_out = true;
     if (in_zone && dir < 0 && tau < -1.0e-4f) pushed_out = true;
     if (tau > kMountTorqueCeilingNm + 1.0e-4f || tau < -kMountTorqueCeilingNm - 1.0e-4f) {

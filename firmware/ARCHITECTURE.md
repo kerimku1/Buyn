@@ -67,7 +67,7 @@ waiting; it never calls `delay()`.
 ## Conventions
 
 - 0 rad = joint fully extended. Positive = flexion. Agree with ME before the sign check on the rig: +1 N·m must flex.
-- Encoder zero is an EEPROM image (magic, version, kit id, CRC) taken at the rig's 0° pose with `ZERO` while IDLE. `q = sign * (turns - zero) * 2π / gear_ratio`. 0x009 is output-shaft revolutions (`gear_ratio` 1). The GIM8108-8 gearbox is 8:1 and is not applied again. ARM is refused with `NOT_ZEROED` until that image matches the kit.
+- Encoder zero is RAM for this boot only. `ZERO` while IDLE, with the joint still and a fresh sample, on an elbow or knee kit. It is not stored in EEPROM: the GIM8108-8 single-turn encoder is not a proven output absolute reference, so a saved zero would fail open after power-up. `q = sign * (turns - zero) * 2π / gear_ratio`. 0x009 is treated as output-shaft revolutions (`gear_ratio` 1, provisional until P1-08). The 8:1 gearbox is not applied again. ARM is refused with `NOT_ZEROED` until `ZERO` on this boot. 0x009 must be at least every 2 ms (`kEncFeedbackMaxS`).
 - Logs and `SET TARGET` use degrees. Conversion happens at the comms boundary.
 
 ## State machine
@@ -242,7 +242,7 @@ Newline-terminated, case-sensitive.
 | `SET STAGE <RIG_BRINGUP\|RIG_FULL\|HUMAN_FIRST\|HUMAN_VOLUNTEER>` | IDLE only, logged |
 | `RESET` | clears a latch only when the cause is gone |
 | `FAULT_INJECT <CAN_TIMEOUT\|ANGLE\|OVERSPEED\|EMG_BAD\|KIT>` | parsed; ignored unless `BUYN_ENABLE_FAULT_INJECT` |
-| `ZERO` | IDLE only, fresh encoder sample. Stores raw turns as 0° and persists them. `ERR ZERO armed` / `stale` / `no feedback` otherwise |
+| `ZERO` | IDLE, elbow or knee, joint still, fresh sample. RAM only, this boot. `ERR ZERO armed` / `stale` / `moving` / `kit` / `no feedback` otherwise |
 
 ## Tests
 

@@ -196,7 +196,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 |---|---|---|---|---|
 | 0 | Load cell, before any free spin. `current_lim` = 1.0 A. Command 2× from the host. | Measured torque ≤ **2.0 N·m**. If it is higher, stop. Do not free-spin. | torque ___ N·m | ☐P ☐F |
 | 1 | `STATUS`. | RIG_BRINGUP, correct kit, no fault. Effective torque cap 2.0 N·m, speed cap 2.0 rad/s. `current_lim` still 1.0 A. | ___ | ☐P ☐F |
-| 2 | Command a very small move toward flexion, well inside the soft range, with a long `SET TIME`. | Joint moves toward **flexion** (+1 N·m must flex). Log shows positive torque with positive angle change. | torque ___ Δangle ___ | ☐P ☐F |
+| 2 | Command a very small move toward flexion, well inside the soft range, with a long `SET TIME`. Do this before any larger torque command. | Joint moves toward **flexion** (+1 N·m must flex). Log shows positive torque with positive angle change. Wrong sign: stop. | torque ___ Δangle ___ | ☐P ☐F |
 | 3 | Record supply current and bus voltage during the move. | Below the supply limit. No sag trip. | I ___ A V ___ | ☐P ☐F |
 | 4 | Increase the move size and speed in steps up to the soft range. Planned peak stays ≤ 1.6 rad/s. | `torque_est_nm` ≤ 2.0 N·m (estimate accuracy unverified). No fault. No unexpected motion. | max torque ___ max ω ___ | ☐P ☐F |
 | 5 | Check the log (`LOG ON`). | IF-07 header correct. State changes as expected. | ___ | ☐P ☐F |
@@ -214,8 +214,8 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 |---|---|---|---|---|
 | 1 | **Backdrive (M04):** e-stop pressed, bus < 1 V. Move the joint by hand over the range. | Moves by hand, no locking element, no catch. No torque number in the requirement (**TBD (ME/PM)**): read the force at the lever end with a spring scale and record it. | force ___ N @ ___ mm | ☐P ☐F |
 | 2 | Sign convention: 0° = fully extended, positive = flexion, counter-clockwise from the output face. | Matches the engraved arrow and the log. | ___ | ☐P ☐F |
-| 3 | Zero (`ZERO`, rig pose 0°). **Needs `ZERO` and its EEPROM offset (parsed but refused on `main`).** Return to the hard stop 3 times. | Zero repeats within **±0.5°** (kit-swap checklist step 8). | ___ ___ ___ | ☐P ☐F |
-| 4 | Compare the encoder to the protractor at 0°, 30°, 60°, 90°, and 120° (elbow only). Compare the output and motor-side encoders. | Within 2° (REQ-07 bound; a tighter limit is **TBD (SW/ME)**). Encoders agree. | ___ | ☐P ☐F |
+| 3 | Every logic power-up: jig the joint at the rig 0° pose (fully extended), hold it still, then `ZERO` from IDLE. `ZERO` is not restored from EEPROM. Repeat the hard-stop return 3 times. | `OK`. `STATUS` shows `zero=yes`. Angle reads 0° and repeats within **±0.5°**. `ERR ZERO moving` if the joint is not still. `ERR ARM NOT_ZEROED` if ARM is tried before this step. | ___ ___ ___ | ☐P ☐F |
+| 4 | Compare the encoder to the protractor at 0°, 30°, 60°, 90°, and 120° (elbow only). A commanded 90° move must read 90°. Compare the output and motor-side encoders. This is the check that `0x009` is output revolutions (`gear_ratio` 1) and that the sign from P1-07 step 2 is right. | Within 2° (REQ-07 bound; a tighter limit is **TBD (SW/ME)**). A 90° move that reads about 11° means the frame is motor-side and the ratio is wrong: stop. Encoders agree. | ___ | ☐P ☐F |
 | 5 | Slow sweep to each soft limit, hand-guided with the bus off. At each limit read the gap to the hard stop. | **D-016:** elbow soft 0° and 120° against hard stops −5° and 125°; knee soft 5° and 90° against 0° and 95°. **Gap ≥ 5° at every end** (REQ-10). | gaps ___ | ☐P ☐F |
 | 6 | Powered, ≤ 2 N·m: command a target past the soft limit (`SET TARGET` clamps to q_min/q_max, not the soft stop). | Joint stops at the soft limit (soft wall). No contact with the hard stop. | stop at ___° | ☐P ☐F |
 | 7 | Reachable range. | Elbow 0–120° (REQ-01). Knee 5–90° (REQ-02, D-022). Record. | ___ | ☐P ☐F |
@@ -265,6 +265,8 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 **REQ-03, 04, 06, 08, 10, 12, 13, 14, D-015 · F-01, F-08, F-18, F-19, F-25 · Owner on the day:** SW + QA.
 **Build:** test build with `BUYN_ENABLE_FAULT_INJECT` (release builds ignore `FAULT_INJECT`). **Gate:** D-026 closed, pin order confirmed, polarity metered. **Run each row first at ≤ 2 N·m (RIG_BRINGUP, kit only), then repeat rows 3, 5, 6, 9 at the kit limit (RIG_FULL, dummy mass).** No electrodes on a person. The ≤ 2 N·m cap lifts for the second pass only after the comm-loss row has passed. **PROVISIONAL:** needs the CAN driver and supervisor checks from Software's PRs.
+
+While the torque ceiling is 2.0 N·m, the rig's outward gravity about the joint must stay **≤ 1 N·m** (limb near vertical, or a counterweight). Full dummy gravity is about 3 N·m (elbow) and 6.4 / 12.75 N·m (knee) and the 2.0 N·m wall cannot hold it. `0x009` must arrive at least every **2 ms**; scope one move and record the gap. With the driver unpowered, the log must show `CAN_TX` rather than a silent stream of torque frames. After driver power is restored, scope the bus: the 0 N·m frame and the IDLE frame are on the wire, and the CAN IRQ is not stuck asserted.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|

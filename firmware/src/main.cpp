@@ -279,6 +279,10 @@ void handle_cmd(const ParsedCmd& cmd) {
         hal_serial_print("ERR ZERO armed\n");
       } else if (z == ZERO_STALE) {
         hal_serial_print("ERR ZERO stale\n");
+      } else if (z == ZERO_MOVING) {
+        hal_serial_print("ERR ZERO moving\n");
+      } else if (z == ZERO_NO_KIT) {
+        hal_serial_print("ERR ZERO kit\n");
       } else {
         hal_serial_print("ERR ZERO no feedback\n");
       }

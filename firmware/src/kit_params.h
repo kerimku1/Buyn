@@ -89,9 +89,9 @@ static_assert(kKneeHumanTripCeilingRadS == kKneeHumanStageCeilingRadS,
 static_assert(knee_human_overspeed_trip(2.0f) == kKneeHumanStageCeilingRadS,
               "D-024: knee rig OVERSPEED trip is 0.65 rad/s");
 static_assert(kElbowSoftMaxDeg - kElbowSoftMinDeg > 24,
-              "9 deg soft-wall lead fits the elbow window");
+              "capped soft-wall lead fits the elbow window");
 static_assert(kKneeSoftMaxDeg - kKneeSoftMinDeg > 24,
-              "9 deg soft-wall lead fits the knee window");
+              "capped soft-wall lead fits the knee window");
 static_assert(kMountTorqueCeilingNm == 2.0f, "D-030: pre-v7 mount ceiling is 2.0 N·m");
 
 // IF-03 divider, 12-bit. Windows are +/- this many counts around adc_center.
