@@ -3,11 +3,12 @@
 #include "comms.h"
 #include "hal.h"
 
+#include <cmath>
 #include <string.h>
 
 namespace {
 
-bool finite_f(float v) { return v == v && v < 1.0e6f && v > -1.0e6f; }
+bool finite_f(float v) { return std::isfinite(v) && v < 1.0e6f && v > -1.0e6f; }
 
 bool for_us(uint32_t id) { return (id >> 5) == kActuatorNodeId; }
 
@@ -81,11 +82,14 @@ float missing_sample(void) {
 }
 
 void post_sag(ArmGate* g, uint32_t now_us) {
-  if (!g || g->sag_hold == 0 || now_us < g->sag_next_us) return;
+  if (!g || g->sag_hold == 0) return;
+  // Unsigned micros() wraps. A future deadline is a negative int32 delta.
+  if (static_cast<int32_t>(now_us - g->sag_next_us) < 0) return;
   g->v_bus = g->sag_v;
   g->i_bus = g->sag_i;
-  g->bus_us = now_us;
-  g->bus_have = true;
+  // A fake sample must not satisfy the idle BUS_STALE check. A bus that
+  // was already fresh keeps its flag; this inject does not create one.
+  if (g->bus_have) g->bus_us = now_us;
   g->sag_hold--;
   g->sag_next_us = now_us + (1000000u / kBusPollHz);
 }
@@ -137,8 +141,14 @@ bool arm_gate_ingest(ArmGate* g, uint32_t id, const uint8_t* data, uint8_t len,
   if (!finite_f(v) || !finite_f(i)) return false;
   g->v_bus = v;
   g->i_bus = i;
-  g->bus_us = now_us;
-  g->bus_have = true;
+  // While BUS_SAG is holding, the numbers are the inject. Do not let
+  // that fake sample become the first fresh 0x017.
+  if (g->sag_hold == 0) {
+    g->bus_us = now_us;
+    g->bus_have = true;
+  } else if (g->bus_have) {
+    g->bus_us = now_us;
+  }
   const bool was_low = g->vbus_low;
   g->vbus_low = v < kVbusFloorV;
   if (g->vbus_low || was_low) apply_block(g, power_is_blocked(g), now_us);

@@ -158,6 +158,7 @@ const char* fault_name(FaultCode fault) {
     case FAULT_KIT_UNKNOWN: return "KIT_UNKNOWN";
     case FAULT_KIT_CHANGED: return "KIT_CHANGED";
     case FAULT_CAN_TIMEOUT: return "CAN_TIMEOUT";
+    case FAULT_CAN_TX: return "CAN_TX";
     case FAULT_ANGLE_LIMIT: return "ANGLE_LIMIT";
     case FAULT_OVERSPEED: return "OVERSPEED";
     case FAULT_MOTOR_ERR: return "MOTOR_ERR";
@@ -174,6 +175,7 @@ const char* fault_name(FaultCode fault) {
     case FAULT_LIMIT_NO_REPLY: return "LIMIT_NO_REPLY";
     case FAULT_LIMIT_KIT: return "LIMIT_KIT";
     case FAULT_NO_HEARTBEAT: return "NO_HEARTBEAT";
+    case FAULT_NOT_ZEROED: return "NOT_ZEROED";
   }
   return "unknown";
 }

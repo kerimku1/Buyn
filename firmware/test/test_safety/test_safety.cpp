@@ -588,6 +588,10 @@ void test_mount_play_pull_in(void) {
   KitParams bad = kKitElbow;
   bad.mount_play_deg = nanf("");
   TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(kit_arm_fault(&bad)));
+  bad.mount_play_deg = INFINITY;
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(kit_arm_fault(&bad)));
+  bad.mount_play_deg = -INFINITY;
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(kit_arm_fault(&bad)));
 
   SafetyInput in = {};
   in.state = STATE_ASSIST;
@@ -604,35 +608,114 @@ void test_mount_play_pull_in(void) {
   TEST_ASSERT_TRUE(wall.tau_final_nm >= -kMountTorqueCeilingNm - 1e-4f);
 }
 
+// mech_calcs.md §5.4. Elbow is the 1.8 kg dummy plus kit and reflected rotor.
+// Knee is the 5 kg dummy (the heavier rig). Outward load is 1.0 N·m, the
+// top of the 0.5–1.0 N·m band that crossed ANGLE_LIMIT on the old wall.
+// Full dummy gravity (elbow ~3 N·m, knee 6–12 N·m) is above the 2.0 N·m
+// ceiling, so this is not a static hold of the dummy.
+static float sim12_inertia(KitId kit) { return kit == KIT_KNEE ? 0.357f : 0.06173f; }
+
+static void sim12_one(KitId id, const KitParams& kit, float speed, int dir) {
+  const float emin = kit_eff_soft_min(kit);
+  const float emax = kit_eff_soft_max(kit);
+  const float lead = deg_to_rad(kSoftWallLeadDeg);
+  const float play = deg_to_rad(kit.mount_play_deg);
+  const float extra = deg_to_rad(kAngleFaultExtraDeg);
+  const float J = sim12_inertia(id);
+  const float dt = 0.0002f;
+  const float grav = 1.0f * static_cast<float>(dir);
+  float q = (dir > 0) ? (emax - lead) : (emin + lead);
+  float qd = speed * static_cast<float>(dir);
+  float extreme = q;
+  bool tripped = false;
+  bool pushed_out = false;
+  for (int i = 0; i < 20000 && !tripped; ++i) {
+    SafetyInput in = {};
+    in.state = STATE_ASSIST;
+    in.feedback_valid = true;
+    in.tau_limit_nm = kMountTorqueCeilingNm;
+    in.tau_request_nm = kMountTorqueCeilingNm * static_cast<float>(dir);
+    in.overspeed_rad_s = speed;
+    in.q_soft_min = kit.q_soft_min;
+    in.q_soft_max = kit.q_soft_max;
+    in.mount_play_deg = kit.mount_play_deg;
+    in.q_rad = q;
+    in.qd_rad_s = qd;
+    const SafetyOutput out = safety_evaluate(in);
+    if (out.fault != FAULT_NONE) {
+      tripped = true;
+      break;
+    }
+    const float tau = out.tau_final_nm;
+    const bool in_zone = (dir > 0) ? (q >= emax - lead) : (q <= emin + lead);
+    if (in_zone && dir > 0 && tau > 1.0e-4f) pushed_out = true;
+    if (in_zone && dir < 0 && tau < -1.0e-4f) pushed_out = true;
+    if (tau > kMountTorqueCeilingNm + 1.0e-4f || tau < -kMountTorqueCeilingNm - 1.0e-4f) {
+      pushed_out = true;
+    }
+    qd += ((tau + grav) / J) * dt;
+    q += qd * dt;
+    if (dir > 0) {
+      if (q > extreme) extreme = q;
+    } else if (q < extreme) {
+      extreme = q;
+    }
+  }
+  const float angle_lim = (dir > 0) ? (emax + extra) : (emin - extra);
+  const float hard_play = (dir > 0) ? (kit.q_hard_max - play) : (kit.q_hard_min + play);
+  TEST_ASSERT_FALSE(tripped);
+  TEST_ASSERT_FALSE(pushed_out);
+  TEST_ASSERT_TRUE(dir * qd < 0.05f);
+  if (dir > 0) {
+    TEST_ASSERT_TRUE(extreme < angle_lim);
+    TEST_ASSERT_TRUE(extreme < hard_play);
+  } else {
+    TEST_ASSERT_TRUE(extreme > angle_lim);
+    TEST_ASSERT_TRUE(extreme > hard_play);
+  }
+}
+
 void test_sim12_wall_stops_before_hard_stop(void) {
-  const float emin = kit_eff_soft_min(kKitKnee);
+  const KitId ids[] = {KIT_ELBOW, KIT_KNEE};
+  const KitParams kits[] = {kKitElbow, kKitKnee};
+  const TestStage stages[] = {STAGE_RIG_BRINGUP, STAGE_RIG_FULL, STAGE_HUMAN_FIRST,
+                              STAGE_HUMAN_VOLUNTEER};
+  for (unsigned k = 0; k < 2; ++k) {
+    for (unsigned s = 0; s < 4; ++s) {
+      const MotionLimits lim = stage_limits(stages[s], ids[k], 22.0f);
+      TEST_ASSERT_TRUE(lim.overspeed_rad_s > 0.0f);
+      const float speeds[] = {kPlanPeakFraction * lim.overspeed_rad_s, lim.overspeed_rad_s};
+      for (unsigned v = 0; v < 2; ++v) {
+        for (int dir = -1; dir <= 1; dir += 2) {
+          sim12_one(ids[k], kits[k], speeds[v], dir);
+        }
+      }
+    }
+  }
+  // Knee command clamp sits between the planned peak and the trip.
+  sim12_one(KIT_KNEE, kKitKnee, kKneeCmdSpeedClampRadS, 1);
+  sim12_one(KIT_KNEE, kKitKnee, kKneeCmdSpeedClampRadS, -1);
+
+  // A latched fault still commands 0, including inside the braking zone.
+  SafetyInput held = {};
+  held.state = STATE_FAULT;
+  held.feedback_valid = true;
+  held.latched_fault = FAULT_ANGLE_LIMIT;
+  held.tau_limit_nm = kMountTorqueCeilingNm;
+  held.tau_request_nm = kMountTorqueCeilingNm;
+  held.q_soft_min = kKitKnee.q_soft_min;
+  held.q_soft_max = kKitKnee.q_soft_max;
+  held.mount_play_deg = kKitKnee.mount_play_deg;
+  held.q_rad = kit_eff_soft_max(kKitKnee);
+  held.qd_rad_s = kKneeHumanStageCeilingRadS;
+  const SafetyOutput faulted = safety_evaluate(held);
+  TEST_ASSERT_EQUAL_INT(FAULT_ANGLE_LIMIT, static_cast<int>(faulted.fault));
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, faulted.tau_final_nm);
+  TEST_ASSERT_TRUE(faulted.motor_disable);
+
+  // No wall: coasting at the knee trip reaches the hard stop.
   const float emax = kit_eff_soft_max(kKitKnee);
   const float hard = kKitKnee.q_hard_max;
-  const float J = 0.357f;
-  const float dt = 0.0002f;
-  const float speeds[] = {kKneeCmdSpeedClampRadS, kKneeHumanStageCeilingRadS};
-  for (unsigned s = 0; s < 2; ++s) {
-    float q = emax - 0.002f;
-    float qd = speeds[s];
-    float peak = q;
-    bool outward = false;
-    for (int i = 0; i < 15000; ++i) {
-      const float tau = soft_wall_tau(q, qd, emin, emax, 2.0f);
-      if (tau > kMountTorqueCeilingNm + 1e-4f || tau < -kMountTorqueCeilingNm - 1e-4f) {
-        outward = true;
-      }
-      if (q > emax && tau > 1e-4f) outward = true;
-      if (q < emin && tau < -1e-4f) outward = true;
-      qd += (tau / J) * dt;
-      q += qd * dt;
-      if (q > peak) peak = q;
-    }
-    TEST_ASSERT_FALSE(outward);
-    TEST_ASSERT_TRUE(peak < hard);
-    TEST_ASSERT_TRUE(peak > emax);
-  }
-
-  // No wall: the same 0.65 rad/s coast reaches the hard stop.
   float q = emax - 0.002f;
   float qd = kKneeHumanStageCeilingRadS;
   bool hit = false;

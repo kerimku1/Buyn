@@ -9,8 +9,29 @@
 // manual confirms it. D-019 read-back stays fail-closed.
 
 #include "hal.h"
+#include "types.h"
 
 #include <stdint.h>
+
+// GIM8108-8 gearbox is 8:1 (mech_calcs.md §5.4, assumption A2).
+// CANSimple 0x009 is treated as output-shaft revolutions, which is the
+// scaling act_ingest already used. Dividing those revolutions by 8 would
+// under-report the joint angle and fail open on REQ-10. Set the ratio to
+// 8 only if the seller manual says 0x009 is motor-side turns.
+// Sign +1: increasing turns is flexion. Flip it after the rig sign check.
+constexpr float kEncoderGearRatio = 1.0f;
+constexpr float kGearboxRatio = 8.0f;
+constexpr float kEncoderSign = 1.0f;
+static_assert(kEncoderGearRatio == 1.0f, "0x009 is output-shaft revolutions");
+static_assert(kGearboxRatio == 8.0f, "GIM8108-8 gearbox is 8:1");
+static_assert(kEncoderSign == 1.0f || kEncoderSign == -1.0f, "encoder sign");
+
+enum ZeroStatus : uint8_t {
+  ZERO_OK = 0,
+  ZERO_ARMED,        // not disarmed (IF-08: IDLE only)
+  ZERO_STALE,        // last good frame is older than kCanTimeoutMs
+  ZERO_NO_FEEDBACK   // no finite sample yet
+};
 
 struct ActState {
   float q_rad;
@@ -37,8 +58,35 @@ bool act_read(ActState& state);
 // Last torque value passed to act_cmd_torque, for the logger.
 float act_last_tau_cmd(void);
 
-// Encoder frame (0x009). False when the id or the payload is not ours.
+// Encoder frame (0x009). False when the id or the payload is not ours,
+// or the sample is not finite. Joint angle is
+//   q  = sign * (turns - zero_turns) * (2π / gear_ratio)
+//   dq = sign * turns_per_s * (2π / gear_ratio)
+// Unzeroed still applies the formula with zero_turns = 0. ARM is refused
+// until CMD_ZERO captures a zero for this kit.
 bool act_ingest(uint32_t id, const uint8_t* data, uint8_t len, uint32_t now_us);
+
+// gear_ratio must be finite and > 0. sign must be exactly +1 or -1.
+void act_set_encoder_map(float gear_ratio, float sign);
+float act_encoder_gear_ratio(void);
+float act_encoder_sign(void);
+bool act_encoder_zeroed(void);
+
+// Load a persisted zero when magic, version, CRC and kit id match.
+// Any mismatch leaves the joint unzeroed.
+void act_bind_kit(KitId kit);
+
+// IF-08 ZERO. Disarmed, with a fresh finite sample. Captures raw turns
+// as the zero (current joint angle becomes 0) and persists it.
+ZeroStatus act_cmd_zero(bool disarmed, KitId kit, uint32_t now_us);
+
+// FAULT_NOT_ZEROED until a zero is stored for the bound kit.
+FaultCode act_arm_fault(void);
+
+// One-shot. FAULT_CAN_TX if the last torque or disable send failed.
+FaultCode act_consume_tx_fault(void);
+// HalCanLink value from that failed send. 0 if the last send was accepted.
+int act_tx_reason(void);
 
 // Clock for feedback age. Call once per control tick.
 void act_note_time(uint32_t now_us);
@@ -65,3 +113,5 @@ int act_torque_cmd_count(void);
 float act_torque_cmd_at(int index);
 int act_nonzero_torque_cmd_count(void);
 void act_test_reset(void);
+// Flips the stored CRC so the next bind fails closed.
+void act_test_corrupt_store(void);

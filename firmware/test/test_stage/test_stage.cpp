@@ -45,7 +45,8 @@ void test_effective_omega_and_overspeed_ratio(void) {
 
   lim = stage_limits(STAGE_RIG_FULL, KIT_KNEE, 22.0f);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, lim.omega_rad_s);
-  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, lim.overspeed_rad_s);
+  // D-024: knee rig OVERSPEED is 0.65, not the 2.0 stage cap.
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, lim.overspeed_rad_s);
 
   lim = stage_limits(STAGE_HUMAN_FIRST, KIT_ELBOW, 22.0f);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.5f, lim.omega_rad_s);
@@ -123,8 +124,8 @@ void test_human_stages_locked_unless_flag(void) {
                            stage_command_result(STATE_ARMED, STAGE_HUMAN_FIRST, true));
 }
 
-// D-024. Start and human-stage ceiling are both 0.65. Command clamp is 0.585.
-// Rig trip stays 2.0. The old 0.9 operating ceiling is not used.
+// D-024. Start and every knee stage, including the rig, trip at 0.65.
+// Command clamp is 0.585. The old 0.9 operating ceiling is not used.
 void test_d015_knee_human_trip(void) {
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, kKneeHumanTripStartRadS);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, kKneeHumanTripCeilingRadS);
@@ -143,14 +144,18 @@ void test_d015_knee_human_trip(void) {
   TEST_ASSERT_TRUE(vol.overspeed_rad_s < kOverspeedRatio * kStageHumanVolunteerOmega);
 
   const MotionLimits rig = stage_limits(STAGE_RIG_FULL, KIT_KNEE, 22.0f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, rig.overspeed_rad_s);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, rig.overspeed_rad_s);
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 2.0f, rig.omega_rad_s);
+  const MotionLimits bring = stage_limits(STAGE_RIG_BRINGUP, KIT_KNEE, 22.0f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.65f, bring.overspeed_rad_s);
 
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.50f, knee_clamp_cmd_speed(0.50f));
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.585f, knee_clamp_cmd_speed(0.585f));
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.585f, knee_clamp_cmd_speed(2.0f));
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, -0.585f, knee_clamp_cmd_speed(-1.0f));
   TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.0f, knee_clamp_cmd_speed(nanf("")));
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.0f, knee_clamp_cmd_speed(INFINITY));
+  TEST_ASSERT_FLOAT_WITHIN(1e-4f, 0.0f, knee_clamp_cmd_speed(-INFINITY));
 }
 
 void test_move_time_clamp_respects_effective_omega(void) {

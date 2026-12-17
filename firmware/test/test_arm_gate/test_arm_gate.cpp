@@ -265,6 +265,29 @@ void test_set_limits_and_foreign_node(void) {
   TEST_ASSERT_FALSE(g.hb_have);
 }
 
+void test_bus_sag_does_not_fake_a_fresh_sample(void) {
+  ArmGate g;
+  arm_gate_init(&g);
+  // No real 0x017. The inject must not clear BUS_STALE.
+  arm_gate_inject_sag(&g, 1000u);
+  TEST_ASSERT_FALSE(g.bus_have);
+  TEST_ASSERT_FALSE(arm_gate_bus_fresh(&g, 1000u));
+  TEST_ASSERT_TRUE(arm_gate_vbus(&g) != arm_gate_vbus(&g));
+
+  // micros() wrap: a deadline just past the counter must not fire early,
+  // and it must fire once the wrapped time reaches it.
+  arm_gate_init(&g);
+  const uint32_t t0 = 0xFFFFF000u;
+  arm_gate_inject_sag(&g, t0);
+  TEST_ASSERT_EQUAL_UINT8(1, g.sag_hold);
+  arm_gate_step(&g, t0 + 0x100u, false, 1.0f);
+  TEST_ASSERT_EQUAL_UINT8(1, g.sag_hold);
+  const uint32_t due = t0 + (1000000u / kBusPollHz);
+  arm_gate_step(&g, due, false, 1.0f);
+  TEST_ASSERT_EQUAL_UINT8(0, g.sag_hold);
+  TEST_ASSERT_FALSE(g.bus_have);
+}
+
 void test_inject_sag_does_not_enable(void) {
   ArmGate g;
   arm_ready(&g, 24.0f);
@@ -410,6 +433,7 @@ int main(int argc, char** argv) {
   RUN_TEST(test_positive_path_is_limit_unverified);
   RUN_TEST(test_reset_restarts_holdoff_and_needs_fresh_bus);
   RUN_TEST(test_set_limits_and_foreign_node);
+  RUN_TEST(test_bus_sag_does_not_fake_a_fresh_sample);
   RUN_TEST(test_inject_sag_does_not_enable);
   RUN_TEST(test_one_bus_sag_latches_bypass_open);
   RUN_TEST(test_holdoff_anchors_on_first_heartbeat_after_restore);

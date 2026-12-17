@@ -155,8 +155,31 @@ constexpr bool can_id_is_set_limits(uint32_t id_or_cmd) {
 // Single send-path predicate. `extended` is the IDE bit. Set_Limits is
 // refused for both standard and extended frames.
 constexpr bool hal_can_id_blocked(uint32_t id, bool extended) {
-  (void)extended;
-  return can_id_is_set_limits(id);
+  // IDE picks the id width. The CANSimple command is the low 5 bits
+  // for a standard frame and for an extended frame. Set_Limits is
+  // refused in both cases.
+  const uint32_t masked = extended ? (id & 0x1FFFFFFFu) : (id & 0x7FFu);
+  return (masked & 0x1Fu) == kCanCmdSetLimits;
+}
+
+// FlexCAN_T4::write() is the wrong success test: struct2queueTx is
+// declared bool and returns -2 (bus-off) and -1 (queued), and both
+// become true. Classify from ESR1/ECR and the TX queue instead.
+// 0 ok, 1 write failure, 2 queue overflow, 3 bus-off.
+// ESR1 FLTCONF is bits 4-5 (0b1x = bus-off). BOFFINT is bit 2.
+// ECR TXERRCNT is the low 8 bits.
+constexpr int can_link_classify(uint32_t esr1, uint32_t ecr, int write_reported,
+                                uint16_t queue_count, uint16_t queue_cap) {
+  const uint32_t flt = (esr1 >> 4) & 0x3u;
+  const uint32_t txerr = ecr & 0xFFu;
+  if (flt >= 2u || (esr1 & 0x4u) != 0u || (txerr >= 255u && flt != 0u)) return 3;
+  // write() returns 1 for a mailbox accept and for a frame that was
+  // queued (the bool conversion of -1). Both accepted the frame.
+  // A full queue returns 0, which is the overflow. A mailbox accept
+  // while older frames still fill the queue is not an overflow.
+  if (write_reported > 0) return 0;
+  if (queue_cap != 0 && queue_count >= queue_cap) return 2;
+  return 1;
 }
 
 static_assert(kBusPollHz >= 50u, "D-028: bus poll >= 50 Hz");
@@ -169,6 +192,11 @@ static_assert(kVbusFloorV > 15.0f, "floor stays above the 15 V driver minimum");
 constexpr float kMinMoveTimeS = 1.5f;         // REQ-06, 90 deg takes at least this
 constexpr float kSoftMarginDeg = 5.0f;        // REQ-10, soft stop inside hard stop
 constexpr float kAngleFaultExtraDeg = 3.0f;   // past the soft stop → ANGLE_LIMIT
+// Braking starts this far inward of the pulled-in soft stop. 9 deg is
+// enough for the elbow rig trip (2.0 rad/s, J = 0.06173 kg·m²) and the
+// knee at 0.65 rad/s (J = 0.357) with 1 N·m outward load under the
+// 2.0 N·m ceiling. mech_calcs.md §5.4.
+constexpr float kSoftWallLeadDeg = 9.0f;
 constexpr float kTrackErrDeg = 25.0f;         // safety check 10
 constexpr float kTrackErrTimeS = 0.5f;
 

@@ -19,3 +19,10 @@ uint32_t hal_test_tx_id(int index);
 bool hal_test_tx_extended(int index);
 uint8_t hal_test_tx_len(int index);
 uint8_t hal_test_tx_byte(int index, int byte_index);
+// Live TX queue depth is cleared by hal_can_abort_tx. Cap is 8 mailboxes
+// + 16 software slots, matching the Teensy controller.
+void hal_test_set_tx_fail(bool fail);
+void hal_test_set_bus_off(bool bus_off);
+int hal_test_abort_count(void);
+void hal_test_push_rx(uint32_t id, const uint8_t* data, uint8_t len, bool extended,
+                      bool remote);

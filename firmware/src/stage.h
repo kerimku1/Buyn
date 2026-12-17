@@ -7,6 +7,7 @@
 // raise speed. SET LIMIT TAU can only lower the stored ceiling.
 // Knee motion is refused in HUMAN_FIRST and HUMAN_VOLUNTEER.
 // OVERSPEED trip = min(1.3 * effective omega, 2.0 rad/s) (REQ-06).
+// Knee, every stage including the rig: min(1.3 * omega, 0.65 rad/s) (D-024).
 // Move time is lengthened so the planned peak is at most 0.8 * that trip.
 //
 // BUYN_ENABLE_HUMAN_STAGES may be defined only after QA signs the
@@ -20,7 +21,7 @@
 struct MotionLimits {
   float tau_nm;
   float omega_rad_s;
-  float overspeed_rad_s;  // min(1.3 * omega, 2.0 rad/s)
+  float overspeed_rad_s;  // min(1.3 * omega, 2.0); knee caps at 0.65 (D-024)
   bool motion_allowed;
 };
 

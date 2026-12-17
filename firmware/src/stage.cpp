@@ -100,7 +100,9 @@ MotionLimits stage_limits(TestStage stage, KitId kit, float set_limit_nm) {
 
   out.tau_nm = tau;
   out.omega_rad_s = omega;
-  out.overspeed_rad_s = stage_overspeed_trip(omega);
+  // D-024: the knee trip is 0.65 rad/s on the rig as well as the human stages.
+  out.overspeed_rad_s = (kit == KIT_KNEE) ? knee_human_overspeed_trip(omega)
+                                          : stage_overspeed_trip(omega);
   out.motion_allowed = true;
   return out;
 }

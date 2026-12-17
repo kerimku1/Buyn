@@ -16,15 +16,27 @@ int g_can_tx = 0;
 int g_can_rtr = 0;
 uint32_t g_last_rtr = 0;
 
-constexpr int kTxCap = 8;
+constexpr int kTxStore = 8;
+// 8 hardware mailboxes + 16-entry software queue (FlexCAN_T4 TX_SIZE_16).
+constexpr int kTxQueueCap = 24;
 struct TxFrame {
   uint32_t id;
   bool extended;
   uint8_t len;
   uint8_t data[8];
 };
-TxFrame g_tx[kTxCap] = {};
+TxFrame g_tx[kTxStore] = {};
 int g_tx_n = 0;
+bool g_tx_fail = false;
+bool g_bus_off = false;
+int g_link = 0;
+int g_aborts = 0;
+bool g_rx_pending = false;
+bool g_rx_extended = false;
+bool g_rx_remote = false;
+uint32_t g_rx_id = 0;
+uint8_t g_rx_len = 0;
+uint8_t g_rx_data[8] = {};
 
 bool can_accept(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
   const bool extended = id > 0x7FFu;
@@ -32,7 +44,19 @@ bool can_accept(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
   if (hal_can_id_blocked(id, extended) || hal_can_id_blocked(id, !extended)) return false;
   if (!rtr && len > 0 && !data) return false;
   if (len > 8) len = 8;
-  if (g_tx_n < kTxCap) {
+  if (g_bus_off) {
+    g_link = 3;
+    return false;
+  }
+  if (g_tx_fail) {
+    g_link = 1;
+    return false;
+  }
+  if (g_tx_n >= kTxQueueCap) {
+    g_link = 2;
+    return false;
+  }
+  if (g_tx_n < kTxStore) {
     TxFrame& f = g_tx[g_tx_n];
     f.id = id & 0x1FFFFFFFu;
     f.extended = extended;
@@ -43,6 +67,7 @@ bool can_accept(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
     }
   }
   ++g_tx_n;
+  g_link = 0;
   return true;
 }
 }  // namespace
@@ -57,6 +82,15 @@ void hal_test_reset(void) {
   g_can_rtr = 0;
   g_last_rtr = 0;
   g_tx_n = 0;
+  g_tx_fail = false;
+  g_bus_off = false;
+  g_link = 0;
+  g_aborts = 0;
+  g_rx_pending = false;
+  g_rx_extended = false;
+  g_rx_remote = false;
+  g_rx_id = 0;
+  g_rx_len = 0;
 }
 
 int hal_test_can_tx_count(void) { return g_can_tx; }
@@ -68,24 +102,42 @@ uint32_t hal_test_last_rtr_id(void) { return g_last_rtr; }
 int hal_test_tx_count(void) { return g_tx_n; }
 
 uint32_t hal_test_tx_id(int index) {
-  if (index < 0 || index >= g_tx_n || index >= kTxCap) return 0;
+  if (index < 0 || index >= g_tx_n || index >= kTxStore) return 0;
   return g_tx[index].id;
 }
 
 bool hal_test_tx_extended(int index) {
-  if (index < 0 || index >= g_tx_n || index >= kTxCap) return false;
+  if (index < 0 || index >= g_tx_n || index >= kTxStore) return false;
   return g_tx[index].extended;
 }
 
 uint8_t hal_test_tx_len(int index) {
-  if (index < 0 || index >= g_tx_n || index >= kTxCap) return 0;
+  if (index < 0 || index >= g_tx_n || index >= kTxStore) return 0;
   return g_tx[index].len;
 }
 
 uint8_t hal_test_tx_byte(int index, int byte_index) {
-  if (index < 0 || index >= g_tx_n || index >= kTxCap) return 0;
+  if (index < 0 || index >= g_tx_n || index >= kTxStore) return 0;
   if (byte_index < 0 || byte_index >= 8) return 0;
   return g_tx[index].data[byte_index];
+}
+
+void hal_test_set_tx_fail(bool fail) { g_tx_fail = fail; }
+
+void hal_test_set_bus_off(bool bus_off) { g_bus_off = bus_off; }
+
+int hal_test_abort_count(void) { return g_aborts; }
+
+void hal_test_push_rx(uint32_t id, const uint8_t* data, uint8_t len, bool extended, bool remote) {
+  g_rx_pending = true;
+  g_rx_extended = extended;
+  g_rx_remote = remote;
+  g_rx_id = id;
+  g_rx_len = len > 8 ? 8 : len;
+  for (int i = 0; i < 8; ++i) g_rx_data[i] = 0;
+  if (data) {
+    for (uint8_t i = 0; i < g_rx_len; ++i) g_rx_data[i] = data[i];
+  }
 }
 
 bool hal_test_led_on(void) { return g_led_on; }
@@ -154,9 +206,25 @@ bool hal_can_send_rtr(uint32_t id) {
   return true;
 }
 
+void hal_can_abort_tx(void) {
+  g_tx_n = 0;
+  ++g_aborts;
+}
+
+bool hal_can_send_urgent(uint32_t id, const uint8_t* data, uint8_t len) {
+  hal_can_abort_tx();
+  return hal_can_send(id, data, len);
+}
+
+int hal_can_link_fault(void) { return g_link; }
+
 int hal_can_recv(uint32_t* id, uint8_t* data, uint8_t cap) {
-  (void)id;
-  (void)data;
-  (void)cap;
-  return 0;
+  if (!g_rx_pending || !id || !data || cap == 0) return 0;
+  g_rx_pending = false;
+  if (g_rx_extended || g_rx_remote) return 0;
+  *id = g_rx_id;
+  uint8_t n = g_rx_len;
+  if (n > cap) n = cap;
+  for (uint8_t i = 0; i < n; ++i) data[i] = g_rx_data[i];
+  return static_cast<int>(n);
 }

@@ -15,6 +15,7 @@
 #include "config.h"
 #include "types.h"
 
+#include <cmath>
 #include <stdint.h>
 
 // Integer degrees are the source of the placeholder table so the REQ-10
@@ -36,7 +37,8 @@ constexpr int kKneeSoftMaxDeg = 90;       // D-016, exactly 5 deg inside 95
 
 // D-015 trip start, D-024 operating ceiling. The old 0.9 rad/s value is
 // not the ceiling this image uses. Raising 0.65 needs a new logged decision.
-// Rig trips stay min(1.3 * cap, 2.0) via stage_overspeed_trip.
+// D-024 covers the knee at every stage, including the rig: the knee
+// OVERSPEED trip is min(1.3 * cap, 0.65 rad/s), never the 2.0 rig cap.
 constexpr float kKneeHumanTripStartRadS = 0.65f;
 constexpr float kKneeHumanStageCeilingRadS = 0.65f;
 constexpr float kKneeHumanTripCeilingRadS = kKneeHumanStageCeilingRadS;
@@ -50,9 +52,9 @@ constexpr float knee_human_overspeed_trip(float omega_eff_rad_s) {
   return trip;
 }
 
-// NaN becomes 0. Sign is kept. Magnitude never exceeds 0.585 rad/s.
-constexpr float knee_clamp_cmd_speed(float qd_rad_s) {
-  if (!(qd_rad_s == qd_rad_s)) return 0.0f;
+// Non-finite becomes 0. Sign is kept. Magnitude never exceeds 0.585 rad/s.
+inline float knee_clamp_cmd_speed(float qd_rad_s) {
+  if (!std::isfinite(qd_rad_s)) return 0.0f;
   if (qd_rad_s > kKneeCmdSpeedClampRadS) return kKneeCmdSpeedClampRadS;
   if (qd_rad_s < -kKneeCmdSpeedClampRadS) return -kKneeCmdSpeedClampRadS;
   return qd_rad_s;
@@ -84,6 +86,12 @@ static_assert(kKneeCmdSpeedClampRadS < kKneeHumanStageCeilingRadS,
               "D-024: commanded knee speed stays under the 0.65 rad/s ceiling");
 static_assert(kKneeHumanTripCeilingRadS == kKneeHumanStageCeilingRadS,
               "D-024: human-stage ceiling is the trip ceiling");
+static_assert(knee_human_overspeed_trip(2.0f) == kKneeHumanStageCeilingRadS,
+              "D-024: knee rig OVERSPEED trip is 0.65 rad/s");
+static_assert(kElbowSoftMaxDeg - kElbowSoftMinDeg > 24,
+              "9 deg soft-wall lead fits the elbow window");
+static_assert(kKneeSoftMaxDeg - kKneeSoftMinDeg > 24,
+              "9 deg soft-wall lead fits the knee window");
 static_assert(kMountTorqueCeilingNm == 2.0f, "D-030: pre-v7 mount ceiling is 2.0 N·m");
 
 // IF-03 divider, 12-bit. Windows are +/- this many counts around adc_center.
