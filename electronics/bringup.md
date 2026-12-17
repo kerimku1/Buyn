@@ -23,30 +23,22 @@ This is the only way to power the driver before D-026 closes. Driver alone. Benc
 7. With the coil on, 30 to 87a stays open. That is the check that the resistor is not across the live bus.
 8. After a cut, wait until a meter on `24V_MOTOR` reads < 1 V before touching the bus.
 9. H01 before every session, from a stop and from a moving joint if the rig is already built. Pass remains < 1 V in 50 ms. **Gate:** D-026 closed before any of these power the driver. Phase 1 power is the LRS-150-24, set to 24.0 V ± 0.5 V for the bypass check. LRS-200-24 is the Phase 2 line only. On every H01 re-arm, before any motor current, use the P1-05 step 3 criteria: the coil node energizes in 0.27–1.2 s, and with the 33 Ω load fitted and the driver unplugged, V(20J10R) is ≥ 0.215 × V_bus and then < 0.05 V. Record V_bus. Then remove the load, reconnect the driver, and confirm the load is out (visual, and the driver-side reading is not the load current) before any motion. In service, with the driver connected, the coil-node check, the D-028 cutoff, and the BYPASS_OPEN backstop cover a stuck-open bypass. If the check fails, stop. At most 6 re-arms per minute.
-10. TCO bench fault (D-028), driver disconnected. Bypass NO contacts read open on an ohmmeter, or the relay is removed. Coil unpowered is not enough. Load is Ohmite HS25 2R2 J in series with the 10 Ω, on a plate, LRS-150-24 at 24.0 V ± 0.5 V (about 1.97 A). Pass at a metered 1.9–2.1 A: opens in 14–20 s with the body at 75–90 °C. An open before 14 s is a premature fail. The 1.5 A band uses Ohmite HS25 6R J (6 Ω ±5 %, 25 W on a plate) in place of the 2.2 Ω, so 24 / 16 = 1.50 A. If that current is what the meter shows, the band is 25–37 s and the same body window. Still closed at the upper bound is a fail.
+10. TCO bench fault (D-028), driver disconnected. Bypass NO contacts read open on an ohmmeter, or the relay is removed. Coil unpowered is not enough. Load is Ohmite HS25 2R2 J in series with the 10 Ω, on a plate, LRS-150-24 at 24.0 V ± 0.5 V (about 1.97 A). Pass at a metered 1.9–2.1 A: opens in 14–20 s with the body at 75–90 °C. An open before 14 s is a premature fail. The 1.5 A band uses Ohmite HS25 6R J (6 Ω ±5 %, 25 W on a plate, about 9 W free air) in place of the 2.2 Ω, so 24 / 16 = 1.50 A. Bolt it to a lab-stock aluminium plate or heatsink with thermal compound. Never run it in free air: 13.5–15.2 W is above the ~9 W free-air rating. The housing is a hot surface. Do not touch it. Let it cool before handling. If that current is what the meter shows, the band is 25–37 s and the same body window. Incoming check: `tests/incoming_inspection.md` 3.14. Still closed at the upper bound is a fail.
 11. F4 break at **34 V**, after D-026 is closed. The sheet’s break figure is 20 A at 28 V DC, and the contact table’s maximum switching voltage is 32 V DC, so 34 V is outside the rating. Close F4 into the 10 Ω precharge resistor (about 3.4 A at 34 V), then open it. Pass is 87–30 opens, the bus is < 1 V within 50 ms, and the closed resistance after is not higher than before. This records the break. It does not extend the rating.
 
 ## BYPASS_OPEN injector fixture (D-028), test only
 
 This fixture is fitted only for the BYPASS_OPEN bench test and removed afterwards. It is not part of the rig. Nothing is ordered for it. D-026 stays **OPEN, fit-if-needed**, with fitting the default on 20 December if SteadyWin has not answered.
 
-**Fixture.** One switch in series with the coil of the precharge-bypass relay (the second TE V23134-A0053-C643). It goes on the coil high side, on the supply side of the flyback diode (the MBR1645G across the bypass coil, cathode at pin 30), so opening it drops the bypass coil and the diode still clamps the coil. It does not touch the F4 coil path, the e-stop, or the 87a bleed, so the REQ-12 cut is unchanged.
+**Fixture.** One switch in series with the coil of the precharge-bypass relay (the second TE V23134-A0053-C643). It goes on the coil high side, on the supply side of the flyback diode (the MBR1645G across the bypass coil, cathode at pin 30), so opening it drops the bypass coil and the diode still clamps the coil. It does not touch the F4 coil path, the e-stop, or the 87a bleed, so the REQ-12 cut is unchanged. After the test, remove the switch, restore the coil high-side connection, and with the supply off continuity-check that feed and the flyback diode.
 
-**Switch.** Power-rated for **≥ 34 V DC** and **≥ 0.5 A inductive**. The bypass coil is about 70 mA and about 2.4 W inductive, at up to about 34 V. A 0.4 VA signal switch does not qualify. Lab stock first, to keep Phase 1 ≤ $550. QA confirms the rating at incoming inspection against the datasheet or the marked part number; otherwise the switch does not qualify. No part is named here.
+**Switch.** Power-rated for **≥ 34 V DC** and **≥ 0.5 A inductive**. The bypass coil is about 70 mA and about 2.4 W inductive, at up to about 34 V. A 0.4 VA signal switch does not qualify. Lab stock first, to keep Phase 1 ≤ $550. QA confirms the rating at incoming inspection (`tests/incoming_inspection.md` 3.13) against the datasheet or the marked part number; otherwise the switch does not qualify. No part is named here.
 
-- Datasheet rating citation: **TBD**. Record the switch part number, the datasheet URL, and the DC / inductive rating line here before the test.
-
-**Procedure.**
-1. **Gate:** D-026 closed, pin order confirmed, polarity metered. Rig at **≤ 2 N·m**. E-stop within reach. No person.
-2. With the supply off, fit the switch, closed, in the bypass coil high-side feed.
-3. ARM and run. Open the switch mid-run. The bypass drops out and motor current flows through the 20J10R.
-4. Measure I_bus. If I_bus is under **0.3 A**, add load first and repeat. Do not judge the run below 0.3 A.
-5. **Pass:** measured I_bus **≥ 0.3 A**, so I_bus × 10 Ω (20J10R) is **≥ 3 V** across the precharge resistor, and the firmware goes to SAFE with reason BYPASS_OPEN within **100 ms** (SW PR2). The firmware sag trip is 2.0 V, provisional.
-6. Remove the switch and restore the coil high-side connection. Then, supply off, continuity-check the bypass coil high-side feed and the flyback diode connections. Record the readings.
+**Pass procedure.** `tests/bench_bypass_open.md` is the pass procedure. This section does not define a second one. That file covers timing from the Vbus step to pin 9, 3 repeats, torque 0 and the `BYPASS_OPEN` token, the closed-bypass baseline check, the upper current limit, and the I_bus ≥ 0.3 A precondition.
 
 The pulled-relay method, ΔI criteria, and 0.25 A / 2.5 V are rejected and are not used.
 
-D-028: the Panasonic EYP2BN082 TCO is in series with the 20J10R, and the firmware BYPASS_OPEN goes to SAFE within 100 ms. The Human-Test Gate stays closed until QA signs this bench test.
+D-028: the Panasonic EYP2BN082 TCO is in series with the 20J10R. The Human-Test Gate stays closed until QA signs the bench test in `tests/bench_bypass_open.md`.
 
 ## D-018, Phase 2 design only
 
