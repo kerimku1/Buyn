@@ -148,17 +148,17 @@ void test_power_cut_latches_in_motion_but_does_not_block_reset(void) {
   const DeviceState motion[] = {STATE_ARMED, STATE_ASSIST, STATE_HOLD, STATE_RETURN};
   for (unsigned i = 0; i < 4; ++i) {
     TEST_ASSERT_EQUAL_INT(FAULT_POWER_CUT,
-                          static_cast<int>(s1_reported_fault(motion[i], true, false)));
+                          static_cast<int>(s1_reported_fault(motion[i], true, false, true)));
   }
   // In FAULT the cut readback is not an active cause.
-  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(s1_reported_fault(STATE_FAULT, true, false)));
-  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(s1_reported_fault(STATE_IDLE, true, false)));
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(s1_reported_fault(STATE_FAULT, true, false, true)));
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(s1_reported_fault(STATE_IDLE, true, false, true)));
 
   SafetyInput sin = {};
   sin.state = STATE_FAULT;
   sin.latched_fault = FAULT_POWER_CUT;
   sin.reset_request = true;
-  sin.other_fault = s1_reported_fault(STATE_FAULT, true, false);
+  sin.other_fault = s1_reported_fault(STATE_FAULT, true, false, true);
   sin.estop_fault = false;
   const SafetyOutput sout = safety_evaluate(sin);
   TEST_ASSERT_TRUE(sout.reset_accepted);
@@ -187,7 +187,7 @@ void test_hb_stop_then_reset_restarts_heartbeat_before_arm(void) {
   // Watchdog opens the bus. Pin 6 reads cut. That latches POWER_CUT.
   const bool power_cut = true;
   TEST_ASSERT_EQUAL_INT(FAULT_POWER_CUT,
-                        static_cast<int>(s1_reported_fault(STATE_ASSIST, power_cut, false)));
+                        static_cast<int>(s1_reported_fault(STATE_ASSIST, power_cut, false, true)));
   SafetyInput sin = {};
   sin.other_fault = FAULT_POWER_CUT;
   SafetyOutput sout = safety_evaluate(sin);
@@ -210,7 +210,7 @@ void test_hb_stop_then_reset_restarts_heartbeat_before_arm(void) {
   sin.latched_fault = FAULT_POWER_CUT;
   sin.reset_request = true;
   sin.estop_fault = false;
-  sin.other_fault = s1_reported_fault(STATE_FAULT, power_cut, false);
+  sin.other_fault = s1_reported_fault(STATE_FAULT, power_cut, false, true);
   sout = safety_evaluate(sin);
   TEST_ASSERT_TRUE(sout.reset_accepted);
   TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(sout.fault));
@@ -246,10 +246,10 @@ void test_hb_stop_then_reset_restarts_heartbeat_before_arm(void) {
 void test_boot_requires_pin6_cut(void) {
   TEST_ASSERT_TRUE(cut_readback_is_cut(true));
   TEST_ASSERT_FALSE(cut_readback_is_cut(false));
-  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(s1_reported_fault(STATE_BOOT, true, false)));
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(s1_reported_fault(STATE_BOOT, true, false, true)));
 
   // LOW at boot: readback stuck. Cause stays active across RESET.
-  const FaultCode boot = s1_reported_fault(STATE_BOOT, false, true);
+  const FaultCode boot = s1_reported_fault(STATE_BOOT, false, true, true);
   TEST_ASSERT_EQUAL_INT(FAULT_POWER_CUT_BOOT, static_cast<int>(boot));
   TEST_ASSERT_EQUAL_STRING("POWER_CUT_BOOT", fault_name(FAULT_POWER_CUT_BOOT));
 
@@ -265,7 +265,7 @@ void test_boot_requires_pin6_cut(void) {
 
   sin.latched_fault = FAULT_POWER_CUT_BOOT;
   sin.reset_request = true;
-  sin.other_fault = s1_reported_fault(STATE_FAULT, false, true);
+  sin.other_fault = s1_reported_fault(STATE_FAULT, false, true, true);
   sout = safety_evaluate(sin);
   TEST_ASSERT_FALSE(sout.reset_accepted);
   TEST_ASSERT_EQUAL_INT(FAULT_POWER_CUT_BOOT, static_cast<int>(sout.fault));
@@ -277,6 +277,19 @@ void test_boot_requires_pin6_cut(void) {
   sm.calibrated = true;
   sm.power_cut = false;
   TEST_ASSERT_EQUAL_INT(STATE_FAULT, static_cast<int>(sm_step(STATE_FAULT, sm)));
+}
+
+void test_phase1_pin6_unfitted_is_never_power_ok(void) {
+  TEST_ASSERT_FALSE(kPhase2CutFitted);
+  TEST_ASSERT_FALSE(s1_pin6_power_present(false, false));
+  TEST_ASSERT_FALSE(s1_pin6_power_present(true, false));
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE,
+                        static_cast<int>(s1_reported_fault(STATE_BOOT, false, true, false)));
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE,
+                        static_cast<int>(s1_reported_fault(STATE_ARMED, true, false, false)));
+  // Fitted Phase 2 still reports a LOW pin as power present, and a HIGH pin as cut.
+  TEST_ASSERT_TRUE(s1_pin6_power_present(false, true));
+  TEST_ASSERT_FALSE(s1_pin6_power_present(true, true));
 }
 
 void test_fault_inject_hb_stop_parses(void) {
@@ -300,6 +313,7 @@ int main(int argc, char** argv) {
   RUN_TEST(test_power_cut_latches_in_motion_but_does_not_block_reset);
   RUN_TEST(test_hb_stop_then_reset_restarts_heartbeat_before_arm);
   RUN_TEST(test_boot_requires_pin6_cut);
+  RUN_TEST(test_phase1_pin6_unfitted_is_never_power_ok);
   RUN_TEST(test_fault_inject_hb_stop_parses);
   return UNITY_END();
 }

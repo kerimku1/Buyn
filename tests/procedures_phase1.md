@@ -111,7 +111,7 @@ Not in this file, still due Dec 20 in `tests/procedures/`: M06 kit swap, M07 cab
 | 7 | E-stop sense, pin 2. Released; then pressed; then released again. | Released: LOW, no fault. Pressed: HIGH, `ESTOP` latched. After release the fault holds. `RESET` with the cause gone goes to IDLE, not ARMED. | ___ | ☐P ☐F |
 | 8 | Sense wire open (W28 disconnected). | Pin 2 HIGH, `ESTOP` latched (fail-safe). | ___ | ☐P ☐F |
 | 9 | `ARM` without a valid EMG calibration. | Refused. | ___ | ☐P ☐F |
-| 10 | `LOG ON` for 10 s. | Header equals `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault`. | ___ | ☐P ☐F |
+| 10 | `LOG ON` for 10 s. | Header equals `t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault`. | ___ | ☐P ☐F |
 | 11 | `SET STAGE HUMAN_FIRST`. | `ERR human stage locked`. | ___ | ☐P ☐F |
 
 Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isolation_wiring.md`): skip them.
@@ -319,7 +319,7 @@ python3 - data/YYYYMMDD_P1-13_run1.csv <<'PY'
 import csv,sys
 rows=list(csv.reader(open(sys.argv[1])))
 hdr,rows=rows[0],[r for r in rows[1:] if r and r[0].isdigit()]
-exp="t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault".split(',')
+exp="t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault".split(',')
 t=[int(r[0]) for r in rows]; d=[b-a for a,b in zip(t,t[1:])]
 print('header ok',hdr==exp,'lines',len(rows),'dt min/max',min(d),max(d),
       'faults',{r[12] for r in rows},'monotonic',all(x>0 for x in d))

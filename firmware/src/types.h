@@ -34,7 +34,17 @@ enum FaultCode : uint8_t {
   // Pin 6 read LOW at boot. The latch must power up cut (HIGH). A LOW
   // read means the readback is stuck. Stays active until the next
   // power cycle, so RESET cannot clear it and ARM stays refused.
-  FAULT_POWER_CUT_BOOT
+  FAULT_POWER_CUT_BOOT,
+  // IF-07 tokens. Holdoff / unverified limit / stale-while-idle refuse ARM.
+  // BYPASS_OPEN and armed BUS_STALE latch to SAFE. MISMATCH and NO_REPLY
+  // wait on the RxSdo 0x004 read-back; the D-019 stub does not emit them.
+  FAULT_ARM_HOLDOFF_PRECHARGE,
+  FAULT_BYPASS_OPEN,
+  FAULT_BUS_STALE,
+  FAULT_LIMIT_UNVERIFIED,
+  FAULT_LIMIT_MISMATCH,
+  FAULT_LIMIT_NO_REPLY,
+  FAULT_NO_HEARTBEAT    // no 0x001 yet, or a gap >= kHeartbeatLossMs
 };
 
 // IF-03 / REQ-13. Only ELBOW and KNEE may move.
@@ -54,7 +64,10 @@ enum FaultInject : uint8_t {
   INJECT_OVERSPEED,
   INJECT_EMG_BAD,
   INJECT_KIT,
-  INJECT_HB_STOP       // hold the S1 heartbeat static (IF-08 test hook)
+  INJECT_HB_STOP,      // hold the S1 heartbeat static (IF-08 test hook)
+  // One fake 0x017 with Vbus sagged. May only move the gate toward SAFE.
+  // Never enables the motor. Ignored unless BUYN_ENABLE_FAULT_INJECT.
+  INJECT_BUS_SAG
 };
 
 enum CmdId : uint8_t {

@@ -44,7 +44,13 @@ S1Step s1_heartbeat_step(const S1Input& in);
 // True in the states where a cut readback must latch POWER_CUT.
 bool s1_cut_latches(DeviceState state, bool power_cut);
 
-// Fault this tick from pin 6 and a missed loop. POWER_CUT is reported
-// only in the four motion states, not while already in FAULT.
-// boot_cut_missing (pin 6 LOW at power-up) is always POWER_CUT_BOOT.
-FaultCode s1_reported_fault(DeviceState state, bool power_cut, bool boot_cut_missing);
+// Phase 1 (phase2_fitted false): pin 6 is not fitted. This returns NONE.
+// An unfitted or floating pin is never power-present and never
+// POWER_CUT_BOOT. Phase 2 (flag true): POWER_CUT in the four motion
+// states, and POWER_CUT_BOOT if the pin was LOW at boot.
+FaultCode s1_reported_fault(DeviceState state, bool power_cut, bool boot_cut_missing,
+                            bool phase2_fitted);
+
+// True only when Phase 2 is fitted AND the pin reads power-present (LOW).
+// Phase 1 always returns false, for both pin levels.
+bool s1_pin6_power_present(bool pin_high, bool phase2_fitted);

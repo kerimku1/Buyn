@@ -136,6 +136,7 @@ FaultInject parse_inject(const char* name, bool* ok) {
   if (same(name, "EMG_BAD")) return INJECT_EMG_BAD;
   if (same(name, "KIT")) return INJECT_KIT;
   if (same(name, "HB_STOP")) return INJECT_HB_STOP;
+  if (same(name, "BUS_SAG")) return INJECT_BUS_SAG;
   *ok = false;
   return INJECT_NONE;
 }
@@ -145,7 +146,7 @@ FaultInject parse_inject(const char* name, bool* ok) {
 const char* comms_log_header(void) {
   // Decision D-005. Do not reorder. tools/serial_logger.py checks this line.
   return "t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,"
-         "torque_est_nm,emg_raw,emg_env,emg_thr,effort,fault";
+         "torque_est_nm,emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault";
 }
 
 const char* fault_name(FaultCode fault) {
@@ -165,6 +166,13 @@ const char* fault_name(FaultCode fault) {
     case FAULT_LOOP_OVERRUN: return "LOOP_OVERRUN";
     case FAULT_POWER_CUT: return "POWER_CUT";
     case FAULT_POWER_CUT_BOOT: return "POWER_CUT_BOOT";
+    case FAULT_ARM_HOLDOFF_PRECHARGE: return "ARM_HOLDOFF_PRECHARGE";
+    case FAULT_BYPASS_OPEN: return "BYPASS_OPEN";
+    case FAULT_BUS_STALE: return "BUS_STALE";
+    case FAULT_LIMIT_UNVERIFIED: return "LIMIT_UNVERIFIED";
+    case FAULT_LIMIT_MISMATCH: return "LIMIT_MISMATCH";
+    case FAULT_LIMIT_NO_REPLY: return "LIMIT_NO_REPLY";
+    case FAULT_NO_HEARTBEAT: return "NO_HEARTBEAT";
   }
   return "unknown";
 }
@@ -196,6 +204,10 @@ bool comms_format_log(const LogFrame& frame, char* buf, int cap) {
   pos = append_fixed(buf, cap, pos, frame.emg_thr, 3);
   pos = append_char(buf, cap, pos, ',');
   pos = append_u32(buf, cap, pos, frame.effort ? 1u : 0u);
+  pos = append_char(buf, cap, pos, ',');
+  pos = append_fixed(buf, cap, pos, frame.vbus_v, 3);
+  pos = append_char(buf, cap, pos, ',');
+  pos = append_fixed(buf, cap, pos, frame.ibus_a, 3);
   pos = append_char(buf, cap, pos, ',');
   pos = append_str(buf, cap, pos, fault_name(frame.fault));
   return pos >= 0;

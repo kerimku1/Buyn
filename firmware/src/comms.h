@@ -5,7 +5,7 @@
 // D-005 is the superset of the overview contract and the CS role-spec §11
 // list. Column order is frozen:
 //   t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,
-//   emg_raw,emg_env,emg_thr,effort,fault
+//   emg_raw,emg_env,emg_thr,effort,vbus_v,ibus_a,fault
 // emg_raw is 12-bit counts. emg_env and emg_thr are volts. effort is 0 or 1.
 // t_ms is milliseconds since boot.
 
@@ -27,6 +27,8 @@ struct LogFrame {
   float emg_env;
   float emg_thr;
   uint8_t effort;
+  float vbus_v;
+  float ibus_a;
   FaultCode fault;
 };
 
