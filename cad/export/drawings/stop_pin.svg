@@ -16,10 +16,10 @@
 <rect x="8.00" y="8.00" width="404.00" height="281.00" stroke="#333" stroke-width="0.4" fill="none"/>
 <rect x="248.00" y="252.00" width="164.00" height="37.00" stroke="#333" stroke-width="0.4" fill="#f7f7f7"/>
 <text x="252.00" y="260.00" font-family="sans-serif" font-size="2.6" fill="#444" text-anchor="start" font-weight="normal">BUYN  ·  mechanical</text>
-<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Stop pin  (2 per kit)</text>
+<text x="252.00" y="266.00" font-family="sans-serif" font-size="3.6" fill="#111" text-anchor="start" font-weight="bold">Stop pin  (4 per kit, 8 per set)</text>
 <text x="252.00" y="272.00" font-family="sans-serif" font-size="2.6" fill="#111" text-anchor="start" font-weight="normal">ISO 8734 type A, HRC 58–62</text>
 <text x="252.00" y="278.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">Units mm   ·   scale as drawn   ·   3D master is the STEP</text>
 <text x="252.00" y="284.00" font-family="sans-serif" font-size="2.4" fill="#444" text-anchor="start" font-weight="normal">IF-02 torque 2.5 N·m   ·   do not scale the drawing</text>
-<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Catalogue pin. Inspect Ø5.00 / Ø5.02.</text>
-<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">One pin per stop.</text>
+<text x="16.00" y="268.00" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Catalogue pin. Inspect Ø5.00 / Ø5.02 and HRC 58–62.</text>
+<text x="16.00" y="271.80" font-family="sans-serif" font-size="2.7" fill="#111" text-anchor="start" font-weight="normal">Two pins per stop.</text>
 </svg>

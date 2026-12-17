@@ -1,5 +1,5 @@
 %PDF-1.4
-%“Œ‹ž ReportLab Generated PDF document http://www.reportlab.com
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
 <<
 /F1 2 0 R /F2 3 0 R
@@ -32,7 +32,7 @@ endobj
 endobj
 6 0 obj
 <<
-/Author (anonymous) /CreationDate (D:20261201224028+00'00') /Creator (ReportLab PDF Library - www.reportlab.com) /Keywords () /ModDate (D:20261201224028+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+/Author (anonymous) /CreationDate (D:20261217121152+00'00') /Creator (anonymous) /Keywords () /ModDate (D:20261217121152+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
   /Subject (unspecified) /Title (Distal hub \204 centre bore) /Trapped /False
 >>
 endobj
@@ -43,7 +43,7 @@ endobj
 endobj
 8 0 obj
 <<
-/Length 5109
+/Length 5118
 >>
 stream
 1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
@@ -55,7 +55,7 @@ BT 1 0 0 1 22.67717 532.9134 Tm (Print at 100% scale. Do not fit to page. The 50
 BT 1 0 0 1 22.67717 522.7087 Tm (View from +Z. Do not mirror. Placeholder pattern from cad/params.py until the seller STEP arrives.) Tj T* ET
 BT 1 0 0 1 22.67717 512.5039 Tm (Red is drilled or machined at assembly. Black is already in the STEP: pin the sheet there.) Tj T* ET
 BT 1 0 0 1 22.67717 502.2992 Tm (Register on the dia 64 disc and the two dowels. The lug runs to +X and is off this circle.) Tj T* ET
-BT 1 0 0 1 22.67717 492.0945 Tm (Red: dia 12 centre bore. Black: IF-02 clearance and dowel slip, already machined.) Tj T* ET
+BT 1 0 0 1 22.67717 492.0945 Tm (Red: dia 12 H7 bushing bore, machined, already in the STEP. Black: IF-02 clearance and dowel slip.) Tj T* ET
 0 0 0 RG
 0 0 0 rg
 .8 w
@@ -142,33 +142,33 @@ n 184.252 203.9528 m 184.252 198.8504 l S
 0 0 0 RG
 .3 w
 n
-303.3354 269.2913 m
-303.3354 272.4381 300.7845 274.989 297.6378 274.989 c
-294.4911 274.989 291.9402 272.4381 291.9402 269.2913 c
-291.9402 266.1446 294.4911 263.5937 297.6378 263.5937 c
-300.7845 263.5937 303.3354 266.1446 303.3354 269.2913 c
+303.3156 269.2913 m
+303.3156 272.4271 300.7736 274.9691 297.6378 274.9691 c
+294.502 274.9691 291.96 272.4271 291.96 269.2913 c
+291.96 266.1556 294.502 263.6135 297.6378 263.6135 c
+300.7736 263.6135 303.3156 266.1556 303.3156 269.2913 c
 S
 0 0 0 RG
 .2 w
-n 305.6031 269.2913 m 310.7055 269.2913 l S
-n 289.6724 269.2913 m 284.5701 269.2913 l S
-n 297.6378 277.2567 m 297.6378 282.3591 l S
-n 297.6378 261.326 m 297.6378 256.2236 l S
+n 305.5833 269.2913 m 310.6857 269.2913 l S
+n 289.6923 269.2913 m 284.5899 269.2913 l S
+n 297.6378 277.2369 m 297.6378 282.3392 l S
+n 297.6378 261.3458 m 297.6378 256.2435 l S
 0 0 0 RG
 .3 w
 n
-246.6425 212.5984 m
-246.6425 215.7451 244.0916 218.2961 240.9449 218.2961 c
-237.7982 218.2961 235.2472 215.7451 235.2472 212.5984 c
-235.2472 209.4517 237.7982 206.9008 240.9449 206.9008 c
-244.0916 206.9008 246.6425 209.4517 246.6425 212.5984 c
+246.6227 212.5984 m
+246.6227 215.7342 244.0806 218.2762 240.9449 218.2762 c
+237.8091 218.2762 235.2671 215.7342 235.2671 212.5984 c
+235.2671 209.4627 237.8091 206.9206 240.9449 206.9206 c
+244.0806 206.9206 246.6227 209.4627 246.6227 212.5984 c
 S
 0 0 0 RG
 .2 w
-n 248.9102 212.5984 m 254.0126 212.5984 l S
-n 232.9795 212.5984 m 227.8772 212.5984 l S
-n 240.9449 220.5638 m 240.9449 225.6661 l S
-n 240.9449 204.6331 m 240.9449 199.5307 l S
+n 248.8904 212.5984 m 253.9928 212.5984 l S
+n 232.9994 212.5984 m 227.897 212.5984 l S
+n 240.9449 220.5439 m 240.9449 225.6463 l S
+n 240.9449 204.6529 m 240.9449 199.5506 l S
 .75 .05 .05 RG
 .3 w
 n
@@ -186,7 +186,7 @@ n 240.9449 288.5669 m 240.9449 293.6693 l S
 n 240.9449 250.0157 m 240.9449 244.9134 l S
 0 0 0 rg
 BT /F1 7 Tf 8.4 TL ET
-BT 1 0 0 1 260.7874 280.6299 Tm (dia 12 drill) Tj T* ET
+BT 1 0 0 1 260.7874 280.6299 Tm (dia 12 H7) Tj T* ET
 0 0 0 RG
 .4 w
 [] 0 d
@@ -211,24 +211,24 @@ endobj
 xref
 0 9
 0000000000 65535 f 
-0000000073 00000 n 
-0000000114 00000 n 
-0000000221 00000 n 
-0000000333 00000 n 
-0000000536 00000 n 
-0000000604 00000 n 
-0000000919 00000 n 
-0000000978 00000 n 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000592 00000 n 
+0000000872 00000 n 
+0000000931 00000 n 
 trailer
 <<
 /ID 
-[<72fa15c38e65ce24c3b3c500c26e27b4><72fa15c38e65ce24c3b3c500c26e27b4>]
-% ReportLab generated PDF document -- digest (http://www.reportlab.com)
+[<31fec243e26a88b243edb6eb72a32609><31fec243e26a88b243edb6eb72a32609>]
+% ReportLab generated PDF document -- digest (opensource)
 
 /Info 6 0 R
 /Root 5 0 R
 /Size 9
 >>
 startxref
-6138
+6100
 %%EOF

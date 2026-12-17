@@ -205,6 +205,34 @@ def _too_close(a: float, b: float, r: float = INDEX_R, gap: float = 6.5) -> bool
     return chord < gap
 
 
+def shear_pin_deg(rec: dict) -> float:
+    """Second stop pin, 10° from the adopted pin, away from the contact face.
+
+    The index circle bends toward the bumper, so the inward 10° station
+    falls past the contact face and will not fit in the 30 × 21 block.
+    This station is on the rear side of the pin. Chord at r = 40 is
+    6.98 mm and the ligament between the Ø5 holes is 1.98 mm. Both pins
+    are installed together. This hole is not an alternate stop setting.
+    """
+    step = -10.0 if rec["name"] == "extension" else 10.0
+    return norm_deg(rec["pin_deg"] + step)
+
+
+def shear_pin_local(rec: dict) -> tuple[float, float]:
+    """Block-local (x, y) of the shear pin. +X outward, +Y toward the face."""
+    ang = math.radians(shear_pin_deg(rec))
+    world = (INDEX_R * math.cos(ang), INDEX_R * math.sin(ang))
+    delta = sub2(world, rec["pin"])
+    u, n_out = rec["u"], rec["n_out"]
+    x = delta[0] * u[0] + delta[1] * u[1]
+    y = -(delta[0] * n_out[0] + delta[1] * n_out[1])
+    return x, y
+
+
+def shear_hole_angles(records: list[dict]) -> list[float]:
+    return [shear_pin_deg(rec) for rec in records]
+
+
 def index_holes(records: list[dict]) -> list[float]:
     """Adopted pin holes, plus inward 10° holes whose stop stays inside the limits.
 
