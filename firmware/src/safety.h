@@ -27,7 +27,7 @@ struct SafetyInput {
   FaultCode latched_fault;
   float tau_request_nm;
   float tau_limit_nm;     // effective cap: min(kit, stage, SET LIMIT).
-  float overspeed_rad_s;  // trip = min(1.3 * stage cap, 2.0 rad/s).
+  float overspeed_rad_s;  // trip. Knee is 0.65 rad/s at every stage (D-024).
   float q_rad;
   float qd_rad_s;
   float q_soft_min;       // D-016 soft stop, rad, before mount play
@@ -74,7 +74,15 @@ SafetyOutput safety_evaluate(const SafetyInput& in);
 // then the disable frame, in this call.
 void safety_command(const SafetyOutput& out);
 
-// Soft wall at the pulled-in limits. Restoring torque never points
-// further outward and never exceeds kMountTorqueCeilingNm. Inside the
-// window the request is returned, still under that ceiling.
+// Soft wall. The position spring starts at emin/emax (the pulled-in
+// stops). Inside that window, braking is a velocity-gated stopping
+// curve: torque opposes motion only when the joint is moving outward
+// faster than it can stop in the remaining distance. Stationary, inward,
+// and slow (|qd| <= kZeroMaxSpeedRadS) motion inside the window gets
+// no braking torque, so the D-030 assisted range is not pulled in.
+// Restoring torque never points further outward and never exceeds
+// kMountTorqueCeilingNm. A latched fault does not use this torque.
 float soft_wall_tau(float q, float qd, float emin, float emax, float tau_request);
+
+// Clears the kill-edge so the next disabled command aborts TX once.
+void safety_reset_kill_edge(void);

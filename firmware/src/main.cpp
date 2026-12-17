@@ -56,6 +56,14 @@ bool g_line_overflow = false;
 
 void reply_ok(bool ok) { hal_serial_print(ok ? "OK\n" : "ERR\n"); }
 
+FaultCode arm_block_reason(uint32_t now_us) {
+  const FaultCode kit_why = kit_arm_fault(kit_params_for(g_kit));
+  if (kit_why != FAULT_NONE) return kit_why;
+  const FaultCode zero_why = act_arm_fault();
+  if (zero_why != FAULT_NONE) return zero_why;
+  return arm_gate_refuse(&g_gate, now_us);
+}
+
 void print_fixed3(float value) {
   char buf[16];
   int p = 0;
@@ -155,7 +163,7 @@ void handle_cmd(const ParsedCmd& cmd) {
         hal_serial_print(" thr_off=");
         print_fixed3(g_emg.thr_off);
       }
-      hal_serial_print("\n");
+      hal_serial_print(act_encoder_zeroed() ? " zero=yes\n" : " zero=no\n");
       break;
     case CMD_LOG_ON:
       g_log_on = true;
@@ -240,8 +248,7 @@ void handle_cmd(const ParsedCmd& cmd) {
       }
       const uint32_t t_us = hal_micros();
       arm_gate_note_power(&g_gate, hal_estop_fault(), hal_cut_pin_high(), kPhase2CutFitted, t_us);
-      const FaultCode kit_why = kit_arm_fault(kit_params_for(g_kit));
-      const FaultCode why = (kit_why != FAULT_NONE) ? kit_why : arm_gate_refuse(&g_gate, t_us);
+      const FaultCode why = arm_block_reason(t_us);
       if (why != FAULT_NONE) {
         char line[48];
         arm_format_refuse(why, line, static_cast<int>(sizeof line));
@@ -260,9 +267,27 @@ void handle_cmd(const ParsedCmd& cmd) {
       g_cal_request = true;
       break;
     case CMD_DISARM:
-    case CMD_ZERO:
       hal_serial_print("ERR not implemented\n");
       break;
+    case CMD_ZERO: {
+      // IF-08: rig setup, IDLE only, and only on a fresh encoder sample.
+      const bool disarmed = g_state == STATE_IDLE;
+      const ZeroStatus z = act_cmd_zero(disarmed, g_kit, hal_micros());
+      if (z == ZERO_OK) {
+        reply_ok(true);
+      } else if (z == ZERO_ARMED) {
+        hal_serial_print("ERR ZERO armed\n");
+      } else if (z == ZERO_STALE) {
+        hal_serial_print("ERR ZERO stale\n");
+      } else if (z == ZERO_BAD_KIT) {
+        hal_serial_print("ERR ZERO kit\n");
+      } else if (z == ZERO_MOVING) {
+        hal_serial_print("ERR ZERO moving\n");
+      } else {
+        hal_serial_print("ERR ZERO no feedback\n");
+      }
+      break;
+    }
     case CMD_FAULT_INJECT:
 #ifdef BUYN_ENABLE_FAULT_INJECT
       if (cmd.ok) {
@@ -357,6 +382,7 @@ void setup() {
   kit_watch_init(&g_kit_watch);
   status_led_init(&g_status_led);
   g_kit = kit_id_from_adc(hal_adc_read(PIN_KIT_ID));
+  act_bind_kit(g_kit);
   g_last_us = hal_micros();
 }
 
@@ -387,6 +413,7 @@ void loop() {
   const KitId kit_sample = kit_id_from_adc(hal_adc_read(PIN_KIT_ID));
   const KitWatchOut watched = kit_watch_step(&g_kit_watch, kit_sample, dt_ms, g_state);
   if (watched.have_limits) g_kit = watched.limits_kit;
+  act_bind_kit(g_kit);
 
   // The begin tick does not count a sample. State is still IDLE until
   // sm_step, and a restart from CALIBRATE waits one tick the same way.
@@ -411,8 +438,8 @@ void loop() {
   const KitId limits_kit = watched.have_limits ? watched.limits_kit : KIT_UNKNOWN;
   const MotionLimits lim = stage_limits(g_stage, limits_kit, g_tau_limit);
   const float q_target = deg_to_rad(g_target_deg);
-  // D-024: knee commands stay at or below 0.585 rad/s. The overspeed trip
-  // is unchanged (rig 2.0, human-stage ceiling 0.65).
+  // D-024: knee commands stay at or below 0.585 rad/s. The knee OVERSPEED
+  // trip is 0.65 rad/s at every stage, including the rig.
   float plan_omega = lim.omega_rad_s;
   if (limits_kit == KIT_KNEE) plan_omega = knee_clamp_cmd_speed(plan_omega);
   const float move_T = stage_clamp_move_time(g_move_time_s, q_target - q, plan_omega);
@@ -441,8 +468,7 @@ void loop() {
     g_arm_pulse = false;
   }
   if (arm_request && g_state == STATE_IDLE) {
-    const FaultCode kit_why = kit_arm_fault(kit_params_for(g_kit));
-    const FaultCode why = (kit_why != FAULT_NONE) ? kit_why : arm_gate_refuse(&g_gate, now);
+    const FaultCode why = arm_block_reason(now);
     if (why != FAULT_NONE) {
       arm_request = false;
       char line[48];

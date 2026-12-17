@@ -23,7 +23,12 @@ enum FaultCode : uint8_t {
   FAULT_KIT_SHORT,     // REQ-13
   FAULT_KIT_UNKNOWN,   // REQ-13
   FAULT_KIT_CHANGED,   // REQ-13, kit id changed while powered
-  FAULT_CAN_TIMEOUT,   // REQ-14
+  FAULT_CAN_TIMEOUT,   // REQ-14, no feedback for >= 20 ms
+  // REQ-14. Torque or disable frame was not accepted: bus-off (ESR1
+  // FLTCONF / BOFFINT), TX mailbox overflow, a failed write, or
+  // no-ACK / error-passive while a frame is still pending. Distinct
+  // from CAN_TIMEOUT so a dead transmitter is not logged as link loss.
+  FAULT_CAN_TX,
   FAULT_ANGLE_LIMIT,   // REQ-10
   FAULT_OVERSPEED,     // REQ-06
   FAULT_MOTOR_ERR,
@@ -46,7 +51,10 @@ enum FaultCode : uint8_t {
   FAULT_LIMIT_NO_REPLY,
   // Kit tau_max or mount_play_deg is outside the D-030 pre-v7 ceiling.
   FAULT_LIMIT_KIT,
-  FAULT_NO_HEARTBEAT    // no 0x001 yet, or a gap >= kHeartbeatLossMs
+  FAULT_NO_HEARTBEAT,   // no 0x001 yet, or a gap >= kHeartbeatLossMs
+  // IF-08 ZERO has not captured an encoder zero for this kit. Refuses
+  // ARM. Not a latched motion fault: the joint is still disarmed.
+  FAULT_NOT_ZEROED
 };
 
 // IF-03 / REQ-13. Only ELBOW and KNEE may move.
