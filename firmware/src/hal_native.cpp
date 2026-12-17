@@ -4,7 +4,10 @@
 #include "hal_test.h"
 
 // Host stubs so logic objects link under `pio test -e native`.
-// They do not pretend to be a device.
+// TX mailboxes follow the Teensy path: 8 hardware mailboxes, no software
+// queue. ACK retires a mailbox to TX_INACTIVE (code 8). No-ACK leaves it
+// pending (code 12). Abort writes TX_INACTIVE and clears IFLAG. Code 9
+// (TX_ABORT) is never stored.
 
 namespace {
 bool g_led_on = false;
@@ -16,15 +19,66 @@ int g_can_tx = 0;
 int g_can_rtr = 0;
 uint32_t g_last_rtr = 0;
 
-constexpr int kTxCap = 8;
+constexpr int kTxStore = 8;
+constexpr int kTxMb = 8;
+constexpr uint8_t kMbInactive = 8;  // 0b1000 TX_INACTIVE
+constexpr uint8_t kMbData = 12;     // 0b1100 TX_DATA, pending
 struct TxFrame {
   uint32_t id;
   bool extended;
   uint8_t len;
   uint8_t data[8];
 };
-TxFrame g_tx[kTxCap] = {};
+struct Mailbox {
+  uint8_t code;
+  bool iflag;
+  TxFrame frame;
+};
+TxFrame g_tx[kTxStore] = {};
 int g_tx_n = 0;
+Mailbox g_mb[kTxMb] = {};
+bool g_tx_fail = false;
+bool g_bus_off = false;
+bool g_ack = true;
+bool g_hold = false;
+bool g_err_passive = false;
+int g_link = 0;
+int g_aborts = 0;
+bool g_rx_pending = false;
+bool g_rx_extended = false;
+bool g_rx_remote = false;
+uint32_t g_rx_id = 0;
+uint8_t g_rx_len = 0;
+uint8_t g_rx_data[8] = {};
+
+void clear_mailboxes(void) {
+  for (int i = 0; i < kTxMb; ++i) {
+    g_mb[i].code = kMbInactive;
+    g_mb[i].iflag = false;
+    g_mb[i].frame = {};
+  }
+}
+
+int pending_tx(void) {
+  int n = 0;
+  for (int i = 0; i < kTxMb; ++i) {
+    if (g_mb[i].code != kMbInactive) ++n;
+  }
+  return n;
+}
+
+int free_mailbox(void) {
+  for (int i = 0; i < kTxMb; ++i) {
+    if (g_mb[i].code == kMbInactive) return i;
+  }
+  return -1;
+}
+
+void log_frame(const TxFrame& frame) {
+  if (g_tx_n >= kTxStore) return;
+  g_tx[g_tx_n] = frame;
+  ++g_tx_n;
+}
 
 bool can_accept(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
   const bool extended = id > 0x7FFu;
@@ -32,18 +86,49 @@ bool can_accept(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
   if (hal_can_id_blocked(id, extended) || hal_can_id_blocked(id, !extended)) return false;
   if (!rtr && len > 0 && !data) return false;
   if (len > 8) len = 8;
-  if (g_tx_n < kTxCap) {
-    TxFrame& f = g_tx[g_tx_n];
-    f.id = id & 0x1FFFFFFFu;
-    f.extended = extended;
-    f.len = rtr ? 8 : len;
-    for (int i = 0; i < 8; ++i) f.data[i] = 0;
-    if (!rtr && data) {
-      for (uint8_t i = 0; i < len; ++i) f.data[i] = data[i];
-    }
+  if (g_bus_off) {
+    g_link = 3;
+    return false;
   }
-  ++g_tx_n;
-  return true;
+  if (g_tx_fail) {
+    g_link = 1;
+    return false;
+  }
+  const int slot = free_mailbox();
+  if (slot < 0) {
+    g_link = 2;
+    return false;
+  }
+  TxFrame frame = {};
+  frame.id = id & 0x1FFFFFFFu;
+  frame.extended = extended;
+  frame.len = rtr ? 8 : len;
+  if (!rtr && data) {
+    for (uint8_t i = 0; i < len; ++i) frame.data[i] = data[i];
+  }
+  g_mb[slot].code = kMbData;
+  g_mb[slot].iflag = false;
+  g_mb[slot].frame = frame;
+  const bool pending_now = !g_ack || g_hold || g_err_passive;
+  if (!pending_now) {
+    g_mb[slot].code = kMbInactive;
+    g_mb[slot].iflag = false;
+    log_frame(frame);
+    g_link = 0;
+    return true;
+  }
+  uint32_t esr1 = 0;
+  uint32_t tec = 0;
+  if (!g_ack) {
+    esr1 |= 0x2000u;     // ACKERR
+    esr1 |= (1u << 4);   // FLTCONF = 01
+    tec = 128u;
+  }
+  if (g_err_passive) esr1 |= (1u << 4);
+  g_link = can_link_classify(esr1, tec, 1, 0, static_cast<uint16_t>(kTxMb),
+                             static_cast<uint16_t>(pending_tx()));
+  if (g_link == 0) return true;
+  return false;
 }
 }  // namespace
 
@@ -57,6 +142,19 @@ void hal_test_reset(void) {
   g_can_rtr = 0;
   g_last_rtr = 0;
   g_tx_n = 0;
+  clear_mailboxes();
+  g_tx_fail = false;
+  g_bus_off = false;
+  g_ack = true;
+  g_hold = false;
+  g_err_passive = false;
+  g_link = 0;
+  g_aborts = 0;
+  g_rx_pending = false;
+  g_rx_extended = false;
+  g_rx_remote = false;
+  g_rx_id = 0;
+  g_rx_len = 0;
 }
 
 int hal_test_can_tx_count(void) { return g_can_tx; }
@@ -68,24 +166,62 @@ uint32_t hal_test_last_rtr_id(void) { return g_last_rtr; }
 int hal_test_tx_count(void) { return g_tx_n; }
 
 uint32_t hal_test_tx_id(int index) {
-  if (index < 0 || index >= g_tx_n || index >= kTxCap) return 0;
+  if (index < 0 || index >= g_tx_n || index >= kTxStore) return 0;
   return g_tx[index].id;
 }
 
 bool hal_test_tx_extended(int index) {
-  if (index < 0 || index >= g_tx_n || index >= kTxCap) return false;
+  if (index < 0 || index >= g_tx_n || index >= kTxStore) return false;
   return g_tx[index].extended;
 }
 
 uint8_t hal_test_tx_len(int index) {
-  if (index < 0 || index >= g_tx_n || index >= kTxCap) return 0;
+  if (index < 0 || index >= g_tx_n || index >= kTxStore) return 0;
   return g_tx[index].len;
 }
 
 uint8_t hal_test_tx_byte(int index, int byte_index) {
-  if (index < 0 || index >= g_tx_n || index >= kTxCap) return 0;
+  if (index < 0 || index >= g_tx_n || index >= kTxStore) return 0;
   if (byte_index < 0 || byte_index >= 8) return 0;
   return g_tx[index].data[byte_index];
+}
+
+void hal_test_set_tx_fail(bool fail) { g_tx_fail = fail; }
+
+void hal_test_set_bus_off(bool bus_off) { g_bus_off = bus_off; }
+
+void hal_test_set_ack(bool ack) { g_ack = ack; }
+
+void hal_test_set_tx_hold(bool hold) { g_hold = hold; }
+
+void hal_test_set_error_passive(bool on) { g_err_passive = on; }
+
+int hal_test_tx_mailbox_n(void) { return kTxMb; }
+
+int hal_test_tx_mailbox_code(int index) {
+  if (index < 0 || index >= kTxMb) return 0;
+  return g_mb[index].code;
+}
+
+bool hal_test_tx_mailbox_iflag(int index) {
+  if (index < 0 || index >= kTxMb) return false;
+  return g_mb[index].iflag;
+}
+
+int hal_test_pending_tx(void) { return pending_tx(); }
+
+int hal_test_abort_count(void) { return g_aborts; }
+
+void hal_test_push_rx(uint32_t id, const uint8_t* data, uint8_t len, bool extended, bool remote) {
+  g_rx_pending = true;
+  g_rx_extended = extended;
+  g_rx_remote = remote;
+  g_rx_id = id;
+  g_rx_len = len > 8 ? 8 : len;
+  for (int i = 0; i < 8; ++i) g_rx_data[i] = 0;
+  if (data) {
+    for (uint8_t i = 0; i < g_rx_len; ++i) g_rx_data[i] = data[i];
+  }
 }
 
 bool hal_test_led_on(void) { return g_led_on; }
@@ -154,9 +290,29 @@ bool hal_can_send_rtr(uint32_t id) {
   return true;
 }
 
+void hal_can_abort_tx(void) {
+  ++g_aborts;
+  // Drop unACKed frames. Already-logged frames were ACKed before the
+  // abort; the kill edge clears that log so a stale torque command is
+  // not what the test (or the next reader) still sees as queued.
+  clear_mailboxes();
+  g_tx_n = 0;
+}
+
+bool hal_can_send_urgent(uint32_t id, const uint8_t* data, uint8_t len) {
+  hal_can_abort_tx();
+  return hal_can_send(id, data, len);
+}
+
+int hal_can_link_fault(void) { return g_link; }
+
 int hal_can_recv(uint32_t* id, uint8_t* data, uint8_t cap) {
-  (void)id;
-  (void)data;
-  (void)cap;
-  return 0;
+  if (!g_rx_pending || !id || !data || cap == 0) return 0;
+  g_rx_pending = false;
+  if (g_rx_extended || g_rx_remote) return 0;
+  *id = g_rx_id;
+  uint8_t n = g_rx_len;
+  if (n > cap) n = cap;
+  for (uint8_t i = 0; i < n; ++i) data[i] = g_rx_data[i];
+  return static_cast<int>(n);
 }

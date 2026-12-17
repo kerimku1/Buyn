@@ -67,7 +67,7 @@ waiting; it never calls `delay()`.
 ## Conventions
 
 - 0 rad = joint fully extended. Positive = flexion. Agree with ME before the sign check on the rig: +1 N·m must flex.
-- Encoder zero is an EEPROM offset taken at the rig's 0° pose. Not stored yet (`ZERO` is parsed and refused).
+- Encoder zero is RAM for the current boot only. `ZERO` while IDLE, disarmed, on an elbow or knee kit, with a fresh sample and `|qd| <= 0.05 rad/s`, stores raw turns as 0°. A power cycle and a kit change clear it. The GIM8108-8 encoder is single-turn behind an 8:1 gearbox, so a stored zero from the previous boot is not trusted. `q = sign * (turns - zero) * 2π / gear_ratio`. 0x009 is output-shaft revolutions (`gear_ratio` 1, `sign` +1). The gearbox ratio is not applied again. ARM is refused with `NOT_ZEROED` until `ZERO` runs on that boot. 0x009 is required at `<= 5 ms` (target 1–2 ms).
 - Logs and `SET TARGET` use degrees. Conversion happens at the comms boundary.
 
 ## State machine
@@ -108,7 +108,7 @@ The supervisor runs after the controller. Faults latch. A disabled or faulted ti
 | 5 | Angle fault | 3° past the pulled-in soft stop | torque 0 | `ANGLE_LIMIT` | 10 | live |
 | 6 | Torque clamp | always | clamp to min(effective tau, mount ceiling) | — | 3/4 | live. Ceiling is 2.0 N·m (D-030 pre-v7) |
 | 7 | Torque rate | always | dτ/dt ≤ 50 N·m/s | — | — | not applied |
-| 8 | Speed | \|q̇\| > trip | trip faults | `OVERSPEED` | 6 | live. Trip = min(1.3× effective omega, 2.0 rad/s). Knee human-stage ceiling is 0.65 rad/s. Commanded knee speed clamps at 0.585 rad/s |
+| 8 | Speed | \|q̇\| > trip | trip faults | `OVERSPEED` | 6 | live. Trip = min(1.3× effective omega, 2.0 rad/s). Knee trip is 0.65 rad/s at every stage, including the rig (D-024). Commanded knee speed clamps at 0.585 rad/s |
 | 9 | Motor error / temp | driver flag or over temp | torque 0 | `MOTOR_ERR` | — | not applied |
 | 10 | Tracking | \|q_d − q\| > 25° for > 0.5 s | torque 0 | `TRACKING` | — | not applied |
 | 11 | EMG quality | saturated or flat | stop assist | `EMG_BAD` | 8 | reported through the existing `other_fault` hook only while armed (or while that latch is held). A bad calibration does not use this fault. |
@@ -116,7 +116,7 @@ The supervisor runs after the controller. Faults latch. A disabled or faulted ti
 | 13 | Soft start | first 1 s after arm | tau ramps 0→100% | — | — | not applied |
 | 14 | Not armed | state not ASSIST/HOLD/RETURN | torque 0 | — | — | torque is 0 outside ASSIST/HOLD/RETURN |
 
-Check 8 trips at **min(1.3 × the effective omega, 2.0 rad/s)**. On the rig stages that is 2.0 rad/s, not 2.6. At `HUMAN_FIRST` it is 0.65 rad/s. The minimum-jerk move is lengthened so its planned peak is at most 0.8× the trip (1.6 rad/s on the rig).
+Check 8 trips at **min(1.3 × the effective omega, 2.0 rad/s)**. On the elbow rig stages that is 2.0 rad/s, not 2.6. The knee trip is **0.65 rad/s at every stage, including the rig** (D-024). At elbow `HUMAN_FIRST` it is 0.65 rad/s. The minimum-jerk move is lengthened so its planned peak is at most 0.8× the trip (1.6 rad/s on the elbow rig, 0.52 rad/s on the knee).
 
 ## E-stop sense polarity (final, D-007)
 
@@ -242,7 +242,7 @@ Newline-terminated, case-sensitive.
 | `SET STAGE <RIG_BRINGUP\|RIG_FULL\|HUMAN_FIRST\|HUMAN_VOLUNTEER>` | IDLE only, logged |
 | `RESET` | clears a latch only when the cause is gone |
 | `FAULT_INJECT <CAN_TIMEOUT\|ANGLE\|OVERSPEED\|EMG_BAD\|KIT>` | parsed; ignored unless `BUYN_ENABLE_FAULT_INJECT` |
-| `ZERO` | parsed, refused (IDLE + EEPROM, week 5) |
+| `ZERO` | IDLE only, elbow or knee, fresh sample, `|qd| <= 0.05 rad/s`. Stores raw turns as 0° in RAM for this boot. `ERR ZERO armed` / `stale` / `no feedback` / `kit` / `moving` otherwise |
 
 ## Tests
 

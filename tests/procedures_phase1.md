@@ -186,11 +186,24 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 ---
 
+## Before the first nonzero-torque command
+
+**REQ-10, F-19 · Owner on the day:** SW · **Power:** logic on, driver powered, torque command still 0. **Do this before P1-07 step 0.** The encoder zero is RAM for this boot. A zero from a previous power cycle is not loaded (single-turn encoder, 8:1 gearbox, 45° ambiguity).
+
+| # | Action | Expected result | Record | P/F |
+|---|---|---|---|---|
+| A | Place the joint in the 0° reference jig (fully extended). `ZERO` while IDLE. | `OK`. Log angle is 0°. A second boot without `ZERO` refuses `ARM` with `NOT_ZEROED`. | ___ | ☐P ☐F |
+| B | `kEncoderSign` is +1 and `kEncoderGearRatio` is 1. Move the joint by hand through a known 90°. | The log reads **90° ± 2°**. +1 N·m (the first powered command, below) flexes in the positive direction. | read ___° | ☐P ☐F |
+
+**Pass:** both P. **Fail:** do not command nonzero torque.
+
+---
+
 ## P1-07 Current-limited first spin, ≤ 2 N·m
 
-**REQ-03, REQ-06 · F-01, F-19, F-24 · Owner on the day:** SW + EE · **Power:** current-limited supply, stage `RIG_BRINGUP`. **Gate:** D-026 closed, pin order confirmed, polarity metered.
+**REQ-03, REQ-06 · F-01, F-19, F-24 · Owner on the day:** SW + EE · **Power:** current-limited supply, stage `RIG_BRINGUP`. **Gate:** D-026 closed, pin order confirmed, polarity metered. **The "Before the first nonzero-torque command" table above is P.**
 **Prerequisites:** P1-01 to P1-06 passed, and T2 in `electronics/bringup.md` passed on the real driver (`LIMIT_MISMATCH` on a deliberate mismatch, then ARM allowed on a match). `LIMIT_UNVERIFIED` or `LIMIT_NO_REPLY` blocks this procedure. **Needs firmware not on `main`:** CAN driver and controller (torque is 0 on `main`). The 6 A and 30 A driver figures are provisional from the manual named for the GIM6010-8.
-**Setup:** kit only, **no dummy mass**. Output clamped to a torque arm and a load cell for step 0, then the arm goes back on for the free spin. The stored `current_lim` for this run is **1.0 A**. That stays at or under 2 N·m if the torque constant is as high as 2.0 N·m/A (twice the unverified 1.00), and it is only 0.47 N·m if the constant is 0.47 N·m/A. Do not use 2 A ≈ 2 N·m. Operator holds the e-stop. Nobody in the lever sweep.
+**Setup:** kit only, **no dummy mass**. Output clamped to a torque arm and a load cell for step 0, then the arm goes back on for the free spin. The stored `current_lim` for this run is **1.0 A**. That stays at or under 2 N·m if the torque constant is as high as 2.0 N·m/A (twice the unverified 1.00), and it is only 0.47 N·m if the constant is 0.47 N·m/A. Do not use 2 A ≈ 2 N·m. Operator holds the e-stop. Nobody in the lever sweep. 0x009 feedback is **≤ 5 ms** (target 1–2 ms) before any move.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -264,7 +277,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 ## P1-11 Supervisor trip tests on the rig (S01–S10)
 
 **REQ-03, 04, 06, 08, 10, 12, 13, 14, D-015 · F-01, F-08, F-18, F-19, F-25 · Owner on the day:** SW + QA.
-**Build:** test build with `BUYN_ENABLE_FAULT_INJECT` (release builds ignore `FAULT_INJECT`). **Gate:** D-026 closed, pin order confirmed, polarity metered. **Run each row first at ≤ 2 N·m (RIG_BRINGUP, kit only), then repeat rows 3, 5, 6, 9 at the kit limit (RIG_FULL, dummy mass).** No electrodes on a person. The ≤ 2 N·m cap lifts for the second pass only after the comm-loss row has passed. **PROVISIONAL:** needs the CAN driver and supervisor checks from Software's PRs.
+**Build:** test build with `BUYN_ENABLE_FAULT_INJECT` (release builds ignore `FAULT_INJECT`). **Gate:** D-026 closed, pin order confirmed, polarity metered. **Run each row first at ≤ 2 N·m (RIG_BRINGUP, kit only), then repeat rows 3, 5, 6, 9 at the kit limit (RIG_FULL, dummy mass).** No electrodes on a person. The ≤ 2 N·m cap lifts for the second pass only after the comm-loss row has passed. **Gravity about the joint stays ≤ 1.0 N·m** on both passes (horizontal plane or a counterbalance) while the 2.0 N·m ceiling applies. **PROVISIONAL:** needs the CAN driver and supervisor checks from Software's PRs.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -280,6 +293,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 | 10 | A 90° move on the rig. | Takes ≥ 1.5 s (≥ 1.84 s with the 0.8 × trip rule). Planned peak ≤ 1.6 rad/s. (S04, C02) | T ___ s peak ___ | ☐P ☐F |
 | 11 | Power-cycle the logic during FAULT. That power cycle is a re-arm: the Read-this-first bypass check passes before any torque. | Boots IDLE, driver re-initialised, no motion. (S08) | ___ | ☐P ☐F |
 | 12 | `SET STAGE HUMAN_VOLUNTEER`. | `ERR human stage locked`. | ___ | ☐P ☐F |
+| 13 | **CAN TX, driver off then on.** Scope or logic analyzer on CAN1. Boot with the driver unpowered. Restore 24 V. Force one fault tick (e-stop, then a second pass from `FAULT_INJECT`). | 0 N·m torque frame and IDLE axis-state frame on the wire. No FlexCAN ISR storm. Mailboxes are not stuck after the no-ACK window. | ___ | ☐P ☐F |
 
 **Pass:** all rows P at both levels. **Fail:** any trip that fails to stop torque, any torque above the clamp. EMG false-trigger runs (E01, S07, S10) need electrodes and wait for P1-02 and P1-12.
 
@@ -334,7 +348,7 @@ PY
 ## P1-14 Hard-stop strike series (M03, M08) — Mechanical, runs last
 
 **REQ-11 · F-20, F-22, F-23 · Owner on the day:** ME, QA witnesses. **This is the only Phase 1 test above the 2 N·m first rule (22 N·m held).** Rig only. No human anywhere near.
-**Prerequisites:** P1-05, P1-09, P1-10, P1-11 passed. Every re-arm, including the power-up of this series, uses the Read-this-first bypass check before motor current. Torque driver at 2.5 N·m, dial indicator, load cell if available, bus scope. Follow `docs/mech_calcs.md` §5.10 for the step table (0.5, 1.0, 1.5, 2.0 rad/s with 5.5, 11, 16.5, 22 N·m held). Knee: do the **1.3 rad/s** cap case first (61.8 N·m).
+**Prerequisites:** P1-05, P1-09, P1-10, P1-11 passed. Every re-arm, including the power-up of this series, uses the Read-this-first bypass check before motor current. Torque driver at 2.5 N·m, dial indicator, load cell if available, bus scope. Follow `docs/mech_calcs.md` §5.10 for the step table (0.5, 1.0, 1.5, 2.0 rad/s with 5.5, 11, 16.5, 22 N·m held). Knee: do the **1.3 rad/s** cap case first (61.8 N·m). **Gravity about the joint stays ≤ 1.0 N·m** while the firmware ceiling is 2.0 N·m; this series is the mechanical strike, not a firmware hold of the full dummy.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|

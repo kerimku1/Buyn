@@ -1,5 +1,7 @@
 #include "kit_params.h"
 
+#include <cmath>
+
 namespace {
 
 bool in_window(uint16_t adc, uint16_t center) {
@@ -60,7 +62,7 @@ FaultCode kit_arm_fault(const KitParams* kit) {
       kit->tau_max > kMountTorqueCeilingNm) {
     return FAULT_LIMIT_KIT;
   }
-  if (!(kit->mount_play_deg == kit->mount_play_deg) || kit->mount_play_deg < 0.0f) {
+  if (!std::isfinite(kit->mount_play_deg) || kit->mount_play_deg < 0.0f) {
     return FAULT_LIMIT_KIT;
   }
   const float emin = kit_eff_soft_min(*kit);

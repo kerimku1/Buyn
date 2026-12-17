@@ -47,6 +47,16 @@ bool hal_can_begin(uint32_t bitrate);
 bool hal_can_send(uint32_t id, const uint8_t* data, uint8_t len);
 // Remote frame. DLC 8. Used to poll Get_Bus_Voltage_Current (0x017).
 bool hal_can_send_rtr(uint32_t id);
+// Inactivate pending TX mailboxes (CODE 0b1000) and clear their IFLAG.
+// Called on the transition into kill, not on every disabled tick.
+void hal_can_abort_tx(void);
+// Abort, then send. One shot. A second call aborts the frame just queued.
+bool hal_can_send_urgent(uint32_t id, const uint8_t* data, uint8_t len);
+// Last send: 0 ok, 1 write failure, 2 TX overflow, 3 bus-off,
+// 4 no-ACK or error-passive with a frame still pending.
+int hal_can_link_fault(void);
+// Drops extended and RTR frames. Returns 0 when the next queued frame
+// is one of those, or when the RX queue is empty.
 int hal_can_recv(uint32_t* id, uint8_t* data, uint8_t cap);
 
 #ifdef __cplusplus

@@ -3,6 +3,8 @@
 #include "actuator.h"
 #include "config.h"
 
+#include <cmath>
+
 bool safety_can_timed_out(bool expecting, float age_ms) {
   return expecting && age_ms >= kCanTimeoutMs;
 }
@@ -62,11 +64,11 @@ bool armed_active(DeviceState state) {
 }
 
 bool soft_window(const SafetyInput& in, float* emin, float* emax) {
-  if (!(in.mount_play_deg == in.mount_play_deg) || in.mount_play_deg < 0.0f) return false;
+  if (!std::isfinite(in.mount_play_deg) || in.mount_play_deg < 0.0f) return false;
   const float play = deg_to_rad(in.mount_play_deg);
   *emin = in.q_soft_min + play;
   *emax = in.q_soft_max - play;
-  return *emax > *emin;
+  return std::isfinite(*emin) && std::isfinite(*emax) && *emax > *emin;
 }
 
 bool speed_tripped(const SafetyInput& in) {
@@ -85,9 +87,9 @@ bool angle_tripped(const SafetyInput& in) {
 }
 
 float clamp_sym(float value, float limit) {
-  // NaN torque is 0. A NaN limit fails closed to 0 as well.
+  // Non-finite torque is 0. A non-finite limit fails closed to 0 as well.
   // The mount ceiling binds even if the caller passed a higher limit.
-  if (!(value == value) || !(limit == limit)) return 0.0f;
+  if (!std::isfinite(value) || !std::isfinite(limit)) return 0.0f;
   if (limit < 0.0f) limit = 0.0f;
   if (limit > kMountTorqueCeilingNm) limit = kMountTorqueCeilingNm;
   if (value > limit) return limit;
@@ -96,35 +98,64 @@ float clamp_sym(float value, float limit) {
 }
 
 float clamp_ceiling(float tau) {
-  if (!(tau == tau)) return 0.0f;
+  if (!std::isfinite(tau)) return 0.0f;
   if (tau > kMountTorqueCeilingNm) return kMountTorqueCeilingNm;
   if (tau < -kMountTorqueCeilingNm) return -kMountTorqueCeilingNm;
   return tau;
 }
 
+float v_safe_stop(float distance, float accel) {
+  if (!(distance > 0.0f) || !(accel > 0.0f)) return 0.0f;
+  return std::sqrt(2.0f * accel * distance);
+}
+
 }  // namespace
 
 float soft_wall_tau(float q, float qd, float emin, float emax, float tau_request) {
-  if (!(q == q) || !(qd == qd) || !(emin == emin) || !(emax == emax) || !(emax > emin)) {
+  if (!std::isfinite(q) || !std::isfinite(qd) || !std::isfinite(emin) || !std::isfinite(emax) ||
+      !(emax > emin)) {
     return 0.0f;
   }
   float tau = tau_request;
-  if (!(tau == tau)) tau = 0.0f;
-  // Saturates inside a fraction of a degree, then the ceiling holds.
-  constexpr float kWallKp = 80.0f;
-  constexpr float kWallKd = 2.0f;
-  if (q > emax) {
+  if (!std::isfinite(tau)) tau = 0.0f;
+  // Position spring at the pulled-in stop. It does not start early, so
+  // a stationary joint inside [emin, emax] is not pushed back.
+  if (q >= emax) {
     if (tau > 0.0f) tau = 0.0f;
     float restore = -kWallKp * (q - emax);
     if (qd > 0.0f) restore -= kWallKd * qd;
     tau += restore;
     if (tau > 0.0f) tau = 0.0f;
-  } else if (q < emin) {
+    return clamp_ceiling(tau);
+  }
+  if (q <= emin) {
     if (tau < 0.0f) tau = 0.0f;
     float restore = kWallKp * (emin - q);
     if (qd < 0.0f) restore -= kWallKd * qd;
     tau += restore;
     if (tau < 0.0f) tau = 0.0f;
+    return clamp_ceiling(tau);
+  }
+  // Inside the window. Slow, stopped, and inward motion contribute 0.
+  if (std::fabs(qd) <= kZeroMaxSpeedRadS) return clamp_ceiling(tau);
+  const float span = emax - emin;
+  const float accel = (span > 1.7f) ? kStopCurveAccelElbow : kStopCurveAccelKnee;
+  if (qd > 0.0f) {
+    float dist = emax - q - qd * kEncoderFbWorstS;
+    if (dist < 0.0f) dist = 0.0f;
+    if (qd > v_safe_stop(dist, accel)) {
+      if (tau > 0.0f) tau = 0.0f;
+      tau -= kMountTorqueCeilingNm;
+      if (tau > 0.0f) tau = 0.0f;
+    }
+  } else {
+    float dist = q - emin - (-qd) * kEncoderFbWorstS;
+    if (dist < 0.0f) dist = 0.0f;
+    if (-qd > v_safe_stop(dist, accel)) {
+      if (tau < 0.0f) tau = 0.0f;
+      tau += kMountTorqueCeilingNm;
+      if (tau < 0.0f) tau = 0.0f;
+    }
   }
   return clamp_ceiling(tau);
 }
@@ -134,11 +165,15 @@ SafetyOutput safety_evaluate(const SafetyInput& in) {
   out.motor_disable = true;
 
   FaultCode derived = in.other_fault;
+  // Always consume, so a TX failure observed under a higher-priority
+  // cause does not stay active and block RESET after that cause clears.
+  const FaultCode tx_fault = act_consume_tx_fault();
   // Armed with no usable sample: latch. Do not pretend the angle and
   // speed checks ran.
   if (derived == FAULT_NONE && armed_active(in.state) && !in.feedback_valid) {
     derived = FAULT_CAN_TIMEOUT;
   }
+  if (derived == FAULT_NONE && tx_fault != FAULT_NONE) derived = tx_fault;
   if (derived == FAULT_NONE && speed_tripped(in)) derived = FAULT_OVERSPEED;
   if (derived == FAULT_NONE && angle_tripped(in)) derived = FAULT_ANGLE_LIMIT;
   if (derived == FAULT_NONE && in.kit_changed) derived = FAULT_KIT_CHANGED;
@@ -152,7 +187,7 @@ SafetyOutput safety_evaluate(const SafetyInput& in) {
   float emax = 0.0f;
   const bool window = soft_window(in, &emin, &emax);
   if (derived == FAULT_NONE && motion_state(in.state) &&
-      (!(in.mount_play_deg == in.mount_play_deg) || in.mount_play_deg < 0.0f)) {
+      (!std::isfinite(in.mount_play_deg) || in.mount_play_deg < 0.0f)) {
     derived = FAULT_LIMIT_KIT;
   }
 
@@ -177,17 +212,26 @@ SafetyOutput safety_evaluate(const SafetyInput& in) {
   return out;
 }
 
+namespace {
+bool g_was_kill = false;
+}  // namespace
+
+void safety_reset_kill_edge(void) { g_was_kill = false; }
+
 void safety_command(const SafetyOutput& out) {
   float tau = out.tau_final_nm;
-  if (!(tau == tau)) tau = 0.0f;
+  if (!std::isfinite(tau)) tau = 0.0f;
   if (tau > kMountTorqueCeilingNm) tau = kMountTorqueCeilingNm;
   if (tau < -kMountTorqueCeilingNm) tau = -kMountTorqueCeilingNm;
   // Disabled or faulted: the frame on the wire is 0, never tau_final.
-  if (out.motor_disable || out.fault != FAULT_NONE) tau = 0.0f;
-  act_cmd_torque(tau);
-  if (out.motor_disable || out.fault != FAULT_NONE) {
-    act_disable();
-  }
+  // Abort only on the edge into kill. A steady IDLE tick must not drop
+  // the arm-gate RTR poll, and must not re-abort mailboxes every tick.
+  const bool kill = out.motor_disable || out.fault != FAULT_NONE;
+  if (kill && !g_was_kill) hal_can_abort_tx();
+  g_was_kill = kill;
+  if (kill) tau = 0.0f;
+  (void)act_cmd_torque(tau);
+  if (kill) (void)act_disable();
   if (out.reinit_actuator) {
     // act_init() leaves the motor disabled. Nothing here calls act_enable().
     act_init();
