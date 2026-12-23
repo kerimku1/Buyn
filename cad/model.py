@@ -19,14 +19,30 @@ from layout import (
     nearest_stop,
     local_to_world,
     pin_xy,
+    shear_hole_angles,
+    shear_pin_deg,
+    shear_pin_local,
     slot_spans,
     stop_records,
 )
 from params import (
-    ACTUATOR_LENGTH,
+    ACTUATOR_BACK_Z,
     ACTUATOR_OD,
     ACTUATOR_Z0,
+    ACTUATOR_Z1,
+    ADAPTER_PIN_DEPTH,
+    ADAPTER_T,
     ADAPTER_Z0,
+    ADAPTER_Z1,
+    BLOCK_RELIEF,
+    BUSH_B2,
+    BUSH_FLANGE_D,
+    BUSH_ID,
+    BUSH_ID_MODEL,
+    BUSH_OD,
+    BUSH_SLEEVE,
+    JOURNAL_D_MODEL,
+    JOURNAL_LEN,
     AL_DENSITY,
     BLOCK_AXIAL,
     BOLT_LOCAL,
@@ -46,6 +62,7 @@ from params import (
     COLUMN_Z1,
     CUFF_CLEAR_TO_LEVER,
     CUFF_WALL,
+    DRIVER_CAP_OD,
     DISTAL_LEVER_R0,
     DISTAL_Z0,
     DISTAL_Z1,
@@ -54,9 +71,19 @@ from params import (
     EAR_OUTER_EXTRA,
     EAR_WIDTH,
     ENGRAVE_DEPTH,
+    FLANGE_BOLT_LENGTH,
+    FLANGE_CB_D,
+    FLANGE_CB_DEPTH,
+    FLANGE_DOWEL_HOLE_D,
+    FLANGE_DOWEL_N,
+    FLANGE_DOWEL_PHASE_DEG,
+    FLANGE_DOWEL_R,
+    FLANGE_HEAD_D,
+    FLANGE_HEAD_H,
     FOAM_DENSITY,
     FOAM_T,
     HUB_R,
+    IF02_BOLT_LENGTH,
     IF02_BOLTS,
     IF02_BOLT_CLEAR_D,
     IF02_DOWELS,
@@ -80,14 +107,25 @@ from params import (
     M5_HEAD_H,
     M5_HEX,
     M5_TAP_D,
+    MODULE_BORE_D,
     MODULE_PLATE,
     MODULE_Z0,
+    MODULE_Z1,
+    NOTCH_CORNER_R,
+    NOTCH_R0,
     OUTPUT_BOLT_D,
     OUTPUT_BOLT_N,
     OUTPUT_BOLT_PHASE_DEG,
     OUTPUT_BOLT_R,
     PIN_FROM_FACE,
     PIN_FROM_INNER,
+    LINER_HOLE_D,
+    LINER_HOLE_DEPTH,
+    LINER_ID_MODEL,
+    LINER_LEN,
+    LINER_OD_MODEL,
+    VENT_D,
+    VENT_OFFSET,
     BORE_END_R,
     PIN_IN_BLOCK,
     PLATE_T,
@@ -96,6 +134,7 @@ from params import (
     PROX_Z0,
     PROX_Z1,
     RING_R,
+    RING_T,
     RING_Z0,
     STOP_BOLTS,
     STOP_HOLE_D,
@@ -110,15 +149,15 @@ from params import (
     WASHER_M4_ID,
     WASHER_M4_OD,
     WASHER_M4_T,
-    SPACER_OD,
-    SPACER_T,
-    TIP_POCKET_D,
+    STATOR_BOLT_D,
+    STATOR_BOLT_R,
+    STATOR_HEAD_ANGLES,
+    STATOR_POCKET_D,
+    STATOR_POCKET_DEPTH,
+    STATOR_TAPPED_ANGLES,
+    STATOR_THREAD_DEPTH,
     SLOT_R_IN,
     SLOT_R_OUT,
-    STATOR_BOLT_D,
-    STATOR_BOLT_N,
-    STATOR_BOLT_PHASE_DEG,
-    STATOR_BOLT_R,
     STOP_PIN_D,
     STOP_PIN_L,
     TAB_FILLET_R,
@@ -126,6 +165,7 @@ from params import (
     TAB_OFFSET_DEG,
     TAB_TIP_R,
     TAB_WIDTH,
+    circle_points,
     polar,
 )
 
@@ -193,11 +233,32 @@ def _rot180(x: float, y: float) -> tuple[float, float]:
 # Canonical parts
 # ---------------------------------------------------------------------------
 
+def cable_notch() -> cq.Shape:
+    """38 mm notch at 245°, inner edge at NOTCH_R0, inside corners R2.
+
+    245° is assumption A4. The STEP has no cable exit.
+    """
+    return (
+        Workplane("XY")
+        .box(90.0, CABLE_NOTCH_W, PLATE_T + 4.0, centered=(False, True, False))
+        .translate((NOTCH_R0, 0, MODULE_Z0 - 2.0))
+        .edges("|Z")
+        .fillet(NOTCH_CORNER_R)
+        .rotate((0, 0, 0), (0, 0, 1), CABLE_ANGLE_DEG)
+        .val()
+    )
+
+
 def actuator_envelope() -> cq.Shape:
-    """PLACEHOLDER cylinder. Dimensions are not from a seller STEP."""
-    body = _cyl(ACTUATOR_OD / 2.0, ACTUATOR_Z0, ACTUATOR_Z0 + ACTUATOR_LENGTH)
-    # Cable-exit nub on the cylindrical wall. Placeholder location.
-    mid = ACTUATOR_Z0 + ACTUATOR_LENGTH / 2.0
+    """Envelope from the D-027 drawing. Not the seller STEP solid.
+
+    Ø97 from the stator face to the output tip, and the Ø57 × 11 mm cap
+    behind that face. The stepped output (Ø60 / Ø50 / Ø34) is inside the
+    Ø97 cylinder. The cable nub is still the 245° assumption.
+    """
+    body = _cyl(ACTUATOR_OD / 2.0, ACTUATOR_Z0, ACTUATOR_Z1)
+    cap = _cyl(DRIVER_CAP_OD / 2.0, ACTUATOR_BACK_Z, ACTUATOR_Z0)
+    mid = (ACTUATOR_Z0 + ACTUATOR_Z1) / 2.0
     nub = (
         Workplane("YZ")
         .circle(CABLE_D / 2.0)
@@ -206,12 +267,16 @@ def actuator_envelope() -> cq.Shape:
         .rotate((0, 0, 0), (0, 0, 1), CABLE_ANGLE_DEG)
         .val()
     )
-    shape = body.fuse(nub)
-    # Shallow stator-face holes so the pattern is visible on the envelope.
-    for k in range(STATOR_BOLT_N):
-        ang = STATOR_BOLT_PHASE_DEG + k * (360.0 / STATOR_BOLT_N)
+    shape = body.fuse(cap).fuse(nub)
+    for ang in STATOR_TAPPED_ANGLES:
         x, y = polar(STATOR_BOLT_R, ang)
-        shape = _cut(shape, _cyl(STATOR_BOLT_D / 2.0, ACTUATOR_Z0 - 0.5, ACTUATOR_Z0 + 8.0, x, y))
+        shape = _cut(
+            shape,
+            _cyl(STATOR_BOLT_D / 2.0, ACTUATOR_Z0 - 0.2, ACTUATOR_Z0 + STATOR_THREAD_DEPTH, x, y),
+        )
+    for ang in STATOR_HEAD_ANGLES:
+        x, y = polar(STATOR_BOLT_R, ang)
+        shape = shape.fuse(_cyl(FLANGE_HEAD_D / 2.0, ACTUATOR_Z0 - 3.0, ACTUATOR_Z0, x, y))
     return shape.clean()
 
 
@@ -234,19 +299,17 @@ def module_plate() -> cq.Shape:
         # Ear from r = 48 out past the column, so the bolts have a pad.
         ears.append(rotated_box(28.0, 18.0, MODULE_Z0, MODULE_Z0 + PLATE_T, ang, 46.0))
     shape = _fuse([plate, *ears])
-    # IF-01 notch: 38 mm wide, from the actuator OD to the plate edge.
-    notch = (
-        Workplane("XY")
-        .box(90.0, CABLE_NOTCH_W, PLATE_T + 4.0, centered=(False, True, False))
-        .translate((ACTUATOR_OD / 2.0, 0, MODULE_Z0 - 2.0))
-        .rotate((0, 0, 0), (0, 0, 1), CABLE_ANGLE_DEG)
-        .val()
-    )
-    shape = _cut(shape, notch)
-    for k in range(STATOR_BOLT_N):
-        ang = STATOR_BOLT_PHASE_DEG + k * (360.0 / STATOR_BOLT_N)
+    shape = _cut(shape, cable_notch())
+    shape = _cut(shape, _cyl(MODULE_BORE_D / 2.0, MODULE_Z0 - 1, MODULE_Z0 + PLATE_T + 1))
+    for ang in STATOR_TAPPED_ANGLES:
         x, y = polar(STATOR_BOLT_R, ang)
         shape = _cut(shape, _cyl(STATOR_BOLT_D / 2.0, MODULE_Z0 - 1, MODULE_Z0 + PLATE_T + 1, x, y))
+    for ang in STATOR_HEAD_ANGLES:
+        x, y = polar(STATOR_BOLT_R, ang)
+        shape = _cut(
+            shape,
+            _cyl(STATOR_POCKET_D / 2.0, MODULE_Z1 - STATOR_POCKET_DEPTH, MODULE_Z1 + 0.2, x, y),
+        )
     for ang in COLUMN_ANGLES:
         for x, y in _column_bolt_points(ang):
             shape = _cut(shape, _cyl(2.25, MODULE_Z0 - 1, MODULE_Z0 + PLATE_T + 1, x, y))
@@ -288,57 +351,75 @@ def _column_placed(angle: float) -> cq.Shape:
 def module_ring() -> cq.Shape:
     """Fixed IF-02 ring on the output side of the module. Pattern is rotated
     180° so +X of the interface lies along the proximal lever."""
-    disc = _cyl(RING_R, RING_Z0, RING_Z0 + PLATE_T)
+    disc = _cyl(RING_R, RING_Z0, RING_Z0 + RING_T)
     ears = []
     for ang in COLUMN_ANGLES:
-        ears.append(rotated_box(COLUMN_R + 8.0 - (RING_R - 4.0), 16.0, RING_Z0, RING_Z0 + PLATE_T, ang, RING_R - 4.0))
+        ears.append(rotated_box(COLUMN_R + 8.0 - (RING_R - 4.0), 16.0, RING_Z0, RING_Z0 + RING_T, ang, RING_R - 4.0))
     shape = _fuse([disc, *ears])
-    shape = _cut(shape, _cyl(CENTER_BORE_D / 2.0, RING_Z0 - 1, RING_Z0 + PLATE_T + 1))
+    shape = _cut(shape, _cyl(5.0, RING_Z0 - 1, RING_Z0 + RING_T + 1))
     for x, y in IF02_BOLTS:
         wx, wy = _rot180(x, y)
-        shape = _cut(shape, _cyl(IF02_THREAD_D / 2.0, RING_Z0 - 1, RING_Z0 + PLATE_T + 1, wx, wy))
+        shape = _cut(shape, _cyl(IF02_THREAD_D / 2.0, RING_Z0 - 1, RING_Z0 + RING_T + 1, wx, wy))
     for x, y in IF02_DOWELS:
         wx, wy = _rot180(x, y)
-        shape = _cut(shape, _cyl(IF02_DOWEL_D / 2.0, RING_Z0 - 1, RING_Z0 + PLATE_T + 1, wx, wy))
+        shape = _cut(shape, _cyl(IF02_DOWEL_D / 2.0, RING_Z0 - 1, RING_Z0 + RING_T + 1, wx, wy))
     for ang in COLUMN_ANGLES:
         for x, y in _column_bolt_points(ang):
-            shape = _cut(shape, _cyl(2.25, RING_Z0 - 1, RING_Z0 + PLATE_T + 1, x, y))
+            shape = _cut(shape, _cyl(2.25, RING_Z0 - 1, RING_Z0 + RING_T + 1, x, y))
     return shape.clean()
 
 
-def output_spacer() -> cq.Shape:
-    """4 mm disc between the actuator output face and the adapter.
-
-    The M4×16 tips end in Ø8 pockets in this part. They do not enter the motor.
-    Flange-bolt holes match the placeholder output pattern so the spacer is
-    clamped by the same screws as the adapter. Built at z = 0…SPACER_T.
-    """
-    shape = _cyl(SPACER_OD / 2.0, 0.0, SPACER_T)
-    shape = _cut(shape, _cyl(CENTER_BORE_D / 2.0, -1.0, SPACER_T + 1.0))
-    for x, y in IF02_BOLTS:
-        shape = _cut(shape, _cyl(TIP_POCKET_D / 2.0, -0.5, SPACER_T + 0.5, x, y))
-    for k in range(OUTPUT_BOLT_N):
-        ang = OUTPUT_BOLT_PHASE_DEG + k * (360.0 / OUTPUT_BOLT_N)
-        x, y = polar(OUTPUT_BOLT_R, ang)
-        shape = _cut(shape, _cyl(OUTPUT_BOLT_D / 2.0, -0.5, SPACER_T + 0.5, x, y))
-    return shape.clean()
+def _radial_slot(r: float, ang: float, width: float, length: float, z0: float, z1: float) -> cq.Shape:
+    """Slot centred on (r, ang). Length is radial, width is tangential."""
+    extra = max(length - width, 0.0) / 2.0
+    a = math.radians(ang)
+    ux, uy = math.cos(a), math.sin(a)
+    cx, cy = r * ux, r * uy
+    x1, y1 = cx - extra * ux, cy - extra * uy
+    x2, y2 = cx + extra * ux, cy + extra * uy
+    ends = _cyl(width / 2.0, z0, z1, x1, y1).fuse(_cyl(width / 2.0, z0, z1, x2, y2))
+    # Box along the radial direction, width across it.
+    box = (
+        Workplane("XY")
+        .box(length, width, z1 - z0, centered=(True, True, False))
+        .translate((0, 0, z0))
+        .rotate((0, 0, 0), (0, 0, 1), ang)
+        .translate((cx, cy, 0))
+        .val()
+    )
+    return ends.fuse(box)
 
 
 def output_adapter() -> cq.Shape:
-    """Rotating IF-02 disc. Local +X is the distal lever at 0° flexion.
-    Built with its inner face at z = 0; the assembly lifts it to ADAPTER_Z0.
+    """One piece on the Ø34 face. The old 2 mm spacer is the inner 2 mm.
+
+    Built with the inner face at z = 0. One pin hole is round. The other
+    two are radial slots so a PCD error cannot bind.
     """
-    shape = _cyl(HUB_R, 0.0, PLATE_T)
-    shape = _cut(shape, _cyl(CENTER_BORE_D / 2.0, -1, PLATE_T + 1))
+    shape = _cyl(HUB_R, 0.0, ADAPTER_T)
+    shape = _cut(shape, _cyl(CENTER_BORE_D / 2.0, -1, ADAPTER_T + 1))
     for x, y in IF02_BOLTS:
-        shape = _cut(shape, _cyl(IF02_THREAD_D / 2.0, -1, PLATE_T + 1, x, y))
+        shape = _cut(shape, _cyl(IF02_THREAD_D / 2.0, -1, ADAPTER_T + 1, x, y))
     for x, y in IF02_DOWELS:
-        shape = _cut(shape, _cyl(IF02_DOWEL_D / 2.0, -1, PLATE_T + 1, x, y))
-    for k in range(OUTPUT_BOLT_N):
-        ang = OUTPUT_BOLT_PHASE_DEG + k * (360.0 / OUTPUT_BOLT_N)
-        x, y = polar(OUTPUT_BOLT_R, ang)
-        # Keep the placeholder flange holes off the IF-02 dowels and the bore.
-        shape = _cut(shape, _cyl(OUTPUT_BOLT_D / 2.0, -1, PLATE_T + 1, x, y))
+        shape = _cut(shape, _cyl(IF02_DOWEL_D / 2.0, -1, ADAPTER_T + 1, x, y))
+    for x, y in circle_points(OUTPUT_BOLT_N, OUTPUT_BOLT_R, OUTPUT_BOLT_PHASE_DEG):
+        shape = _cut(shape, _cyl(OUTPUT_BOLT_D / 2.0, -1, ADAPTER_T + 1, x, y))
+        shape = _cut(shape, _cyl(FLANGE_CB_D / 2.0, ADAPTER_T - FLANGE_CB_DEPTH, ADAPTER_T + 1, x, y))
+    for x, y in circle_points(FLANGE_DOWEL_N, FLANGE_DOWEL_R, FLANGE_DOWEL_PHASE_DEG):
+        shape = _cut(shape, _cyl(LINER_HOLE_D / 2.0, -0.2, LINER_HOLE_DEPTH, x, y))
+        r = math.hypot(x, y) or 1.0
+        # Outboard, through the floor only, overlapping the pocket so the
+        # punch path is open and the Ø12 bore wall is left alone.
+        shape = _cut(
+            shape,
+            _cyl(
+                VENT_D / 2.0,
+                LINER_HOLE_DEPTH - 0.05,
+                ADAPTER_T + 0.4,
+                x + VENT_OFFSET * x / r,
+                y + VENT_OFFSET * y / r,
+            ),
+        )
     return shape.clean()
 
 
@@ -404,7 +485,7 @@ def hub_distal() -> cq.Shape:
     except Exception as exc:  # pragma: no cover - surfaced in the build log
         raise RuntimeError(f"tab root fillet failed: {exc}") from exc
     # Lug on the inner face only (local z −6.35…0). It is not in the tab
-    # plane, so it can swing past the bumpers. The Ø92 body stops at r = 46.
+    # plane, so it can swing past the bumpers. The Ø97 body ends at z = 0.
     outer = LEVER_BOLT_R[1] + EAR_OUTER_EXTRA
     ear = rotated_box(outer - EAR_INNER_R, EAR_WIDTH, -LEVER_T, 0.0, 0.0, EAR_INNER_R)
     shape = shape.fuse(ear).clean()
@@ -422,13 +503,13 @@ def hub_distal() -> cq.Shape:
 
 def hub_proximal(kit: str) -> cq.Shape:
     """Proximal hub in WORLD coordinates. Lever ear along 180°."""
-    disc = _cyl(HUB_R, PROX_Z0, PROX_Z1)
+    disc = _cyl(HUB_R, PROX_Z0, PROX_Z1).fuse(_cyl(8.0, PROX_Z0 - 3.0, PROX_Z0))
     recs = stop_records(kit)
     lobes = [annular_sector(HUB_R - 2.0, LOBE_R, a0, a1, PROX_Z0, PROX_Z1) for a0, a1 in lobe_spans(recs)]
     outer = LEVER_BOLT_R[1] + EAR_OUTER_EXTRA
     ear = rotated_box(outer - EAR_INNER_R, EAR_WIDTH, PROX_Z0, PROX_Z1, PROX_LEVER_ANGLE, EAR_INNER_R)
     shape = _fuse([disc, ear, *lobes])
-    shape = _cut(shape, _cyl(CENTER_BORE_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1))
+    shape = _cut(shape, _cyl(10.036 / 2.0, PROX_Z0 - 4.0, PROX_Z1 + 1))
     for x, y in IF02_BOLTS:
         wx, wy = _rot180(x, y)
         shape = _cut(shape, _cyl(IF02_BOLT_CLEAR_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, wx, wy))
@@ -444,7 +525,7 @@ def hub_proximal(kit: str) -> cq.Shape:
     for rec in recs:
         for bx, by in rec["bolts"]:
             shape = _cut(shape, _cyl(STOP_HOLE_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, bx, by))
-    for ang in index_holes(recs):
+    for ang in list(index_holes(recs)) + shear_hole_angles(recs):
         x, y = polar(40.0, ang)
         shape = _cut(shape, _cyl(STOP_PIN_D / 2.0, PROX_Z0 - 1, PROX_Z1 + 1, x, y))
     shape = _engrave_arrow(shape, PROX_Z1, PROX_LEVER_ANGLE)
@@ -477,7 +558,7 @@ def _block_frame(phi: float, side: int, shim: float) -> Matrix:
 
 
 def stop_block(kit: str, name: str) -> cq.Shape:
-    """One solid: contact face, Ø5 pin bore, clamp holes and the key boss.
+    """One solid: contact face, two Ø5 pin bores, clamp holes and the key boss.
 
     The 3.50 mm offset is the face location from pin_station, not a loose
     plate. Knee extension is tapped for M4. The other three are clearance
@@ -495,12 +576,19 @@ def stop_block(kit: str, name: str) -> cq.Shape:
         .translate((0, 0, -BLOCK_AXIAL))
         .val()
     )
+    rec = next(row for row in stop_records(kit) if row["name"] == name)
+    sx, sy = shear_pin_local(rec)
     block = _cut(block, _cyl(STOP_PIN_D / 2.0, -PIN_IN_BLOCK, 0.4))
-    # D-020. Round the closed end of the bore. The hub-face mouth is left
+    block = _cut(block, _cyl(STOP_PIN_D / 2.0, -PIN_IN_BLOCK, 0.4, sx, sy))
+    # D-020. Round the closed end of each bore. The hub-face mouth is left
     # square so the pin's full diameter starts at the hub face.
+    bore_centres = ((0.0, 0.0), (sx, sy))
+
     def _bore_mouth(edge):
         center = edge.Center()
-        return abs(center.z + PIN_IN_BLOCK) < 0.25 and math.hypot(center.x, center.y) < 0.5
+        if abs(center.z + PIN_IN_BLOCK) >= 0.25:
+            return False
+        return any(math.hypot(center.x - x, center.y - y) < 0.5 for x, y in bore_centres)
 
     block = Workplane(obj=block).edges().filter(_bore_mouth).fillet(BORE_END_R).val()
     if shim > 0:
@@ -510,6 +598,15 @@ def stop_block(kit: str, name: str) -> cq.Shape:
     else:
         for x, y in bolts:
             block = _cut(block, _cyl(2.1, -STOP_TAP_DEPTH, 0.4, x, y))
+    # Inner edge only (inboard of the pin). The contact face, the pin bore
+    # and the clamp holes stay. This is the adapter-side face, z = −12.
+    block = _cut(
+        block,
+        Workplane("XY")
+        .box(PIN_FROM_INNER - 2.0, 36.0, BLOCK_RELIEF + 0.2, centered=(False, True, False))
+        .translate((-PIN_FROM_INNER - 1.0, -9.0, -BLOCK_AXIAL - 0.2))
+        .val(),
+    )
     block = _engrave_mark(block, mark)
     return block.clean()
 
@@ -594,6 +691,28 @@ def dowel() -> cq.Shape:
     return _cyl(IF02_DOWEL_D / 2.0, 0.0, DOWEL_LENGTH)
 
 
+def side_bushing() -> cq.Shape:
+    """igus GFM-1012-06, flange on +Z of the sleeve. Local z = 0 is the flange face on the hub."""
+    sleeve = _cyl(BUSH_OD / 2.0 - 0.01, -BUSH_SLEEVE, 0.0).cut(
+        _cyl(BUSH_ID_MODEL / 2.0, -BUSH_SLEEVE - 0.2, 0.2)
+    )
+    flange = _cyl(BUSH_FLANGE_D / 2.0, 0.0, BUSH_B2).cut(
+        _cyl(BUSH_ID_MODEL / 2.0, -0.2, BUSH_B2 + 0.2)
+    )
+    return sleeve.fuse(flange).clean()
+
+
+def pin_liner() -> cq.Shape:
+    """Model of the pressed bush, slightly under the Ø7.00 hole so the solids do not clash."""
+    body = _cyl(LINER_OD_MODEL / 2.0, 0.0, LINER_LEN)
+    return body.cut(_cyl(LINER_ID_MODEL / 2.0, -0.2, LINER_LEN + 0.2)).clean()
+
+
+def journal_pin() -> cq.Shape:
+    """Ø10 h9 stand-in at the mid of the tolerance. Tip at z = 0."""
+    return _cyl(JOURNAL_D_MODEL / 2.0, 0.0, JOURNAL_LEN)
+
+
 def shcs(diameter_nominal: float, length: float, head_d: float, head_h: float, hex_w: float) -> cq.Shape:
     shank = _cyl(diameter_nominal / 2.0, 0.0, length)
     head = _cyl(head_d / 2.0, length, length + head_h)
@@ -605,6 +724,13 @@ def shcs(diameter_nominal: float, length: float, head_d: float, head_h: float, h
 
 def m4_bolt(length: float = M4_BOLT_LENGTH) -> cq.Shape:
     return shcs(4.0, length, M4_HEAD_D, M4_HEAD_H, M4_HEX)
+
+
+def m3_low_head(length: float = FLANGE_BOLT_LENGTH) -> cq.Shape:
+    """DIN 7984. Bearing face at z = length, tip at z = 0."""
+    shank = _cyl(1.5, 0.0, length)
+    head = _cyl(FLANGE_HEAD_D / 2.0, length, length + FLANGE_HEAD_H)
+    return head.fuse(shank).clean()
 
 
 def m5_bolt() -> cq.Shape:
@@ -754,12 +880,22 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
     for i, ang in enumerate(COLUMN_ANGLES):
         out.append((f"column_{i}", _column_placed(ang), AL_D))
     out.append(("module_ring", module_ring(), AL))
-    out.append(("output_spacer", _rotate_z(output_spacer(), flexion), AL))
     adapter = _translate(output_adapter(), 0, 0, ADAPTER_Z0)
     out.append(("output_adapter", _rotate_z(adapter, flexion), AL))
     distal = _translate(hub_distal(), 0, 0, DISTAL_Z0)
     out.append(("hub_distal", _rotate_z(distal, flexion), AL))
     out.append((f"hub_proximal_{kit}", hub_proximal(kit), AL))
+    # Bushing is pressed into the distal hub, so it turns with the output.
+    # Flange face on the hub's proximal face. Journal is fixed in the proximal hub.
+    bush = _translate(side_bushing(), 0, 0, DISTAL_Z1)
+    out.append(("side_bushing", _rotate_z(bush, flexion), PET))
+    for i, (x, y) in enumerate(circle_points(FLANGE_DOWEL_N, FLANGE_DOWEL_R, FLANGE_DOWEL_PHASE_DEG)):
+        # Seated on the pocket floor. Nominal recess 5.20 − 5.15 = 0.05 mm.
+        liner = _translate(pin_liner(), x, y, ADAPTER_Z0 + (LINER_HOLE_DEPTH - LINER_LEN))
+        out.append((f"pin_liner_{i}", _rotate_z(liner, flexion), STEEL))
+    # Ø10 × 30 dowel: 6 mm press into the ring, through the proximal hub, into the bushing.
+    journal = _translate(journal_pin(), 0, 0, RING_Z0 + 6.0 - JOURNAL_LEN)
+    out.append(("journal_pin", journal, STEEL))
 
     # Distal bar is built at z = −LEVER_T…0. The lug's inner face is at
     # DISTAL_Z0, so the bar is translated up to meet it, still outside the
@@ -784,14 +920,16 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
             (f"stop_block_{tag}", _place_block(kit, tag, rec["phi"], rec["side"], rec["shim"]), AL)
         )
         out.append((f"bumper_{tag}", _bumper_world(rec["phi"], rec["side"], rec["shim"]), PU))
-        px, py = rec["pin"]
-        pin = _translate(stop_pin(), px, py, PROX_Z1 - STOP_PIN_L)
-        out.append((f"stop_pin_{tag}", pin, STEEL))
+        for label, ang in ((tag, rec["pin_deg"]), (f"{tag}_shear", shear_pin_deg(rec))):
+            px, py = polar(40.0, ang)
+            pin = _translate(stop_pin(), px, py, PROX_Z1 - STOP_PIN_L)
+            out.append((f"stop_pin_{label}", pin, STEEL))
         points = _stop_bolt_world(kit, tag, rec["phi"], rec["side"], rec["shim"])
         for j, (bx, by) in enumerate(points):
             if rec["shim"] > 0:
                 # Head in the counterbore, shank toward +Z through the block
-                # and the arc slot. Nut and washer on the hub outer face.
+                # and the hub's Ø6 hole. There is no arc slot. Nut and washer
+                # on the hub outer face.
                 far = PROX_Z0 - BLOCK_AXIAL
                 floor = far + STOP_CB_DEPTH
                 bolt = m4_bolt(STOP_NUT_BOLT).rotate((0, 0, 0), (1, 0, 0), 180)
@@ -803,7 +941,7 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
                 out.append((f"stop_nut_{tag}_{j}", nut, STEEL))
             else:
                 # Knee extension: head on the hub outer face, thread in the
-                # block. The arc slot is clearance only.
+                # block. The hub's Ø6 hole is clearance only. No arc slot.
                 bolt = _translate(m4_bolt(), bx, by, PROX_Z1 - M4_BOLT_LENGTH)
                 out.append((f"stop_bolt_{tag}_{j}", bolt, STEEL))
 
@@ -820,13 +958,16 @@ def iter_assembly(kit: str, flexion: float) -> list[tuple[str, cq.Shape, Color]]
         # Proximal: head on the hub inner face (−Z side), shank toward +Z
         # into the ring. After a 180° flip the head bearing is at z = −L;
         # translating by PROX_Z0 + L puts that face on the hub.
-        bolt = m4_bolt().rotate((0, 0, 0), (1, 0, 0), 180)
-        bolt = _translate(bolt, wx, wy, PROX_Z0 + M4_BOLT_LENGTH)
+        bolt = m4_bolt(IF02_BOLT_LENGTH).rotate((0, 0, 0), (1, 0, 0), 180)
+        bolt = _translate(bolt, wx, wy, PROX_Z0 + IF02_BOLT_LENGTH)
         out.append((f"if02_bolt_prox_{n}", bolt, STEEL))
-        # Distal: head on the hub outer face, shank toward −Z through the
-        # adapter and into the spacer pocket. Tip at DISTAL_Z1 − 16.
-        db = _translate(m4_bolt(), x, y, DISTAL_Z1 - M4_BOLT_LENGTH)
+        db = _translate(m4_bolt(IF02_BOLT_LENGTH), x, y, DISTAL_Z1 - IF02_BOLT_LENGTH)
         out.append((f"if02_bolt_dist_{n}", _rotate_z(db, flexion), STEEL))
+
+    floor = ADAPTER_Z1 - FLANGE_CB_DEPTH
+    for i, (x, y) in enumerate(circle_points(OUTPUT_BOLT_N, OUTPUT_BOLT_R, OUTPUT_BOLT_PHASE_DEG)):
+        screw = _translate(m3_low_head(), x, y, floor - FLANGE_BOLT_LENGTH)
+        out.append((f"flange_screw_{i}", _rotate_z(screw, flexion), STEEL))
 
     # Cuffs. Distal station is the middle of the slider (or the only station).
     dist_station = cfg["dist_cuff_stations"][len(cfg["dist_cuff_stations"]) // 2]
@@ -858,8 +999,9 @@ def canonical_parts() -> dict[str, cq.Shape]:
         "module_plate": module_plate(),
         "module_column": module_column(),
         "module_ring": module_ring(),
-        "output_spacer": output_spacer(),
         "output_adapter": output_adapter(),
+        "side_bushing": side_bushing(),
+        "journal_pin": journal_pin(),
         "hub_distal": hub_distal(),
         "hub_proximal_elbow": hub_proximal("elbow"),
         "hub_proximal_knee": hub_proximal("knee"),

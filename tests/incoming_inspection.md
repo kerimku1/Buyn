@@ -99,6 +99,15 @@ Ask for the datasheet **before buying** the relay, socket, e-stop, and holders. 
 
 **Reject if:** a key dimension is out of tolerance; threads are bad; burrs remain; the finish is wrong; an interface plate is visibly warped; or there is no drawing to check against.
 
+### 4A. Stop pins
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 4A.1 | Primary pin | Through-hardened ISO 8734-A / DIN 6325, Ø5 × 16. Pass needs traceable ISO 8734-A / DIN 6325 lot documentation, or a destructive core-hardness check on a sacrificial pin from the same lot. The core reading has to show the pin is hardened through the section. A surface HRC check alone does not distinguish through-hardened stock from case-hardened stock, so a surface reading alone does not pass. | Read the lot papers, or section the sacrificial pin and read the core. The pin goes in the adopted hole only. | ☐ |
+| 4A.2 | Second pin | WDS 662-20316 only. The page material is BS970 230M07, case-hardened. If a hardness reading is taken, it is the case only and is not a core yield. | Bag label. This pin does not go in the primary hole. | ☐ |
+
+**Reject if:** a WDS pin is offered for the primary hole, or the primary pin has neither traceable ISO 8734-A / DIN 6325 lot documentation nor a passed core-hardness check on a sacrificial pin from the same lot. A surface HRC reading alone is not a pass.
+
 ---
 
 ## 5. Electronics modules
