@@ -116,7 +116,7 @@ The distal hub, the four stop blocks and the three columns are 12 mm class parts
 
 ## Cut list — 1/2 in plate
 
-Stock: one 8 × 6 in (203 × 152 mm) piece of 6061-T651, 1/2 in (12.7 mm).
+Stock: one 8 × 6 in (203 × 152 mm) piece of 6061-T651, 1/2 in (12.7 mm). BOM row 2b.
 
 | Blank | Cut size | Then |
 |---|---|---|
@@ -221,7 +221,7 @@ Every Phase 1 kit part and rig part already designed in this repo. Paths are und
 | Cuff, knee distal | `RFQ/cuffs/cuff_knee_distal.step`, `.pdf`; `export/stl/cuff_knee_distal.stl` | FDM print | same | 1 | 120 × 60 mm pad, wall 3 mm | Break edges toward the limb | Wall 3 mm |
 | Pinch guard | `export/stl/pinch_guard.stl`; `export/drawings/pinch_guard.svg` | FDM print | PETG | 1 | Arc r = 66 to 72 mm, 5.83 mm tall | None | Not structural; gap marked on the rig |
 | Foam pads | `export/stl/foam_*.stl`; `export/drawings/foam_*.svg` | manual machine | 6 mm closed-cell EVA | 4 | 2 mm shorter and narrower than the cuff | Bond to the cuff | Size against the cuff |
-| BP-01 bumper | `export/stl/bumper.stl`; `export/drawings/bumper.svg` | manual machine | PU, Shore A about 90, 4.0 ± 0.1 mm | 4 | 20 × 6.35 × 4.0 mm | Bond with Loctite 480 | Thickness ≥ 3.8 mm; 10 N tug; replace after the proof |
+| BP-01 bumper | `export/stl/bumper.stl`; `export/drawings/bumper.svg` | manual machine | PU, Shore A about 90, 4.0 ± 0.1 mm. BOM row 12 | 8 | 20 × 6.35 × 4.0 mm. Two sets: 4 fitted, 4 replaced after the proof | Bond with Loctite 480 | Thickness ≥ 3.8 mm; 10 N tug; replace after the proof |
 | Journal | `export/step/journal_pin.step`; `export/stl/journal_pin.stl` | buy | ISO 8734 / DIN 6325 Ø10 m6 × 30 | 1 | m6 press into Ø10.00 H7 | Hardness check, then press | HRC ≥ 58 or HV ≥ 550 |
 | Liner | `export/drawings/pin_liner.svg` | buy | WDS 779-2040PS, EN31 | 4 | Bought 4 × 7 × 8; finished as the adapter row | Face, grind, dry press, ream | Same checks as the adapter row. One spare |
 | Rig base | not in the CAD | manual machine | 1/2 in birch plywood, 24 × 24 in | 1 | Module feet; protractor at the joint axis | Drill the feet; mark the pinch zone | Table-fixed; pinch zone marked |
