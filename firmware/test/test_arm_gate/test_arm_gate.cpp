@@ -10,7 +10,10 @@
 #include <math.h>
 #include <string.h>
 
-void setUp(void) { hal_test_reset(); }
+void setUp(void) {
+  hal_test_reset();
+  limit_readback_test_inject(false, 0.0f);
+}
 void tearDown(void) {}
 
 static void hb(ArmGate* g, uint32_t t) {
@@ -212,6 +215,28 @@ void test_stale_clears_and_safes(void) {
   sm.fault = out.fault;
   TEST_ASSERT_EQUAL_INT(STATE_FAULT, static_cast<int>(sm_step(STATE_ARMED, sm)));
   TEST_ASSERT_EQUAL_FLOAT(0.0f, out.tau_final_nm);
+}
+
+void test_rig_hold_limit_readback_inject(void) {
+  TEST_ASSERT_TRUE(kRigTorqueHoldOn);
+  TEST_ASSERT_EQUAL_INT(LIMIT_UNVERIFIED, static_cast<int>(limit_readback_status()));
+  limit_readback_test_inject(true, 1.5f);
+  TEST_ASSERT_EQUAL_INT(LIMIT_MISMATCH, static_cast<int>(limit_readback_status()));
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_MISMATCH,
+                        static_cast<int>(fault_from_limit(limit_readback_status())));
+  ArmGate g;
+  arm_gate_init(&g);
+  arm_gate_note_power(&g, false, false, false, 0);
+  beats(&g, 0, 1500000u);
+  bus(&g, 24.0f, 0.10f, 1500000u);
+  TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_MISMATCH, static_cast<int>(arm_gate_refuse(&g, 1500000u)));
+  limit_readback_test_inject(true, 1.0f);
+  TEST_ASSERT_EQUAL_INT(LIMIT_MATCH, static_cast<int>(limit_readback_status()));
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(arm_gate_refuse(&g, 1500000u)));
+  limit_readback_test_inject(true, 0.9f);
+  TEST_ASSERT_EQUAL_INT(LIMIT_MATCH, static_cast<int>(limit_readback_status()));
+  limit_readback_test_inject(false, 0.0f);
+  TEST_ASSERT_EQUAL_INT(LIMIT_UNVERIFIED, static_cast<int>(limit_readback_status()));
 }
 
 void test_positive_path_is_limit_unverified(void) {
@@ -430,6 +455,7 @@ int main(int argc, char** argv) {
   RUN_TEST(test_two_samples_and_physical_currents);
   RUN_TEST(test_phased_50hz_within_100ms);
   RUN_TEST(test_stale_clears_and_safes);
+  RUN_TEST(test_rig_hold_limit_readback_inject);
   RUN_TEST(test_positive_path_is_limit_unverified);
   RUN_TEST(test_reset_restarts_holdoff_and_needs_fresh_bus);
   RUN_TEST(test_set_limits_and_foreign_node);

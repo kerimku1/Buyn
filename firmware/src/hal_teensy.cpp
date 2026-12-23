@@ -15,6 +15,7 @@
 static FlexCAN_T4<CAN1, RX_SIZE_256, TX_SIZE_16> g_can;
 static bool g_can_up = false;
 static int g_link = 0;
+static bool g_tx_hold = false;
 
 static uint8_t mailbox_count(void) {
   uint32_t n = FLEXCANb_MAXMB_SIZE(FLEXCAN1_BASE);
@@ -184,6 +185,41 @@ bool hal_can_send_rtr(uint32_t id) { return can_write(id, nullptr, 8, true); }
 void hal_can_abort_tx(void) {
   if (!g_can_up) return;
   inactivate_pending_tx();
+}
+
+void hal_can_set_tx_hold(bool hold) {
+  // Test builds only. Production compiles FAULT_INJECT out, so this is a no-op.
+#ifdef BUYN_ENABLE_FAULT_INJECT
+  g_tx_hold = hold;
+  if (!g_can_up) return;
+  // Freeze the controller so loaded TX mailboxes stay pending while a
+  // second node still ACKs the bus. Kill-edge abort writes CS directly.
+  if (hold) {
+    FLEXCANb_MCR(FLEXCAN1_BASE) |= (FLEXCAN_MCR_FRZ | FLEXCAN_MCR_HALT);
+    for (int i = 0; i < 10000; ++i) {
+      if ((FLEXCANb_MCR(FLEXCAN1_BASE) & FLEXCAN_MCR_FRZ_ACK) != 0) break;
+    }
+  } else {
+    FLEXCANb_MCR(FLEXCAN1_BASE) &= ~FLEXCAN_MCR_HALT;
+    FLEXCANb_MCR(FLEXCAN1_BASE) &= ~FLEXCAN_MCR_FRZ;
+  }
+#else
+  (void)hold;
+  g_tx_hold = false;
+#endif
+}
+
+int hal_can_mailbox_n(void) { return static_cast<int>(mailbox_count()); }
+
+int hal_can_mailbox_code(int index) {
+  if (index < 0 || index >= hal_can_mailbox_n()) return 0;
+  return static_cast<int>(FLEXCAN_get_code(FLEXCAN1_MBn_CS(index)));
+}
+
+bool hal_can_mailbox_iflag(int index) {
+  if (index < 0 || index >= hal_can_mailbox_n()) return false;
+  if (index < 32) return (FLEXCANb_IFLAG1(FLEXCAN1_BASE) & (1ul << index)) != 0;
+  return (FLEXCANb_IFLAG2(FLEXCAN1_BASE) & (1ul << (index - 32))) != 0;
 }
 
 bool hal_can_send_urgent(uint32_t id, const uint8_t* data, uint8_t len) {

@@ -137,6 +137,7 @@ FaultInject parse_inject(const char* name, bool* ok) {
   if (same(name, "KIT")) return INJECT_KIT;
   if (same(name, "HB_STOP")) return INJECT_HB_STOP;
   if (same(name, "BUS_SAG")) return INJECT_BUS_SAG;
+  if (same(name, "TX_HOLD")) return INJECT_TX_HOLD;
   *ok = false;
   return INJECT_NONE;
 }
@@ -264,6 +265,12 @@ ParsedCmd comms_parse(const char* line) {
   }
   if (same(w1, "ZERO") && at_end(p)) {
     cmd.id = CMD_ZERO;
+    cmd.ok = true;
+    return cmd;
+  }
+  if (same(w1, "CAN") && take_word(p, w2, static_cast<int>(sizeof w2)) && same(w2, "MB") &&
+      at_end(p)) {
+    cmd.id = CMD_CAN_MB;
     cmd.ok = true;
     return cmd;
   }

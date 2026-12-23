@@ -163,7 +163,7 @@ float soft_wall_tau(float q, float qd, float emin, float emax, float tau_request
 SafetyOutput safety_evaluate(const SafetyInput& in) {
   SafetyOutput out = {};
   out.motor_disable = true;
-
+  out.tau_cap_nm = kMountTorqueCeilingNm;
   FaultCode derived = in.other_fault;
   // Always consume, so a TX failure observed under a higher-priority
   // cause does not stay active and block RESET after that cause clears.
@@ -202,10 +202,24 @@ SafetyOutput safety_evaluate(const SafetyInput& in) {
   out.reset_accepted = latch.reset_accepted;
   out.reinit_actuator = latch.reinit_actuator;
 
+  // Motor is live only while armed or in a motion state, with no latch
+  // and no accepted RESET. IDLE, CALIBRATE, FAULT, DISARM, and every
+  // kill path set motor_disable so the kill edge can fire with frames
+  // still pending. Torque on the wire is 0 whenever motor_disable is set.
+  const bool motor_live = latch.latched == FAULT_NONE && !latch.reset_accepted &&
+                          (in.state == STATE_ARMED || motion_state(in.state));
+  out.motor_disable = !motor_live;
+  out.rig_stage = in.stage == STAGE_RIG_BRINGUP || in.stage == STAGE_RIG_FULL;
+  float cap = in.tau_limit_nm;
+  if (!std::isfinite(cap) || cap < 0.0f) cap = 0.0f;
+  if (cap > kMountTorqueCeilingNm) cap = kMountTorqueCeilingNm;
+  if (kRigTorqueHoldOn && out.rig_stage && cap > kRigTorqueHoldNm) cap = kRigTorqueHoldNm;
+  out.tau_cap_nm = cap;
+
   // Check 14 and the FAULT rule: torque is 0 unless a motion state is
   // healthy. The wall runs at the pulled-in soft limits.
   if (latch.latched == FAULT_NONE && motion_state(in.state)) {
-    float tau = clamp_sym(in.tau_request_nm, in.tau_limit_nm);
+    float tau = clamp_sym(in.tau_request_nm, cap);
     if (window) tau = soft_wall_tau(in.q_rad, in.qd_rad_s, emin, emax, tau);
     out.tau_final_nm = tau;
   }
@@ -223,11 +237,21 @@ void safety_command(const SafetyOutput& out) {
   if (!std::isfinite(tau)) tau = 0.0f;
   if (tau > kMountTorqueCeilingNm) tau = kMountTorqueCeilingNm;
   if (tau < -kMountTorqueCeilingNm) tau = -kMountTorqueCeilingNm;
+  // Rig hold: min(ceiling, kit/stage/SET LIMIT, 2.0 N·m). No runtime lift.
+  float cap = out.tau_cap_nm;
+  if (!std::isfinite(cap) || !(cap > 0.0f)) cap = kMountTorqueCeilingNm;
+  if (cap > kMountTorqueCeilingNm) cap = kMountTorqueCeilingNm;
+  if (kRigTorqueHoldOn && out.rig_stage && cap > kRigTorqueHoldNm) cap = kRigTorqueHoldNm;
+  if (tau > cap) tau = cap;
+  if (tau < -cap) tau = -cap;
   // Disabled or faulted: the frame on the wire is 0, never tau_final.
   // Abort only on the edge into kill. A steady IDLE tick must not drop
   // the arm-gate RTR poll, and must not re-abort mailboxes every tick.
   const bool kill = out.motor_disable || out.fault != FAULT_NONE;
-  if (kill && !g_was_kill) hal_can_abort_tx();
+  if (kill && !g_was_kill) {
+    hal_can_abort_tx();
+    hal_can_set_tx_hold(false);
+  }
   g_was_kill = kill;
   if (kill) tau = 0.0f;
   (void)act_cmd_torque(tau);

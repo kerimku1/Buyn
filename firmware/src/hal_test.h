@@ -31,6 +31,8 @@ void hal_test_set_error_passive(bool on);
 int hal_test_tx_mailbox_n(void);
 int hal_test_tx_mailbox_code(int index);
 bool hal_test_tx_mailbox_iflag(int index);
+uint32_t hal_test_tx_mailbox_id(int index);
+uint8_t hal_test_tx_mailbox_byte(int index, int byte_index);
 int hal_test_pending_tx(void);
 int hal_test_abort_count(void);
 void hal_test_push_rx(uint32_t id, const uint8_t* data, uint8_t len, bool extended,

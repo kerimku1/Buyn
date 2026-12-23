@@ -49,7 +49,7 @@ enum FaultCode : uint8_t {
   FAULT_LIMIT_UNVERIFIED,
   FAULT_LIMIT_MISMATCH,
   FAULT_LIMIT_NO_REPLY,
-  // Kit tau_max or mount_play_deg is outside the D-030 pre-v7 ceiling.
+  // Kit tau_max or mount_play_deg is outside the D-030 / IF-06 ceiling.
   FAULT_LIMIT_KIT,
   FAULT_NO_HEARTBEAT,   // no 0x001 yet, or a gap >= kHeartbeatLossMs
   // IF-08 ZERO has not captured an encoder zero for this kit. Refuses
@@ -77,7 +77,10 @@ enum FaultInject : uint8_t {
   INJECT_HB_STOP,      // hold the S1 heartbeat static (IF-08 test hook)
   // One fake 0x017 with Vbus sagged. May only move the gate toward SAFE.
   // Never enables the motor. Ignored unless BUYN_ENABLE_FAULT_INJECT.
-  INJECT_BUS_SAG
+  INJECT_BUS_SAG,
+  // Hold TX frames pending so the kill edge can be captured with
+  // mailboxes occupied. Never enables the motor.
+  INJECT_TX_HOLD
 };
 
 enum CmdId : uint8_t {
@@ -97,5 +100,6 @@ enum CmdId : uint8_t {
   CMD_RESET,
   CMD_FAULT_INJECT,
   CMD_ZERO,
+  CMD_CAN_MB,
   CMD_UNKNOWN
 };

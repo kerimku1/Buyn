@@ -265,7 +265,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 
 ## P1-10 Regen clamp and PSU behaviour (QA-F-29)
 
-**REQ-12 · F-04, F-12 · Owner on the day:** EE · **Gate:** D-026 closed, pin order confirmed, polarity metered. **Prerequisites:** P1-05, P1-06, and the P1-09 hold point signed at 1.5 A. Stage 2 is not required and is blocked. The motor command in this test stays at or under 1.5 A (3.0 N·m on the Kt = 2.0 N·m/A cap). A gravity torque above 3.0 N·m is not held by raising the current. This procedure does not send `Set_Limits` and does not raise the stored current limit. Every re-arm uses the rule in Read this first before motor current. Dummy mass 1.8 kg (elbow) or 2.5 kg (knee) only. Stage `RIG_FULL`.
+**REQ-12 · F-04, F-12 · Owner on the day:** EE · **Gate:** D-026 closed, pin order confirmed, polarity metered. **Prerequisites:** P1-05, P1-06, and the P1-09 hold point signed at 1.5 A. Stage 2 is not required and is blocked. The motor command in this test stays at or under **1.0 A** (2.0 N·m on the Kt = 2.0 N·m/A cap) while `BUYN_RIG_HOLD_2NM` is on. A gravity torque above 3.0 N·m is not held by raising the current. This procedure does not send `Set_Limits` and does not raise the stored current limit. Every re-arm uses the rule in Read this first before motor current. Dummy mass 1.8 kg (elbow) or 2.5 kg (knee) only. Stage `RIG_FULL`.
 **Equipment:** isolated scope on the bus, thermocouple on the dump resistor and its heat plate, meter on the PSU output.
 
 | # | Action | Expected result | Record | P/F |
@@ -282,7 +282,7 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 ## P1-11 Supervisor trip tests on the rig (S01–S10)
 
 **REQ-03, 04, 06, 08, 10, 12, 13, 14, D-015 · F-01, F-08, F-18, F-19, F-25 · Owner on the day:** SW + QA.
-**Build:** test build with `BUYN_ENABLE_FAULT_INJECT` (release builds ignore `FAULT_INJECT`). **Gate:** D-026 closed, pin order confirmed, polarity metered. **Run each row first at ≤ 2 N·m (RIG_BRINGUP, kit only), then repeat rows 3, 5, 6, 9 at the kit limit (RIG_FULL, dummy mass).** No electrodes on a person. The ≤ 2 N·m cap lifts for the second pass only after the comm-loss row has passed. Until the stops are verified for gravity-coast energy, the rig arm stays in the horizontal plane. Pre-ARM check: rig arm in the horizontal plane, gravity torque ≈ 0, checked with a level before ARM. **PROVISIONAL:** needs the CAN driver and supervisor checks from Software's PRs.
+**Build:** test build with `BUYN_ENABLE_FAULT_INJECT` (release builds ignore `FAULT_INJECT`). **Gate:** D-026 closed, pin order confirmed, polarity metered. **Run each row first at ≤ 2 N·m (RIG_BRINGUP, kit only), then repeat rows 3, 5, 6, 9 at RIG_FULL, which stays ≤ 2.0 N·m while `BUYN_RIG_HOLD_2NM` is on.** No electrodes on a person. Per D-027, anything above 2 N·m waits until comm-loss testing has passed AND the Jan 12 pin/bearing gate has closed. Raw current stays ≤ 1.0 A until then. Until the stops are verified for gravity-coast energy, the rig arm stays in the horizontal plane. Pre-ARM check: rig arm in the horizontal plane, gravity torque ≈ 0, checked with a level before ARM. **PROVISIONAL:** needs the CAN driver and supervisor checks from Software's PRs.
 
 | # | Action | Expected result | Record | P/F |
 |---|---|---|---|---|
@@ -295,11 +295,14 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 | 6 | `FAULT_INJECT OVERSPEED`. | `OVERSPEED` latched; trip = min(1.3 × effective ω, 2.0 rad/s). Record overtravel and latency. Knee human-stage trip (0.65 start, 0.9 ceiling, D-015) is checked only if the build exposes it; otherwise it stays a SIM item (SIM-07). (S04) | trip ___ rad/s overtravel ___° | ☐P ☐F |
 | 7 | Unplug or change the kit-ID connector in ARMED. | `KIT_CHANGED` after 20 ms. Limits stay on the captured kit. `RESET` is refused with no / short / unknown kit, accepted with a valid steady kit. (S05) | ___ | ☐P ☐F |
 | 8 | `FAULT_INJECT EMG_BAD` and MyoWare unplugged while armed (no electrodes on anyone). | `EMG_BAD`, assist stops. A bad calibration is refused, not faulted. | ___ | ☐P ☐F |
-| 9 | `SET LIMIT TAU 1`, then request more. Then try to raise the limit. | Torque clamps at 1 N·m. Raising is refused. Kit limit never exceeded: 8 elbow, 16 knee. (S03) | ___ | ☐P ☐F |
+| 9 | `SET LIMIT TAU 1`, then request more. Then try to raise the limit. | Torque clamps at 1 N·m. Raising is refused. Effective limit is min(kit, 3.0 N·m mount ceiling) and ≤ 2.0 N·m on the rig until the D-027 gates close. (S03) | ___ | ☐P ☐F |
 | 10 | A 90° move on the rig. | Takes ≥ 1.5 s (≥ 1.84 s with the 0.8 × trip rule). Planned peak ≤ 1.6 rad/s. (S04, C02) | T ___ s peak ___ | ☐P ☐F |
 | 11 | Power-cycle the logic during FAULT. That power cycle is a re-arm: the Read-this-first bypass check passes before any torque. | Boots IDLE, driver re-initialised, no motion. (S08) | ___ | ☐P ☐F |
 | 12 | `SET STAGE HUMAN_VOLUNTEER`. | `ERR human stage locked`. | ___ | ☐P ☐F |
-| 13 | **CAN TX, driver off then on.** Scope or logic analyzer on CAN1. Boot with the driver unpowered. Restore 24 V. Force one fault tick (e-stop, then a second pass from `FAULT_INJECT`). | 0 N·m torque frame and IDLE axis-state frame on the wire. No FlexCAN ISR storm. Mailboxes are not stuck after the no-ACK window. | ___ | ☐P ☐F |
+| 13 | **CAN TX kill edge with frames pending (e-stop).** Test build `BUYN_ENABLE_FAULT_INJECT`. Driver **unpowered** (first driver power-up is gated by D-026/D-032). Second CAN node (USB-CAN or second Teensy, lab stock) ACKs and logs every frame with timestamps, and floods 0x001 so our frames lose arbitration. ARM. `FAULT_INJECT TX_HOLD`. `CAN MB` shows pending TX. E-stop. This captures the e-stop kill edge. | `CAN MB`: every TX mailbox CODE TX_INACTIVE, IFLAG clear, last torque **exactly 0.0f**, fault latched. Sniffer: no nonzero torque from our node after the kill-edge timestamp. | ___ | ☐P ☐F |
+| 14 | **CAN TX boot / no-ACK.** Boot with the driver unpowered and no second node. Restore 24 V. Force one fault tick. | 0 N·m + IDLE on the wire. No FlexCAN ISR storm. Mailboxes not stuck after the no-ACK window. | ___ | ☐P ☐F |
+
+**Firmware ceiling vs rig setpoint.** The firmware mount ceiling is **3.0 N·m** (IF-06 / D-030). `BUYN_RIG_HOLD_2NM` holds every rig stage at **≤ 2.0 N·m** and expected `current_lim` **≤ 1.0 A**. Per D-027, anything above 2 N·m waits until comm-loss testing has passed AND the Jan 12 pin/bearing gate has closed.
 
 **Pass:** all rows P at both levels. **Fail:** any trip that fails to stop torque, any torque above the clamp. EMG false-trigger runs (E01, S07, S10) need electrodes and wait for P1-02 and P1-12.
 

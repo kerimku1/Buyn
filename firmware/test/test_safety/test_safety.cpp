@@ -12,6 +12,7 @@
 #include "state_machine.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 void setUp(void) {}
@@ -150,6 +151,7 @@ void test_torque_limit_uses_stage_cap(void) {
     const MotionLimits lim = stage_limits(stages[i], KIT_ELBOW, kTauHardwarePeakNm);
     SafetyInput in = {};
     in.state = STATE_ASSIST;
+    in.stage = stages[i];
     in.feedback_valid = true;
     in.tau_limit_nm = lim.tau_nm;
     in.tau_request_nm = 100.0f;
@@ -356,10 +358,20 @@ void test_command_stays_zero_on_the_stub(void) {
   in.tau_request_nm = 5.0f;
   const SafetyOutput out = safety_evaluate(in);
   TEST_ASSERT_FLOAT_WITHIN(1e-3f, 2.0f, out.tau_final_nm);
-  act_enable();
+  TEST_ASSERT_FALSE(out.motor_disable);
+  act_test_reset();
+  hal_test_reset();
+  safety_reset_kill_edge();
   safety_command(out);
-  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, act_last_tau_cmd());
-  TEST_ASSERT_FALSE(act_is_enabled());
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 2.0f, act_last_tau_cmd());
+
+  SafetyInput idle = in;
+  idle.state = STATE_IDLE;
+  const SafetyOutput off = safety_evaluate(idle);
+  TEST_ASSERT_TRUE(off.motor_disable);
+  TEST_ASSERT_TRUE(off.tau_final_nm == 0.0f);
+  safety_command(off);
+  TEST_ASSERT_TRUE(act_last_tau_cmd() == 0.0f);
 }
 
 void test_invalid_feedback_latches_when_armed(void) {
@@ -445,6 +457,7 @@ void test_mount_ceiling_clamps_supervisor(void) {
   in.q_soft_max = kKitElbow.q_soft_max;
   in.mount_play_deg = 0.0f;
   in.q_rad = deg_to_rad(40.0f);
+  in.stage = STAGE_HUMAN_VOLUNTEER;  // ceiling 3.0 applies off the rig hold
   const SafetyOutput out = safety_evaluate(in);
   TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(out.fault));
   TEST_ASSERT_FLOAT_WITHIN(1e-3f, kMountTorqueCeilingNm, out.tau_final_nm);
@@ -610,8 +623,8 @@ void test_mount_play_pull_in(void) {
 
 // mech_calcs.md §5.4. Elbow is the 1.8 kg dummy plus kit and reflected rotor.
 // Knee is the 5 kg dummy (the heavier rig). Outward load is 1.0 N·m.
-// Full dummy gravity (elbow ~3 N·m, knee 6–12 N·m) is above the 2.0 N·m
-// ceiling. P1-11 / P1-14 keep gravity about the joint at or under 1.0 N·m.
+// Full dummy gravity (elbow ~3 N·m, knee 6–12 N·m) is above the 3.0 N·m
+// ceiling. P1-11 / P1-14 keep the rig horizontal (gravity ~ 0).
 static float sim12_inertia(KitId kit) { return kit == KIT_KNEE ? 0.357f : 0.06173f; }
 
 // Physics at 0.2 ms. The firmware command is a 1 kHz zero-order hold.
@@ -778,6 +791,168 @@ void test_sim12_wall_stops_before_hard_stop(void) {
   TEST_ASSERT_TRUE(hit);
 }
 
+void test_rig_hold_clamps_rig_full_command(void) {
+  TEST_ASSERT_TRUE(kRigTorqueHoldOn);
+  const KitId kits[] = {KIT_ELBOW, KIT_KNEE};
+  for (unsigned k = 0; k < 2; ++k) {
+    const MotionLimits lim = stage_limits(STAGE_RIG_FULL, kits[k], 3.0f);
+    TEST_ASSERT_TRUE(lim.tau_nm <= 2.0f + 1e-4f);
+    SafetyInput in = {};
+    in.state = STATE_ASSIST;
+    in.stage = STAGE_RIG_FULL;
+    in.feedback_valid = true;
+    in.tau_limit_nm = 3.0f;
+    in.tau_request_nm = 3.0f;
+    in.q_rad = deg_to_rad(40.0f);
+    const SafetyOutput out = safety_evaluate(in);
+    TEST_ASSERT_TRUE(out.tau_final_nm <= 2.0f + 1e-4f);
+    SafetyOutput live = out;
+    live.motor_disable = false;
+    live.rig_stage = true;
+    live.tau_cap_nm = 3.0f;
+    live.tau_final_nm = 3.0f;
+    act_test_reset();
+    hal_test_reset();
+    safety_reset_kill_edge();
+    safety_command(live);
+    TEST_ASSERT_TRUE(act_last_tau_cmd() <= 2.0f + 1e-4f);
+  }
+  // Ceiling 3.0 still applies off the rig hold.
+  SafetyInput human = {};
+  human.state = STATE_ASSIST;
+  human.stage = STAGE_HUMAN_VOLUNTEER;
+  human.feedback_valid = true;
+  human.tau_limit_nm = 8.0f;
+  human.tau_request_nm = 5.0f;
+  TEST_ASSERT_FLOAT_WITHIN(1e-3f, 3.0f, safety_evaluate(human).tau_final_nm);
+}
+
+void test_motor_disable_is_conditional(void) {
+  const DeviceState live[] = {STATE_ARMED, STATE_ASSIST, STATE_HOLD, STATE_RETURN};
+  for (unsigned i = 0; i < 4; ++i) {
+    SafetyInput in = {};
+    in.state = live[i];
+    in.feedback_valid = true;
+    in.tau_limit_nm = kMountTorqueCeilingNm;
+    in.tau_request_nm = 1.0f;
+    in.q_rad = deg_to_rad(40.0f);
+    const SafetyOutput out = safety_evaluate(in);
+    TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(out.fault));
+    TEST_ASSERT_FALSE(out.motor_disable);
+  }
+  const DeviceState off[] = {STATE_BOOT, STATE_IDLE, STATE_CALIBRATE, STATE_FAULT};
+  for (unsigned i = 0; i < 4; ++i) {
+    SafetyInput in = {};
+    in.state = off[i];
+    in.feedback_valid = true;
+    in.tau_limit_nm = kMountTorqueCeilingNm;
+    if (off[i] == STATE_FAULT) in.latched_fault = FAULT_ESTOP;
+    const SafetyOutput out = safety_evaluate(in);
+    TEST_ASSERT_TRUE(out.motor_disable);
+    TEST_ASSERT_TRUE(out.tau_final_nm == 0.0f);
+  }
+  SafetyInput faulted = {};
+  faulted.state = STATE_ASSIST;
+  faulted.feedback_valid = true;
+  faulted.estop_fault = true;
+  faulted.tau_limit_nm = kMountTorqueCeilingNm;
+  faulted.tau_request_nm = 1.0f;
+  const SafetyOutput kill = safety_evaluate(faulted);
+  TEST_ASSERT_TRUE(kill.motor_disable);
+  TEST_ASSERT_TRUE(kill.tau_final_nm == 0.0f);
+}
+
+// Fault-coast: latched fault, torque exactly 0. Start at the far D-030
+// assisted-range end at the OVERSPEED trip and coast to the hard stop.
+// 1 kHz ZOH, 0x009 every fb_ms. Horizontal gravity is 0 and must stay
+// <= 2 rad/s. The 1.0 N·m gravity case is reported and excluded by the
+// horizontal-rig rule.
+static float sim12_fault_coast(KitId id, const KitParams& kit, float speed, int dir,
+                               float grav_nm, float fb_ms) {
+  const float J = sim12_inertia(id);
+  const float dt = 0.0002f;
+  const float ctrl = 0.001f;
+  const float fb = fb_ms * 0.001f;
+  const float q_start = (dir > 0) ? ((id == KIT_KNEE) ? deg_to_rad(8.0f) : deg_to_rad(3.0f))
+                                  : ((id == KIT_KNEE) ? deg_to_rad(87.0f) : deg_to_rad(117.0f));
+  const float hard = (dir > 0) ? kit.q_hard_max : kit.q_hard_min;
+  float q = q_start;
+  float qd = speed * static_cast<float>(dir);
+  float q_fb = q;
+  float qd_fb = qd;
+  float tau_zoh = 0.0f;
+  float t = 0.0f;
+  float t_ctrl = 0.0f;
+  float t_fb = fb;
+  const float grav = grav_nm * static_cast<float>(dir);
+  const int steps = static_cast<int>(4.0f / dt);
+  for (int i = 0; i < steps; ++i) {
+    if (t + 1.0e-9f >= t_fb) {
+      q_fb = q;
+      qd_fb = qd;
+      t_fb += fb;
+    }
+    if (t + 1.0e-9f >= t_ctrl) {
+      SafetyInput in = {};
+      in.state = STATE_FAULT;
+      in.feedback_valid = true;
+      in.latched_fault = FAULT_OVERSPEED;
+      in.tau_limit_nm = kMountTorqueCeilingNm;
+      in.tau_request_nm = kMountTorqueCeilingNm * static_cast<float>(dir);
+      in.q_soft_min = kit.q_soft_min;
+      in.q_soft_max = kit.q_soft_max;
+      in.mount_play_deg = kit.mount_play_deg;
+      in.q_rad = q_fb;
+      in.qd_rad_s = qd_fb;
+      const SafetyOutput out = safety_evaluate(in);
+      TEST_ASSERT_EQUAL_INT(FAULT_OVERSPEED, static_cast<int>(out.fault));
+      TEST_ASSERT_TRUE(out.tau_final_nm == 0.0f);
+      TEST_ASSERT_TRUE(out.motor_disable);
+      tau_zoh = out.tau_final_nm;
+      TEST_ASSERT_TRUE(tau_zoh == 0.0f);
+      t_ctrl += ctrl;
+    }
+    qd += ((tau_zoh + grav) / J) * dt;
+    q += qd * dt;
+    t += dt;
+    if ((dir > 0 && q >= hard) || (dir < 0 && q <= hard)) {
+      return (qd < 0.0f) ? -qd : qd;
+    }
+  }
+  TEST_FAIL_MESSAGE("fault-coast did not reach the hard stop");
+  return 0.0f;
+}
+
+void test_sim12_fault_coast(void) {
+  const KitId ids[] = {KIT_ELBOW, KIT_KNEE};
+  const KitParams kits[] = {kKitElbow, kKitKnee};
+  const float trips[] = {2.0f, kKneeHumanStageCeilingRadS};
+  const float periods[] = {1.0f, 2.0f, 5.0f};
+  float grav_peak_elbow = 0.0f;
+  float grav_peak_knee = 0.0f;
+  for (unsigned k = 0; k < 2; ++k) {
+    for (int dir = -1; dir <= 1; dir += 2) {
+      for (unsigned p = 0; p < 3; ++p) {
+        const float horiz =
+            sim12_fault_coast(ids[k], kits[k], trips[k], dir, 0.0f, periods[p]);
+        TEST_ASSERT_TRUE(horiz <= 2.0f + 1.0e-3f);
+        const float loaded =
+            sim12_fault_coast(ids[k], kits[k], trips[k], dir, 1.0f, periods[p]);
+        if (k == 0 && loaded > grav_peak_elbow) grav_peak_elbow = loaded;
+        if (k == 1 && loaded > grav_peak_knee) grav_peak_knee = loaded;
+      }
+    }
+  }
+  // Gravity-coast impact is above the 2 rad/s stop sizing. P1-11 / P1-14
+  // exclude it: the rig stays horizontal (gravity ~ 0).
+  TEST_ASSERT_FLOAT_WITHIN(0.05f, 8.545f, grav_peak_elbow);
+  TEST_ASSERT_FLOAT_WITHIN(0.05f, 2.989f, grav_peak_knee);
+  char msg[96];
+  snprintf(msg, sizeof msg, "SIM-12 gravity coast elbow %.3f knee %.3f rad/s",
+           static_cast<double>(grav_peak_elbow), static_cast<double>(grav_peak_knee));
+  TEST_MESSAGE(msg);
+}
+
 void test_arm_refusal_held_until_logged(void) {
   ArmRefusalHold serial = {};
   arm_refusal_set(&serial, FAULT_LIMIT_UNVERIFIED);
@@ -832,6 +1007,9 @@ int main(int argc, char** argv) {
   RUN_TEST(test_mount_play_pull_in);
   RUN_TEST(test_assisted_range_is_unopposed_when_slow);
   RUN_TEST(test_sim12_wall_stops_before_hard_stop);
+  RUN_TEST(test_rig_hold_clamps_rig_full_command);
+  RUN_TEST(test_motor_disable_is_conditional);
+  RUN_TEST(test_sim12_fault_coast);
   RUN_TEST(test_arm_refusal_held_until_logged);
   return UNITY_END();
 }

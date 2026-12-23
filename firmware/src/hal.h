@@ -50,6 +50,13 @@ bool hal_can_send_rtr(uint32_t id);
 // Inactivate pending TX mailboxes (CODE 0b1000) and clear their IFLAG.
 // Called on the transition into kill, not on every disabled tick.
 void hal_can_abort_tx(void);
+// IF-08 TX_HOLD. Native tests keep frames pending on an otherwise ACKing
+// bus. The Teensy path stores the flag; the bench hold is driver-off.
+void hal_can_set_tx_hold(bool hold);
+// Test-build mailbox read-back for P1-11 row 13. CODE 8 is TX_INACTIVE.
+int hal_can_mailbox_n(void);
+int hal_can_mailbox_code(int index);
+bool hal_can_mailbox_iflag(int index);
 // Abort, then send. One shot. A second call aborts the frame just queued.
 bool hal_can_send_urgent(uint32_t id, const uint8_t* data, uint8_t len);
 // Last send: 0 ok, 1 write failure, 2 TX overflow, 3 bus-off,
