@@ -132,6 +132,17 @@ void test_if08_commands(void) {
   }
   cmd = comms_parse("FAULT_INJECT NOPE");
   TEST_ASSERT_FALSE(cmd.ok);
+  cmd = comms_parse("FAULT_INJECT TX_HOLD");
+  TEST_ASSERT_TRUE(cmd.ok);
+  TEST_ASSERT_EQUAL_INT(INJECT_TX_HOLD, static_cast<int>(cmd.inject));
+#ifdef BUYN_ENABLE_FAULT_INJECT
+  cmd = comms_parse("CAN MB");
+  TEST_ASSERT_TRUE(cmd.ok);
+  TEST_ASSERT_EQUAL_INT(CMD_CAN_MB, static_cast<int>(cmd.id));
+#else
+  cmd = comms_parse("CAN MB");
+  TEST_ASSERT_FALSE(cmd.ok);
+#endif
 }
 
 int main(int argc, char** argv) {

@@ -15,6 +15,8 @@
 static FlexCAN_T4<CAN1, RX_SIZE_256, TX_SIZE_16> g_can;
 static bool g_can_up = false;
 static int g_link = 0;
+static bool g_tx_hold = false;
+static uint64_t g_tx_held = 0;
 
 static uint8_t mailbox_count(void) {
   uint32_t n = FLEXCANb_MAXMB_SIZE(FLEXCAN1_BASE);
@@ -24,18 +26,14 @@ static uint8_t mailbox_count(void) {
 
 static bool tx_code(uint32_t code) { return (code & 0x8u) != 0u; }
 
-static int find_inactive_tx(void) {
-  const uint8_t n = mailbox_count();
-  for (uint8_t i = 0; i < n; ++i) {
-    if (FLEXCAN_get_code(FLEXCAN1_MBn_CS(i)) == FLEXCAN_MB_CODE_TX_INACTIVE) return i;
-  }
-  return -1;
-}
-
 static uint16_t pending_tx_count(void) {
   const uint8_t n = mailbox_count();
   uint16_t pending = 0;
   for (uint8_t i = 0; i < n; ++i) {
+    if ((g_tx_held & (1ull << i)) != 0) {
+      ++pending;
+      continue;
+    }
     const uint32_t code = FLEXCAN_get_code(FLEXCAN1_MBn_CS(i));
     if (tx_code(code) && code != FLEXCAN_MB_CODE_TX_INACTIVE) ++pending;
   }
@@ -56,12 +54,14 @@ static void inactivate_pending_tx(void) {
   for (uint8_t i = 0; i < n; ++i) {
     const uint32_t cs = FLEXCAN1_MBn_CS(i);
     const uint32_t code = FLEXCAN_get_code(cs);
-    if (!tx_code(code) || code == FLEXCAN_MB_CODE_TX_INACTIVE) continue;
+    const bool held = (g_tx_held & (1ull << i)) != 0;
+    if (!held && (!tx_code(code) || code == FLEXCAN_MB_CODE_TX_INACTIVE)) continue;
     FLEXCAN1_MBn_CS(i) =
         (cs & ~FLEXCAN_MB_CS_CODE_MASK) | FLEXCAN_MB_CS_CODE(FLEXCAN_MB_CODE_TX_INACTIVE);
     if (i < 32u) clear1 |= (1ul << i);
     else clear2 |= (1ul << (i - 32u));
   }
+  g_tx_held = 0;
   if (clear1 != 0u) FLEXCANb_IFLAG1(FLEXCAN1_BASE) = clear1;
   if (clear2 != 0u) FLEXCANb_IFLAG2(FLEXCAN1_BASE) = clear2;
   FLEXCANb_IMASK1(FLEXCAN1_BASE) = imask1;
@@ -91,9 +91,45 @@ static bool can_write(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
   // Mailbox-only. Do not call the queueing write() when every TX
   // mailbox is busy: that would hide the frame in txBuffer.
   __disable_irq();
-  const int slot = find_inactive_tx();
+  int slot = -1;
+  const uint8_t nmb = mailbox_count();
+  for (uint8_t i = 0; i < nmb; ++i) {
+    if ((g_tx_held & (1ull << i)) != 0) continue;
+    if (FLEXCAN_get_code(FLEXCAN1_MBn_CS(i)) == FLEXCAN_MB_CODE_TX_INACTIVE) {
+      slot = static_cast<int>(i);
+      break;
+    }
+  }
+  // Hold must not overflow into CAN_TX while the operator reaches the e-stop.
+  // Reuse a held mailbox so at least one frame stays pending.
+  if (slot < 0 && g_tx_hold) {
+    for (uint8_t i = 0; i < nmb; ++i) {
+      if ((g_tx_held & (1ull << i)) != 0) {
+        slot = static_cast<int>(i);
+        break;
+      }
+    }
+  }
   int reported = 0;
-  if (slot >= 0) reported = g_can.write(static_cast<FLEXCAN_MAILBOX>(slot), msg);
+  if (slot >= 0 && g_tx_hold) {
+    // Hold loads the mailbox and leaves CODE TX_INACTIVE so the frame
+    // stays pending without transmitting. RX keeps running, so the
+    // emulator can keep feeding 0x009, heartbeat, and 0x017.
+    uint32_t cs = FLEXCAN1_MBn_CS(slot);
+    cs = (cs & ~FLEXCAN_MB_CS_CODE_MASK) | FLEXCAN_MB_CS_CODE(FLEXCAN_MB_CODE_TX_INACTIVE);
+    FLEXCAN1_MBn_CS(slot) = cs;
+    FLEXCAN1_MBn_ID(slot) = msg.id;
+    uint32_t w0 = 0;
+    uint32_t w1 = 0;
+    for (uint8_t b = 0; b < 4; ++b) w0 = (w0 << 8) | msg.buf[b];
+    for (uint8_t b = 4; b < 8; ++b) w1 = (w1 << 8) | msg.buf[b];
+    FLEXCAN1_MBn_WORD0(slot) = w0;
+    FLEXCAN1_MBn_WORD1(slot) = w1;
+    g_tx_held |= (1ull << slot);
+    reported = 1;
+  } else if (slot >= 0) {
+    reported = g_can.write(static_cast<FLEXCAN_MAILBOX>(slot), msg);
+  }
   const uint32_t esr1 = FLEXCANb_ESR1(FLEXCAN1_BASE);
   const uint32_t ecr = FLEXCANb_ECR(FLEXCAN1_BASE);
   const uint16_t pending = pending_tx_count();
@@ -184,6 +220,34 @@ bool hal_can_send_rtr(uint32_t id) { return can_write(id, nullptr, 8, true); }
 void hal_can_abort_tx(void) {
   if (!g_can_up) return;
   inactivate_pending_tx();
+}
+
+void hal_can_set_tx_hold(bool hold) {
+  // Test builds only. Production compiles FAULT_INJECT out, so this is a no-op.
+  // Hold does not freeze the controller: RX stays up so 0x009 and the
+  // heartbeat keep arriving while TX mailboxes stay pending.
+#ifdef BUYN_ENABLE_FAULT_INJECT
+  g_tx_hold = hold;
+  if (!hold) g_tx_held = 0;
+#else
+  (void)hold;
+  g_tx_hold = false;
+  g_tx_held = 0;
+#endif
+}
+
+int hal_can_mailbox_n(void) { return static_cast<int>(mailbox_count()); }
+
+int hal_can_mailbox_code(int index) {
+  if (index < 0 || index >= hal_can_mailbox_n()) return 0;
+  if ((g_tx_held & (1ull << index)) != 0) return 12;  // held, reported as TX_DATA
+  return static_cast<int>(FLEXCAN_get_code(FLEXCAN1_MBn_CS(index)));
+}
+
+bool hal_can_mailbox_iflag(int index) {
+  if (index < 0 || index >= hal_can_mailbox_n()) return false;
+  if (index < 32) return (FLEXCANb_IFLAG1(FLEXCAN1_BASE) & (1ul << index)) != 0;
+  return (FLEXCANb_IFLAG2(FLEXCAN1_BASE) & (1ul << (index - 32))) != 0;
 }
 
 bool hal_can_send_urgent(uint32_t id, const uint8_t* data, uint8_t len) {

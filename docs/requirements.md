@@ -107,7 +107,7 @@ t_ms,state,kit,angle_deg,q_des_deg,vel_dps,torque_cmd_nm,torque_est_nm,emg_raw,e
 
 D-005 column order is unchanged ahead of `fault`. `vbus_v` (volts) and `ibus_a` (amperes) are the latest `0x017` sample. A missing or stale sample is `nan` in the log, not 0. A numeric 0 is a real sample. They are there so the bypass bench can name the sag next to the fault token (QA S2-2).
 
-The `fault` column is `none` or a reason token. Tokens: `ARM_HOLDOFF_PRECHARGE` ([D-026](decisions/D-026.md)), `NO_HEARTBEAT`, `BYPASS_OPEN` ([D-028](decisions/D-028.md)), `BUS_STALE`, `LIMIT_UNVERIFIED`, `LIMIT_MISMATCH`, `LIMIT_NO_REPLY` ([D-019](decisions/D-019.md)), `LIMIT_KIT` ([D-030](decisions/D-030.md), kit `tau_max` or `mount_play_deg` outside the pre-v7 ceiling). `LIMIT_MISMATCH` and `LIMIT_NO_REPLY` are reserved until the current-limit read-back exists. T2 passes only on a real `LIMIT_MISMATCH`; the stub never emits it. See `tests/t2_limit_mismatch.md`.
+The `fault` column is `none` or a reason token. Tokens: `ARM_HOLDOFF_PRECHARGE` ([D-026](decisions/D-026.md)), `NO_HEARTBEAT`, `BYPASS_OPEN` ([D-028](decisions/D-028.md)), `BUS_STALE`, `LIMIT_UNVERIFIED`, `LIMIT_MISMATCH`, `LIMIT_NO_REPLY` ([D-019](decisions/D-019.md)), `LIMIT_KIT` ([D-030](decisions/D-030.md), kit `tau_max` or `mount_play_deg` outside the 3.0 N·m IF-06 / D-030 ceiling). `LIMIT_MISMATCH` and `LIMIT_NO_REPLY` are reserved until the current-limit read-back exists. T2 passes only on a real `LIMIT_MISMATCH`; the stub never emits it. See `tests/t2_limit_mismatch.md`.
 
 | Command | Effect |
 |---|---|

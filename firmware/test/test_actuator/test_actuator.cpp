@@ -338,6 +338,132 @@ void test_error_passive_pending_latches(void) {
   TEST_ASSERT_EQUAL_INT(FAULT_CAN_TX, static_cast<int>(passive.fault));
 }
 
+static void expect_no_pending_nonzero_torque(void) {
+  TEST_ASSERT_EQUAL_INT(0, hal_test_pending_tx());
+  for (int i = 0; i < hal_test_tx_mailbox_n(); ++i) {
+    TEST_ASSERT_EQUAL_INT(8, hal_test_tx_mailbox_code(i));
+    TEST_ASSERT_FALSE(hal_test_tx_mailbox_iflag(i));
+    if (hal_test_tx_mailbox_id(i) != can_simple_id(kCanCmdSetTorque)) continue;
+    float tau = 1.0f;
+    uint8_t raw[4];
+    for (int b = 0; b < 4; ++b) raw[b] = hal_test_tx_mailbox_byte(i, b);
+    memcpy(&tau, raw, 4);
+    TEST_ASSERT_TRUE(tau == 0.0f);
+  }
+}
+
+static void queue_nonzero_via_safety(void) {
+  SafetyInput live_in = assist_in();
+  live_in.tau_request_nm = 1.1f;
+  live_in.tau_limit_nm = kMountTorqueCeilingNm;
+  live_in.stage = STAGE_HUMAN_VOLUNTEER;
+  SafetyOutput live = safety_evaluate(live_in);
+  TEST_ASSERT_FALSE(live.motor_disable);
+  TEST_ASSERT_TRUE(live.tau_final_nm > 0.0f);
+  hal_can_set_tx_hold(true);
+  safety_command(live);
+  TEST_ASSERT_TRUE(hal_test_pending_tx() >= 1);
+  bool saw_nonzero = false;
+  for (int i = 0; i < hal_test_tx_mailbox_n(); ++i) {
+    if (hal_test_tx_mailbox_code(i) != 12) continue;
+    if (hal_test_tx_mailbox_id(i) != can_simple_id(kCanCmdSetTorque)) continue;
+    float tau = 0.0f;
+    uint8_t raw[4];
+    for (int b = 0; b < 4; ++b) raw[b] = hal_test_tx_mailbox_byte(i, b);
+    memcpy(&tau, raw, 4);
+    if (tau != 0.0f) saw_nonzero = true;
+  }
+  TEST_ASSERT_TRUE(saw_nonzero);
+}
+
+void test_kill_edge_with_frames_pending(void) {
+  queue_nonzero_via_safety();
+  SafetyInput kill_in = assist_in();
+  kill_in.estop_fault = true;
+  const SafetyOutput killed = safety_evaluate(kill_in);
+  TEST_ASSERT_TRUE(killed.motor_disable);
+  TEST_ASSERT_TRUE(killed.tau_final_nm == 0.0f);
+  TEST_ASSERT_EQUAL_INT(FAULT_ESTOP, static_cast<int>(killed.fault));
+  safety_command(killed);
+  TEST_ASSERT_TRUE(hal_test_abort_count() >= 1);
+  TEST_ASSERT_TRUE(act_last_tau_cmd() == 0.0f);
+  expect_no_pending_nonzero_torque();
+
+  // DISARM / IDLE kill, again with a nonzero frame queued through safety_command.
+  safety_reset_kill_edge();
+  hal_test_reset();
+  act_test_reset();
+  queue_nonzero_via_safety();
+  SafetyInput idle = assist_in();
+  idle.state = STATE_IDLE;
+  const SafetyOutput disarmed = safety_evaluate(idle);
+  TEST_ASSERT_TRUE(disarmed.motor_disable);
+  safety_command(disarmed);
+  TEST_ASSERT_TRUE(act_last_tau_cmd() == 0.0f);
+  expect_no_pending_nonzero_torque();
+}
+
+void test_estop_kill_beats_rx_loss_while_feedback_held(void) {
+  // Emulator keeps 0x009 fresh. TX_HOLD does not stop RX. After 30 ms the
+  // link is still up, then e-stop latches ESTOP, not CAN_TIMEOUT.
+  feed(0.0f, 0.0f, 1000u);
+  act_set_expecting(true, 1000u);
+  act_note_time(1000u);
+  TEST_ASSERT_EQUAL_INT(ZERO_OK, static_cast<int>(act_cmd_zero(true, KIT_ELBOW, 1000u)));
+
+  SafetyInput armed = assist_in();
+  armed.state = STATE_ARMED;
+  armed.stage = STAGE_RIG_BRINGUP;
+  armed.feedback_valid = true;
+  armed.can_expecting = true;
+  armed.feedback_age_ms = 0.0f;
+  SafetyOutput live = safety_evaluate(armed);
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(live.fault));
+  TEST_ASSERT_FALSE(live.motor_disable);
+  safety_command(live);
+
+  hal_can_set_tx_hold(true);
+  live.tau_final_nm = 0.0f;
+  live.tau_cap_nm = kRigTorqueHoldNm;
+  live.rig_stage = true;
+  safety_command(live);
+  TEST_ASSERT_TRUE(hal_test_pending_tx() >= 1);
+
+  feed(0.0f, 0.0f, 31000u);
+  act_note_time(31000u);
+  TEST_ASSERT_FALSE(act_link_lost());
+  armed.feedback_age_ms = act_feedback_age_ms();
+  armed.can_timeout = act_link_lost();
+  TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(safety_evaluate(armed).fault));
+
+  armed.estop_fault = true;
+  const SafetyOutput killed = safety_evaluate(armed);
+  TEST_ASSERT_EQUAL_INT(FAULT_ESTOP, static_cast<int>(killed.fault));
+  TEST_ASSERT_TRUE(killed.tau_final_nm == 0.0f);
+  safety_command(killed);
+  TEST_ASSERT_EQUAL_INT(FAULT_ESTOP, static_cast<int>(killed.fault));
+  TEST_ASSERT_TRUE(act_last_tau_cmd() == 0.0f);
+  TEST_ASSERT_EQUAL_INT(0, hal_test_pending_tx());
+
+  // Hold must survive more writes than there are mailboxes.
+  safety_reset_kill_edge();
+  hal_test_reset();
+  act_test_reset();
+  feed(0.0f, 0.0f, 1000u);
+  TEST_ASSERT_EQUAL_INT(ZERO_OK, static_cast<int>(act_cmd_zero(true, KIT_ELBOW, 1000u)));
+  armed.estop_fault = false;
+  armed.can_timeout = false;
+  armed.feedback_age_ms = 0.0f;
+  live = safety_evaluate(armed);
+  TEST_ASSERT_FALSE(live.motor_disable);
+  safety_command(live);
+  hal_can_set_tx_hold(true);
+  const int nmb = hal_test_tx_mailbox_n();
+  for (int i = 0; i < nmb; ++i) safety_command(live);
+  TEST_ASSERT_EQUAL_INT(nmb, hal_test_pending_tx());
+  TEST_ASSERT_EQUAL_INT(0, hal_can_link_fault());
+}
+
 void test_inf_torque_is_zero(void) {
   TEST_ASSERT_TRUE(act_cmd_torque(INFINITY));
   TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, act_last_tau_cmd());
@@ -368,6 +494,8 @@ int main(int argc, char** argv) {
   RUN_TEST(test_gear_ratio_and_sign);
   RUN_TEST(test_cmd_zero_disarmed_armed_stale);
   RUN_TEST(test_zero_boot_kit_stillness);
+  RUN_TEST(test_kill_edge_with_frames_pending);
+  RUN_TEST(test_estop_kill_beats_rx_loss_while_feedback_held);
   RUN_TEST(test_inf_torque_is_zero);
   return UNITY_END();
 }

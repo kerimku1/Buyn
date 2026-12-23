@@ -194,6 +194,8 @@ void hal_test_set_ack(bool ack) { g_ack = ack; }
 
 void hal_test_set_tx_hold(bool hold) { g_hold = hold; }
 
+void hal_can_set_tx_hold(bool hold) { g_hold = hold; }
+
 void hal_test_set_error_passive(bool on) { g_err_passive = on; }
 
 int hal_test_tx_mailbox_n(void) { return kTxMb; }
@@ -208,7 +210,22 @@ bool hal_test_tx_mailbox_iflag(int index) {
   return g_mb[index].iflag;
 }
 
+uint32_t hal_test_tx_mailbox_id(int index) {
+  if (index < 0 || index >= kTxMb) return 0;
+  return g_mb[index].frame.id;
+}
+
+uint8_t hal_test_tx_mailbox_byte(int index, int byte_index) {
+  if (index < 0 || index >= kTxMb) return 0;
+  if (byte_index < 0 || byte_index >= 8) return 0;
+  return g_mb[index].frame.data[byte_index];
+}
+
 int hal_test_pending_tx(void) { return pending_tx(); }
+
+int hal_can_mailbox_n(void) { return kTxMb; }
+int hal_can_mailbox_code(int index) { return hal_test_tx_mailbox_code(index); }
+bool hal_can_mailbox_iflag(int index) { return hal_test_tx_mailbox_iflag(index); }
 
 int hal_test_abort_count(void) { return g_aborts; }
 

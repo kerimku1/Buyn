@@ -97,7 +97,7 @@ Live transitions (QA-T-S08, QA-T-S09):
 
 ## Safety checks
 
-The supervisor runs after the controller. Faults latch. A disabled or faulted tick sends 0 N·m and a disable frame together. `motor_disable` stays set, so the wire torque on this image is 0.
+The supervisor runs after the controller. Faults latch. `motor_disable` is false only in `ARMED`, `ASSIST`, `HOLD`, or `RETURN` with no latch. IDLE, DISARM, CALIBRATE, FAULT, and RESET set it. A disabled or faulted tick sends 0 N·m and a disable frame together. The kill edge (the transition into that disable) inactivates pending TX mailboxes.
 
 | # | Check | Condition | Action | Code | REQ | This branch |
 |---|---|---|---|---|---|---|
@@ -106,7 +106,7 @@ The supervisor runs after the controller. Faults latch. A disabled or faulted ti
 | 3 | Comms | no feedback for 20 ms once the driver expects frames, or invalid feedback while armed | torque 0, disable | `CAN_TIMEOUT` | 14 | wired. Reported under `ESTOP` when both are true. Expecting starts only while armed and CAN is up |
 | 4 | Soft wall | q past the pulled-in soft stop | restoring torque, never outward, ≤ mount ceiling | — | 10 | live at `eff_soft` |
 | 5 | Angle fault | 3° past the pulled-in soft stop | torque 0 | `ANGLE_LIMIT` | 10 | live |
-| 6 | Torque clamp | always | clamp to min(effective tau, mount ceiling) | — | 3/4 | live. Ceiling is 2.0 N·m (D-030 pre-v7) |
+| 6 | Torque clamp | always | clamp to min(effective tau, mount ceiling) | — | 3/4 | live. Ceiling is 3.0 N·m (IF-06 / D-030). Rig setpoint stays ≤ 2.0 N·m |
 | 7 | Torque rate | always | dτ/dt ≤ 50 N·m/s | — | — | not applied |
 | 8 | Speed | \|q̇\| > trip | trip faults | `OVERSPEED` | 6 | live. Trip = min(1.3× effective omega, 2.0 rad/s). Knee trip is 0.65 rad/s at every stage, including the rig (D-024). Commanded knee speed clamps at 0.585 rad/s |
 | 9 | Motor error / temp | driver flag or over temp | torque 0 | `MOTOR_ERR` | — | not applied |
@@ -144,11 +144,11 @@ Medical advice relayed by the PM. **Not frozen.** These numbers wait on the QA H
 | Stage | Torque cap | Speed cap | Knee |
 |---|---|---|---|
 | `RIG_BRINGUP` (boot default) | ≤ 2 N·m | ≤ 2.0 rad/s | allowed |
-| `RIG_FULL` | kit `tau_max` (2.0 N·m pre-v7, D-030) | ≤ 2.0 rad/s | allowed |
+| `RIG_FULL` | kit `tau_max` 3.0 N·m, held at 2.0 N·m while `BUYN_RIG_HOLD_2NM` is on | ≤ 2.0 rad/s | allowed |
 | `HUMAN_FIRST` | ≤ 1 N·m | ≤ 0.5 rad/s (~30°/s) | no motion |
 | `HUMAN_VOLUNTEER` | ≤ 3 N·m, elbow only | ≤ 1.0 rad/s | no motion |
 
-Effective torque = min(kit `tau_max`, stage cap, SET LIMIT ceiling, mount ceiling 2.0 N·m). D-030 raises the mount ceiling to 3.0 N·m only after the v7 mount passes QA.
+Effective torque = min(kit `tau_max`, stage cap, SET LIMIT ceiling, mount ceiling 3.0 N·m, rig hold 2.0 N·m on every RIG stage while `BUYN_RIG_HOLD_2NM` is on). The firmware ceiling is not a rig setpoint. Per D-027, anything above 2.0 N·m waits until comm-loss testing has passed AND the Jan 12 pin/bearing gate has closed. Raw current stays ≤ 1.0 A until that gate.
 Effective speed = min(kit `omega_max`, stage cap).
 
 `SET LIMIT TAU` can only lower the stored ceiling. It starts at the actuator peak (22 N·m, REQ-05) so it does not bind until someone lowers it. A power cycle restores that ceiling. There is no command to raise it again; that is an open question for PM.
@@ -178,7 +178,7 @@ Knee stops follow D-008 (provisional, pending the medical partner). Extension ha
 | hard stops | −5°..125° (IF-06, PM confirmed) | extension 0°, flexion 95° (D-008, provisional) |
 | soft stops (D-016) | 0°..120° | 5°..90° |
 | effective soft stops (`mount_play_deg` 3.03) | 3.03°..116.97° | 8.03°..86.97° |
-| `tau_max` | 2.0 N·m pre-v7 (D-030; REQ-03 is 8) | 2.0 N·m pre-v7 (D-030; REQ-04 is 16) |
+| `tau_max` | 3.0 N·m (IF-06 / D-030; REQ-03 is 8) | 3.0 N·m (IF-06 / D-030; REQ-04 is 16) |
 | `omega_max` | 2.0 rad/s (REQ-06) | 2.0 rad/s |
 | assist ratio | 1.0 | 0.6 |
 | ADC center, ±150 (IF-03) | 2048 | 2816 |
@@ -235,13 +235,14 @@ Newline-terminated, case-sensitive.
 | `STATUS` | state, kit, fault, stage, calibration |
 | `LOG ON` / `LOG OFF` | CSV stream, header on ON |
 | `CAL START` | from IDLE or CALIBRATE, runs the §6 routine. Other states: `ERR cal state` |
-| `ARM` / `DISARM` | `ARM` is a one-shot request. `DISARM` refused |
+| `ARM` / `DISARM` | `ARM` is a one-shot request. `DISARM` from ARMED / ASSIST / HOLD / RETURN returns to IDLE and is a kill edge |
 | `SET TARGET <deg>` | stored; clamped to `q_min`..`q_max` when a kit is present, not to the soft stop (QA-T-S01 needs a target past the wall) |
 | `SET TIME <s>` / `SET HOLD <s>` | stored. Time must be > 0. The loop lengthens time to the speed cap. |
 | `SET LIMIT TAU <nm>` | lowers the session ceiling only |
 | `SET STAGE <RIG_BRINGUP\|RIG_FULL\|HUMAN_FIRST\|HUMAN_VOLUNTEER>` | IDLE only, logged |
 | `RESET` | clears a latch only when the cause is gone |
-| `FAULT_INJECT <CAN_TIMEOUT\|ANGLE\|OVERSPEED\|EMG_BAD\|KIT>` | parsed; ignored unless `BUYN_ENABLE_FAULT_INJECT` |
+| `FAULT_INJECT <CAN_TIMEOUT\|ANGLE\|OVERSPEED\|EMG_BAD\|KIT\|HB_STOP\|BUS_SAG\|TX_HOLD>` | parsed; ignored unless `BUYN_ENABLE_FAULT_INJECT`. `TX_HOLD` holds TX mailboxes pending and leaves RX running |
+| `CAN MB` | test builds only (`BUYN_ENABLE_FAULT_INJECT`). Dumps mailbox CODE, IFLAG, last torque, and the latched fault |
 | `ZERO` | IDLE only, elbow or knee, fresh sample, `|qd| <= 0.05 rad/s`. Stores raw turns as 0° in RAM for this boot. `ERR ZERO armed` / `stale` / `no feedback` / `kit` / `moving` otherwise |
 
 ## Tests
