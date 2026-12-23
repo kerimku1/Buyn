@@ -44,7 +44,7 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | RIG stage trip / planned peak (stop strength and regen only) | 2.0 / 1.6 rad/s | 2.0 / 1.6 rad/s |
 | Human stage at the trip, 3 Nm held (Winter, 90 kg / 1.90 m, worst case): overtravel / peak stop torque / worst cuff | trip 1.0: 0.57° / 18.1 Nm / 15.5 kPa (80 kg: 0.53° / 16.7 Nm / 14.3 kPa) | trip 0.9: 1.04° / 33.2 Nm / 19.2 kPa (80 kg at 1.0: 1.04° / 33.1 Nm / 19.1 kPa) |
 | Max trip speed with every cuff ≤ 20 kPa (80 kg / 90 kg) | 1.51 / 1.36 rad/s | 1.05 / **0.94** rad/s (knee at trip 1.0 fails for 90 kg: 21.1 kPa) |
-| Stop pin (adjustable block, 10° index holes at r = 40 mm) | Ø5 × 16, hardened (HRC 58–62), 1 pin | same |
+| Stop pin (adjustable block, 10° index holes at r = 40 mm) | Ø5 × 16, hardened (HRC 58–62), 2 pins | same |
 | Stop block / tab / lobe | Four unique blocks, 30 × 21 × 12 mm, one solid each. SB-ELB-EXT, SB-ELB-FLX, SB-KNE-FLX have the 3.50 mm face offset machined in and are clamped by 2× M4×20 + ISO 4032 nut + washer. SB-KNE-EXT is on the grid, 2× M4×16 into the block. Tab w = 16 mm; lobe R = 53 mm | each block fits only its own stop (key boss) |
 | Proximal lever length (axis → end) | 180 mm | 230 mm |
 | Distal lever length (axis → end) | 230 mm | 350 mm |
@@ -54,11 +54,19 @@ Owner: Buyn Mechanical → for Buyn Software (`kit_params` struct). **Draft:** e
 | Kit distal mass + COM (est.) | 0.23 kg @ 0.12 m | 0.35 kg @ 0.19 m |
 | Rig dummy mass + COM | 1.8 kg @ 0.17 m (≈ 3 Nm) | 2.5 kg @ 0.26 m (≈ 6.4 Nm) → 5 kg @ 0.26 m only after G6 (gravity 5 × 9.81 × 0.26 = 12.75 Nm, below the REQ-04 16 Nm cap) |
 | Software torque limit (REQ-03/04) | ≤ 8 Nm | ≤ 16 Nm |
+| Mount torque ceiling (IF-06) | **3.0 N·m** | **3.0 N·m** |
+| `mount_play_deg` (total, contact to contact) | **3.03** | **3.03** |
 | Max gravity torque, rig (+ kit mass), limb horizontal | 3.00 Nm (3.27 Nm) | 12.75 Nm (13.41 Nm); 2.5 kg rig 6.38 Nm (7.03 Nm) |
 | Max gravity torque, human (Winter 80 kg, 1.80 m) (+ kit) | forearm + hand 3.12 Nm (3.39 Nm) | shank + foot 12.14 Nm (12.78 Nm) |
 | Regen power lowering under gravity, P = T·ω, before losses: 1.0 / 1.6 rad/s (1.6 = rig planned peak) (rig + kit) | 3.3 W / 5.2 W | 13.4 W / 21.4 W |
 | Regen power, human + kit: 1.0 / 1.6 rad/s | 3.4 W / 5.4 W | 12.8 W / 20.4 W |
-| Regen bound if the limb back-drives at the torque limit: 1.0 / 1.6 rad/s | 8.0 W / 12.8 W | 16.0 W / 25.6 W |
+| Regen bound if the limb back-drives at the torque limit: 1.0 / 1.6 rad/s | 3.0 W / 4.8 W | 3.0 W / 4.8 W |
+
+The mount torque ceiling (IF-06, D-030) is **3.0 N·m** on both kits. That is the value Software compiles after this mount passes QA. Until then SW PR3 holds the firmware ceiling at 2.0 N·m. A kit value above 3.0 refuses ARM. `mount_play_deg` missing, negative, or NaN also refuses ARM. The 8 N·m and 22 N·m figures are Phase 2 only. Until the comm-loss test has been run, the rig stays at or under **2 N·m**, with no powered stop strikes. The static proof for this mount is **6.0 N·m**, with the ≤ 0.05° slip check and the teardown. The 2,093 N strike and a bushing safety factor of at least 2 both stay open. Together with the stop-block 1.98 mm web (shear-out SF 1.66 on the 240 MPa shear allowable), they gate any powered hard-stop strike and anything above 3.0 N·m. No powered hard-stop strike is allowed until all three reach SF ≥ 2.
+
+`mount_play_deg` is the total output lash, contact to contact, **3.03°** on both kits. It stays at 3.03° until a rig measurement replaces it. The bore clearance alone is about **1.35°** contact to contact; 3.03° also stacks the position and the PCD on both sides, so it is the conservative number. D-030 already sets the build-ready assisted range at elbow 3.0–117.0° and knee 8.0–87.0°. The hard stops do not move. This sheet does not change the 3.03° value. Software pulls each soft limit in by this total, on top of the 5° margin. Firmware refuses ARM if the field is missing, negative, or NaN. Zero is allowed. The rig measurement is: take up one way, zero, take up the other way, and record the full difference.
+
+The 6.0 N·m proof and anything above 2 N·m wait on two OPEN rows. The actuator bearing needs C0 ≥ 3,880 N. The actuator pin needs a SteadyWin material statement. The 6.0 N·m proof needs yield ≥ 631 MPa, which is ≥ 20 HRC on ASTM A370 Table 2 with yield taken as 0.87 of the tensile value (20 HRC is 760 MPa ultimate, 0.87 × 760 = 661 MPa). The strike row stays ≥ 1,191 MPa, or ≥ 43 HRC. At 2 N·m the Hertz yield need is 365 MPa, which any steel pin meets, so a rig run at ≤ 2 N·m with no strike is not blocked by these two rows. The 2,093 N strike and a bushing safety factor of at least 2 both stay open (GFM-1012-06 is SF 1.91 at 2,093 N). Together with the stop-block 1.98 mm web (shear-out SF 1.66 on the 240 MPa shear allowable), they gate any powered hard-stop strike and anything above 3.0 N·m (D-030). No powered hard-stop strike is allowed until all three reach SF ≥ 2. A ≤ 2 N·m run is still gated by D-026, the bench-config route, and the comm-loss test. Owner: ME. Deadline: 12 Jan OpenELAB visit.
 
 Soft limits in the table are per D-016. Elbow 0° / 120° and knee 5° / 90° each sit 5° inside the hard stops. REQ-02 knee usable range is 5°–90° (D-022). REQ-01 is unchanged. Knee 0° is not a soft limit; that would need the hard stop moved.
 

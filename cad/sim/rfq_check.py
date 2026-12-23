@@ -23,7 +23,6 @@ FAMILIES = {
     "hub_distal": "plates",
     "hub_proximal_elbow": "plates",
     "hub_proximal_knee": "plates",
-    "output_spacer": "plates",
     "lever_elbow_proximal": "levers",
     "lever_elbow_distal": "levers",
     "lever_knee_proximal": "levers",
