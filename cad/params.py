@@ -16,6 +16,19 @@ PETG_DENSITY = 1.27e-6
 FOAM_DENSITY = 0.10e-6  # closed-cell pad, assumption
 PU_DENSITY = 1.20e-6
 AL_YIELD_MPA = 276.0
+# Steel output-adapter variant (D-038). New names only. The 6061 adapter is unchanged.
+# Governing yield is the lower guaranteed minimum of the two allowed steels:
+# GB/T 699-2015 grade 45, normalizing + quenching + tempering, sample d = 25 mm,
+# yield point >= 355 MPa. AISI 4140 Q&T at 28-32 HRC is higher, so 355 MPa governs.
+STEEL_ADAPTER_YIELD_MPA = 355.0
+STEEL_ADAPTER_DENSITY = 7.85e-6  # kg/mm^3
+STEEL_ADAPTER_E_MPA = 210000.0
+STEEL_ADAPTER_NU = 0.30
+STEEL_ADAPTER_RATING_NM = 8.0  # structural margin only
+STEEL_ADAPTER_PROOF_NM = 16.0  # 2x static calc check; physical proof stays 6.0 N·m
+STEEL_ADAPTER_HARDNESS_HRC = (28, 32)
+STEEL_ADAPTER_QTY = 2
+STEEL_ADAPTER_FINISH_UM = 2.0  # max coating thickness, micrometres, per surface
 
 # --- plate and IF-02 (mech_calcs §3–§4, M1) ---
 PLATE_T = 6.35  # 1/4" 6061-T651

@@ -630,6 +630,95 @@ def draw_adapter(folder, shape, svg_dir):
     _save_pdf(sh, folder, "output_adapter", svg_dir)
 
 
+def draw_adapter_steel(folder, shape, svg_dir):
+    """Same geometry as the 6061 adapter. Material, finish and cert notes differ."""
+    sh = _sheet("output_adapter_steel.svg", "Output adapter, steel")
+    _stamp(
+        sh,
+        "Output adapter, steel",
+        "4140 Q&T 28-32 HRC, or GB 45# Q&T. Yield >= 355 MPa.",
+        "Black oxide + oil, or zinc/nickel. Coating <= 0.002 mm.",
+        "Qty 2",
+        "X,Y from the joint axis.",
+    )
+    ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226, max_scale=3.2)
+    _circle(sh, ox, oy, scale, 0, 0, HUB_R, sw=0.55)
+    for x, y in IF02_BOLTS:
+        _circle(sh, ox, oy, scale, x, y, IF02_THREAD_D / 2.0, stroke="#1d4e89", sw=0.4)
+    for x, y in IF02_DOWELS:
+        _circle(sh, ox, oy, scale, x, y, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.45)
+    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#111", sw=0.45)
+    for x, y in _flange_xy():
+        _circle(sh, ox, oy, scale, x, y, OUTPUT_BOLT_D / 2.0, stroke="#1d4e89", sw=0.35)
+    for x, y in _flange_dowels():
+        _circle(sh, ox, oy, scale, x, y, FLANGE_DOWEL_HOLE_D / 2.0, stroke="#111", sw=0.4)
+    _overall(sh, ox, oy, scale, shape.BoundingBox())
+    rows = _if02_rows(False, IF02_THREAD_D, "M4 insert drill", IF02_DOWEL_D, "IF-02 dowel press")
+    rows += [(x, y, OUTPUT_BOLT_D, "M3 flange") for x, y in _flange_xy()]
+    rows += [(x, y, FLANGE_DOWEL_HOLE_D, "actuator pin hole") for x, y in _flange_dowels()]
+    y = _table(sh, 252, 14, rows, "Holes to machine")
+    y = _lines(
+        sh,
+        252,
+        y + 1,
+        "Critical",
+        [
+            "Disc Ø64.00. Thickness 8.35 mm.",
+            "Same solid as the 6061 adapter.",
+            "Bolts on a 40.00 mm square,",
+            "(±20, ±20).",
+            "Dowels Ø4.00 press at",
+            "(+20, 0) and (0, −20).",
+            "Insert drill Ø4.20. Do not tap.",
+            "Flange: 6× Ø3.2 on Ø25",
+            "at 30° + k·60°.",
+            "Counterbore Ø5.7 × 2.3.",
+            "Three liner holes Ø7.00 H7",
+            "× 5.20 deep on Ø20.4",
+            "at 0°, 120°, 240°.",
+            "Position Ø0.20.",
+            "Ø1.50 vent, 3.0 mm outboard.",
+            "Centre Ø12.00 is machined.",
+            "Inspect H7 and the pilot",
+            "AFTER the finish.",
+        ],
+    )
+    _lines(
+        sh,
+        252,
+        y,
+        "Material, cert, rating",
+        [
+            "Primary: AISI 4140, Q&T,",
+            "28-32 HRC. Alternative:",
+            "GB 45# , Q&T. Mill cert",
+            "required at incoming.",
+            "Cert must show yield >= 355 MPa",
+            "and the hardness. Qty 2.",
+            "Finish: black oxide + oil, or",
+            "zinc/nickel, <= 0.002 mm so",
+            "H7 bores and the pilot hold.",
+            "8 N·m is structural margin",
+            "only. Operate at 3.0 N·m.",
+            "Physical proof stays 6.0 N·m.",
+        ],
+        fill="#9b1c1c",
+    )
+    _save_pdf(sh, folder, "output_adapter_steel", svg_dir)
+
+
+def export_steel() -> int:
+    """Write only the steel adapter RFQ folder. Does not rewrite the 6061 package."""
+    shape = prepare("output_adapter", model.output_adapter())
+    folder = RFQ / "output_adapter_steel"
+    folder.mkdir(parents=True, exist_ok=True)
+    _export_step(shape, folder / "output_adapter_steel.step")
+    with tempfile.TemporaryDirectory() as tmp:
+        draw_adapter_steel(folder, shape, Path(tmp))
+    print(f"Wrote {folder}")
+    return 0
+
+
 def draw_spacer(folder, shape, svg_dir):
     sh = _sheet("output_spacer.svg", "Output spacer, 2 mm")
     _stamp(sh, "IF-02 output spacer", f"{AL_MAT}, 2.00 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
@@ -1386,4 +1475,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--steel":
+        raise SystemExit(export_steel())
     raise SystemExit(main())
