@@ -299,7 +299,9 @@ Pins 5, 6, 18, 19 are Phase 2 hardware and are not wired in Phase 1 (`estop_isol
 | 10 | A 90° move on the rig. | Takes ≥ 1.5 s (≥ 1.84 s with the 0.8 × trip rule). Planned peak ≤ 1.6 rad/s. (S04, C02) | T ___ s peak ___ | ☐P ☐F |
 | 11 | Power-cycle the logic during FAULT. That power cycle is a re-arm: the Read-this-first bypass check passes before any torque. | Boots IDLE, driver re-initialised, no motion. (S08) | ___ | ☐P ☐F |
 | 12 | `SET STAGE HUMAN_VOLUNTEER`. | `ERR human stage locked`. | ___ | ☐P ☐F |
-| 13 | **CAN TX, driver off then on.** Scope or logic analyzer on CAN1. Boot with the driver unpowered. Restore 24 V. Force one fault tick (e-stop, then a second pass from `FAULT_INJECT`). | 0 N·m torque frame and IDLE axis-state frame on the wire. No FlexCAN ISR storm. Mailboxes are not stuck after the no-ACK window. | ___ | ☐P ☐F |
+| 13 | **CAN TX kill edge with frames pending.** Test build `BUYN_ENABLE_FAULT_INJECT`. Scope or logic analyzer on CAN1. ARM. `FAULT_INJECT TX_HOLD`, then power the driver off so TX mailboxes stay pending. Force a fault (e-stop). This row is the kill-edge re-run, not the boot/no-ACK check. | **No frame leaves after the kill edge.** Torque command **0.0f**. Fault latched. Mailboxes return to TX_INACTIVE, IFLAG clear. The 0 N·m frame may follow one in-flight frame. | ___ | ☐P ☐F |
+
+**Firmware ceiling vs rig setpoint.** The firmware mount ceiling is **3.0 N·m** (IF-06 / D-030). That is a ceiling, not a rig setpoint. Until comm loss is tested and the D-027 strike items close, the rig stays at **≤ 2.0 N·m** and **≤ 1.0 A** raw (Jan 12 pin/bearing gate).
 
 **Pass:** all rows P at both levels. **Fail:** any trip that fails to stop torque, any torque above the clamp. EMG false-trigger runs (E01, S07, S10) need electrodes and wait for P1-02 and P1-12.
 

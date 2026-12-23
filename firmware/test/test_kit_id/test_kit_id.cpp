@@ -95,9 +95,9 @@ void test_req10_soft_margin_inside_hard_stops(void) {
   TEST_ASSERT_TRUE(elbow_ext >= 5);
   TEST_ASSERT_TRUE(elbow_flex >= 5);
 
-  // D-030 pre-v7. REQ-03/04 stay 8/16; this image holds both kits at 2.0.
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 2.0f, kKitElbow.tau_max);
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 2.0f, kKitKnee.tau_max);
+  // D-030 / IF-06. REQ-03/04 stay 8/16; this image holds both kits at 3.0.
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.0f, kKitElbow.tau_max);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.0f, kKitKnee.tau_max);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.03f, kKitElbow.mount_play_deg);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.03f, kKitKnee.mount_play_deg);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 1.0f, kKitElbow.assist_ratio_max);
@@ -105,8 +105,8 @@ void test_req10_soft_margin_inside_hard_stops(void) {
 }
 
 void test_session_tau_cannot_exceed_kit_or_hardware(void) {
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.0f, kit_clamp_session_tau(100.0f, &kKitElbow));
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.0f, kit_clamp_session_tau(100.0f, &kKitKnee));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 3.0f, kit_clamp_session_tau(100.0f, &kKitElbow));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 3.0f, kit_clamp_session_tau(100.0f, &kKitKnee));
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.5f, kit_clamp_session_tau(1.5f, &kKitElbow));
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, kit_clamp_session_tau(-1.0f, &kKitElbow));
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, kit_clamp_session_tau(40.0f, nullptr));
@@ -114,11 +114,11 @@ void test_session_tau_cannot_exceed_kit_or_hardware(void) {
 
   KitParams high = kKitElbow;
   high.tau_max = 8.0f;
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.0f, kit_clamp_session_tau(100.0f, &high));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 3.0f, kit_clamp_session_tau(100.0f, &high));
   TEST_ASSERT_EQUAL_INT(FAULT_LIMIT_KIT, static_cast<int>(kit_arm_fault(&high)));
 
   KitParams ok = kKitElbow;
-  ok.tau_max = 2.0f;
+  ok.tau_max = 3.0f;
   TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(kit_arm_fault(&ok)));
   ok.tau_max = 1.0f;
   TEST_ASSERT_EQUAL_INT(FAULT_NONE, static_cast<int>(kit_arm_fault(&ok)));

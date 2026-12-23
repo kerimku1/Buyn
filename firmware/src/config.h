@@ -84,10 +84,11 @@ constexpr float kOmegaMaxRadS = 2.0f;         // REQ-06, both kits
 constexpr float kTauHardwarePeakNm = 22.0f;   // REQ-05, actuator absolute limit
 constexpr float kTauRateMaxNmPerS = 50.0f;    // safety check 7, no torque jerks
 constexpr float kTauBringupNm = 2.0f;         // RIG_BRINGUP torque cap; team safety rule 4
-// D-030 / PM-QA 17 Dec 2026. The v7 mount ceiling is 3.0 N·m after that
-// mount passes QA. This image stays at 2.0 N·m until that follow-up.
-// Do not raise this constant in place.
-constexpr float kMountTorqueCeilingNm = 2.0f;
+// D-030 / IF-06. 6061 mount, compile-time ceiling 3.0 N·m, proof 6.0 N·m.
+// Driver current_lim 1.5 A = 3.0 N·m at Kt 2.0. This is a ceiling, not a
+// rig setpoint: the rig stays at <= 2.0 N·m (and <= 1.0 A raw) until comm
+// loss is tested and the D-027 strike items close.
+constexpr float kMountTorqueCeilingNm = 3.0f;
 constexpr float kCanTimeoutMs = 20.0f;        // REQ-14, torque 0 well inside 50 ms
 
 // D-026 (docs/decisions/D-026.md): 1.5 s after the later of "power restored" and the first 0x001
@@ -135,8 +136,8 @@ constexpr uint32_t kCanCmdGetEncoder = 0x09u;   // pos [rev], vel [rev/s]
 // Cyclic 0x009 period. SIM-12 (1 kHz zero-order hold, 1.0 N·m outward)
 // stops inside the limits at 1, 2 and 5 ms. The rig sends 0x009 at
 // <= 5 ms (>= 200 Hz). Target is 1–2 ms. Slower is not a qualified build.
-// P1-11 and P1-14 keep gravity about the joint <= 1.0 N·m while the
-// 2.0 N·m ceiling applies. Full dummy gravity is above that ceiling.
+// P1-11 and P1-14 keep the rig horizontal (gravity about the joint ~ 0).
+// Full dummy gravity is above the 3.0 N·m ceiling.
 constexpr uint32_t kEncoderFbPeriodMaxMs = 5;
 constexpr uint32_t kEncoderFbPeriodTargetMs = 2;
 constexpr float kEncoderFbWorstS =
@@ -217,11 +218,10 @@ static_assert(kZeroMaxSpeedRadS > 0.0f, "ZERO stillness threshold");
 // Position spring at the pulled-in stop (emin/emax), not a static lead.
 constexpr float kWallKp = 200.0f;
 constexpr float kWallKd = 20.0f;
-// Stopping-curve accel, below the net decel of (2.0 − 1.0 N·m) / J so
+// Stopping-curve accel, below the net decel of (3.0 − 1.0 N·m) / J so
 // braking starts early enough for a 5 ms stale 0x009 sample.
-// Elbow J = 0.06173 → a_net ≈ 16.2, plan = a_net/4. Knee J = 0.357 →
-// a_net ≈ 2.80. mech_calcs.md §5.4. The curve does not oppose a
-// stationary or slow joint inside the D-030 assisted range.
+// Elbow J = 0.06173, knee J = 0.357. mech_calcs.md §5.4. The curve does
+// not oppose a stationary or slow joint inside the D-030 assisted range.
 constexpr float kStopCurveAccelElbow = 4.05f;
 constexpr float kStopCurveAccelKnee = 0.70f;
 constexpr float kTrackErrDeg = 25.0f;         // safety check 10

@@ -338,6 +338,62 @@ void test_error_passive_pending_latches(void) {
   TEST_ASSERT_EQUAL_INT(FAULT_CAN_TX, static_cast<int>(passive.fault));
 }
 
+void test_kill_edge_with_frames_pending(void) {
+  // Live tick: motor_disable false, kill false, frames can sit pending.
+  SafetyInput live_in = assist_in();
+  SafetyOutput live = safety_evaluate(live_in);
+  TEST_ASSERT_FALSE(live.motor_disable);
+  safety_command(live);
+  TEST_ASSERT_EQUAL_INT(0, hal_test_abort_count());
+
+  hal_can_set_tx_hold(true);
+  TEST_ASSERT_TRUE(act_cmd_torque(1.1f));
+  TEST_ASSERT_TRUE(hal_test_pending_tx() >= 1);
+  const int pending_before = hal_test_pending_tx();
+  TEST_ASSERT_TRUE(pending_before >= 1);
+
+  SafetyInput kill_in = assist_in();
+  kill_in.estop_fault = true;
+  const SafetyOutput killed = safety_evaluate(kill_in);
+  TEST_ASSERT_TRUE(killed.motor_disable);
+  TEST_ASSERT_TRUE(killed.tau_final_nm == 0.0f);
+  TEST_ASSERT_EQUAL_INT(FAULT_ESTOP, static_cast<int>(killed.fault));
+  safety_command(killed);
+
+  TEST_ASSERT_TRUE(hal_test_abort_count() >= 1);
+  TEST_ASSERT_TRUE(act_last_tau_cmd() == 0.0f);
+  // Hold still keeps the post-kill 0 N·m / IDLE frames pending. The stale
+  // 1.1 N·m frame must be gone: abort ran on the kill edge.
+  TEST_ASSERT_TRUE(hal_test_pending_tx() >= 1);
+  for (int i = 0; i < hal_test_tx_mailbox_n(); ++i) {
+    TEST_ASSERT_FALSE(hal_test_tx_mailbox_iflag(i));
+    const int code = hal_test_tx_mailbox_code(i);
+    TEST_ASSERT_TRUE(code == 8 || code == 12);
+  }
+  for (int i = 0; i < hal_test_tx_count(); ++i) {
+    TEST_ASSERT_FALSE(can_id_is_set_limits(hal_test_tx_id(i)));
+  }
+
+  // DISARM / IDLE is the same kill: motor_disable true, torque 0.
+  safety_reset_kill_edge();
+  hal_can_set_tx_hold(false);
+  SafetyInput armed = assist_in();
+  armed.state = STATE_ARMED;
+  SafetyOutput armed_out = safety_evaluate(armed);
+  TEST_ASSERT_FALSE(armed_out.motor_disable);
+  safety_command(armed_out);
+  hal_can_set_tx_hold(true);
+  TEST_ASSERT_TRUE(act_cmd_torque(0.0f));
+  TEST_ASSERT_TRUE(hal_test_pending_tx() >= 1);
+  SafetyInput idle = armed;
+  idle.state = STATE_IDLE;
+  const SafetyOutput disarmed = safety_evaluate(idle);
+  TEST_ASSERT_TRUE(disarmed.motor_disable);
+  safety_command(disarmed);
+  TEST_ASSERT_TRUE(act_last_tau_cmd() == 0.0f);
+  TEST_ASSERT_TRUE(hal_test_abort_count() >= 2);
+}
+
 void test_inf_torque_is_zero(void) {
   TEST_ASSERT_TRUE(act_cmd_torque(INFINITY));
   TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, act_last_tau_cmd());
@@ -368,6 +424,7 @@ int main(int argc, char** argv) {
   RUN_TEST(test_gear_ratio_and_sign);
   RUN_TEST(test_cmd_zero_disarmed_armed_stale);
   RUN_TEST(test_zero_boot_kit_stillness);
+  RUN_TEST(test_kill_edge_with_frames_pending);
   RUN_TEST(test_inf_torque_is_zero);
   return UNITY_END();
 }

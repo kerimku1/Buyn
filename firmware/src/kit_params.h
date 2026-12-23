@@ -88,7 +88,7 @@ static_assert(kKneeHumanTripCeilingRadS == kKneeHumanStageCeilingRadS,
               "D-024: human-stage ceiling is the trip ceiling");
 static_assert(knee_human_overspeed_trip(2.0f) == kKneeHumanStageCeilingRadS,
               "D-024: knee rig OVERSPEED trip is 0.65 rad/s");
-static_assert(kMountTorqueCeilingNm == 2.0f, "D-030: pre-v7 mount ceiling is 2.0 N·m");
+static_assert(kMountTorqueCeilingNm == 3.0f, "D-030 / IF-06: mount ceiling is 3.0 N·m");
 
 // IF-03 divider, 12-bit. Windows are +/- this many counts around adc_center.
 // Spec: >3900 NO_KIT, <200 KIT_SHORT, anything else outside a window
@@ -108,7 +108,7 @@ struct KitParams {
   float q_hard_max;
   float q_soft_min;    // software stop, rad, >= 5 deg inside the hard stop (REQ-10)
   float q_soft_max;
-  float tau_max;       // N·m. Held at the pre-v7 mount ceiling (D-030).
+  float tau_max;       // N·m. Held at the IF-06 / D-030 mount ceiling.
   float omega_max;     // rad/s (REQ-06)
   float m_distal;      // kg, distal mass for gravity comp. Provisional 0.
   float l_com;         // m, COM distance from the joint. Provisional 0.
@@ -137,8 +137,7 @@ constexpr KitParams kKitElbow = {
     deg_to_rad(static_cast<float>(kElbowHardMaxDeg)),
     deg_to_rad(static_cast<float>(kElbowSoftMinDeg)),
     deg_to_rad(static_cast<float>(kElbowSoftMaxDeg)),
-    // PM/QA 17 Dec 2026, D-030: 2.0 N·m until the v7 mount passes QA.
-    // REQ-03 stays 8 N·m. A follow-up raises this with the ceiling.
+    // D-030 / IF-06: 3.0 N·m. REQ-03 stays 8 N·m. Rig setpoint stays <= 2.0.
     kMountTorqueCeilingNm,
     kOmegaMaxRadS,
     0.0f,
@@ -158,8 +157,7 @@ constexpr KitParams kKitKnee = {
     deg_to_rad(static_cast<float>(kKneeHardMaxDeg)),
     deg_to_rad(static_cast<float>(kKneeSoftMinDeg)),
     deg_to_rad(static_cast<float>(kKneeSoftMaxDeg)),
-    // PM/QA 17 Dec 2026, D-030: 2.0 N·m until the v7 mount passes QA.
-    // REQ-04 stays 16 N·m. A follow-up raises this with the ceiling.
+    // D-030 / IF-06: 3.0 N·m. REQ-04 stays 16 N·m. Rig setpoint stays <= 2.0.
     kMountTorqueCeilingNm,
     kOmegaMaxRadS,
     0.0f,

@@ -137,6 +137,7 @@ FaultInject parse_inject(const char* name, bool* ok) {
   if (same(name, "KIT")) return INJECT_KIT;
   if (same(name, "HB_STOP")) return INJECT_HB_STOP;
   if (same(name, "BUS_SAG")) return INJECT_BUS_SAG;
+  if (same(name, "TX_HOLD")) return INJECT_TX_HOLD;
   *ok = false;
   return INJECT_NONE;
 }

@@ -162,8 +162,6 @@ float soft_wall_tau(float q, float qd, float emin, float emax, float tau_request
 
 SafetyOutput safety_evaluate(const SafetyInput& in) {
   SafetyOutput out = {};
-  out.motor_disable = true;
-
   FaultCode derived = in.other_fault;
   // Always consume, so a TX failure observed under a higher-priority
   // cause does not stay active and block RESET after that cause clears.
@@ -201,6 +199,14 @@ SafetyOutput safety_evaluate(const SafetyInput& in) {
   out.fault = latch.latched;
   out.reset_accepted = latch.reset_accepted;
   out.reinit_actuator = latch.reinit_actuator;
+
+  // Motor is live only while armed or in a motion state, with no latch
+  // and no accepted RESET. IDLE, CALIBRATE, FAULT, DISARM, and every
+  // kill path set motor_disable so the kill edge can fire with frames
+  // still pending. Torque on the wire is 0 whenever motor_disable is set.
+  const bool motor_live = latch.latched == FAULT_NONE && !latch.reset_accepted &&
+                          (in.state == STATE_ARMED || motion_state(in.state));
+  out.motor_disable = !motor_live;
 
   // Check 14 and the FAULT rule: torque is 0 unless a motion state is
   // healthy. The wall runs at the pulled-in soft limits.

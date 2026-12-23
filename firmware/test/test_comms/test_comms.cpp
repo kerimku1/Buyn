@@ -132,6 +132,9 @@ void test_if08_commands(void) {
   }
   cmd = comms_parse("FAULT_INJECT NOPE");
   TEST_ASSERT_FALSE(cmd.ok);
+  cmd = comms_parse("FAULT_INJECT TX_HOLD");
+  TEST_ASSERT_TRUE(cmd.ok);
+  TEST_ASSERT_EQUAL_INT(INJECT_TX_HOLD, static_cast<int>(cmd.inject));
 }
 
 int main(int argc, char** argv) {

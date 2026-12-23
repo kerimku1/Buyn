@@ -194,6 +194,8 @@ void hal_test_set_ack(bool ack) { g_ack = ack; }
 
 void hal_test_set_tx_hold(bool hold) { g_hold = hold; }
 
+void hal_can_set_tx_hold(bool hold) { g_hold = hold; }
+
 void hal_test_set_error_passive(bool on) { g_err_passive = on; }
 
 int hal_test_tx_mailbox_n(void) { return kTxMb; }

@@ -28,6 +28,7 @@ FaultCode g_latched = FAULT_NONE;
 bool g_log_on = false;
 bool g_reset_pulse = false;
 bool g_arm_pulse = false;
+bool g_disarm_pulse = false;
 bool g_cal_request = false;
 bool g_inject_event = false;
 bool g_hb_level = false;
@@ -135,7 +136,7 @@ void handle_cmd(const ParsedCmd& cmd) {
           "HELP | STATUS | LOG ON | LOG OFF | CAL START | ARM | DISARM\n"
           "SET TARGET <deg> | SET TIME <s> | SET HOLD <s> | SET LIMIT TAU <nm>\n"
           "SET STAGE <RIG_BRINGUP|RIG_FULL|HUMAN_FIRST|HUMAN_VOLUNTEER>\n"
-          "RESET | FAULT_INJECT <CAN_TIMEOUT|ANGLE|OVERSPEED|EMG_BAD|KIT|HB_STOP|BUS_SAG> | ZERO\n");
+          "RESET | FAULT_INJECT <CAN_TIMEOUT|ANGLE|OVERSPEED|EMG_BAD|KIT|HB_STOP|BUS_SAG|TX_HOLD> | ZERO\n");
       break;
     case CMD_STATUS:
       hal_serial_print("state=");
@@ -267,7 +268,15 @@ void handle_cmd(const ParsedCmd& cmd) {
       g_cal_request = true;
       break;
     case CMD_DISARM:
-      hal_serial_print("ERR not implemented\n");
+      // Kill path: leave ARMED / motion so the next tick sets motor_disable
+      // and the kill edge can abort pending TX.
+      if (g_state == STATE_ARMED || g_state == STATE_ASSIST || g_state == STATE_HOLD ||
+          g_state == STATE_RETURN) {
+        g_disarm_pulse = true;
+        reply_ok(true);
+      } else {
+        hal_serial_print("ERR DISARM state\n");
+      }
       break;
     case CMD_ZERO: {
       // IF-08: rig setup, IDLE only, and only on a fresh encoder sample.
@@ -297,6 +306,9 @@ void handle_cmd(const ParsedCmd& cmd) {
         if (cmd.inject == INJECT_HB_STOP) g_hb_hold = true;
         // BUS_SAG only lowers a fake 0x017 sample. It does not enable the motor.
         if (cmd.inject == INJECT_BUS_SAG) arm_gate_inject_sag(&g_gate, hal_micros());
+        // TX_HOLD keeps frames pending so P1-11 row 13 can fire the kill
+        // edge with mailboxes occupied. It does not enable the motor.
+        if (cmd.inject == INJECT_TX_HOLD) hal_can_set_tx_hold(true);
         hal_serial_print("INJECT\n");
       } else {
         reply_ok(false);
@@ -467,6 +479,13 @@ void loop() {
     arm_request = true;
     g_arm_pulse = false;
   }
+  if (g_disarm_pulse) {
+    g_disarm_pulse = false;
+    if (g_state == STATE_ARMED || g_state == STATE_ASSIST || g_state == STATE_HOLD ||
+        g_state == STATE_RETURN) {
+      g_state = STATE_IDLE;
+    }
+  }
   if (arm_request && g_state == STATE_IDLE) {
     const FaultCode why = arm_block_reason(now);
     if (why != FAULT_NONE) {
@@ -528,6 +547,7 @@ void loop() {
     arm_button_reset(&g_arm_button);
     kit_watch_release(&g_kit_watch);
     g_hb_hold = false;
+    hal_can_set_tx_hold(false);
     arm_gate_on_reset(&g_gate, now);
   }
 

@@ -15,6 +15,7 @@
 static FlexCAN_T4<CAN1, RX_SIZE_256, TX_SIZE_16> g_can;
 static bool g_can_up = false;
 static int g_link = 0;
+static bool g_tx_hold = false;
 
 static uint8_t mailbox_count(void) {
   uint32_t n = FLEXCANb_MAXMB_SIZE(FLEXCAN1_BASE);
@@ -104,6 +105,9 @@ static bool can_write(uint32_t id, const uint8_t* data, uint8_t len, bool rtr) {
     return false;
   }
   g_link = can_link_classify(esr1, ecr, reported, queued, static_cast<uint16_t>(TX_SIZE_16), pending);
+  // TX_HOLD does not change classify. Driver-off is what leaves mailboxes
+  // pending on the bench; the flag only records that the hook is armed.
+  (void)g_tx_hold;
   return g_link == 0;
 }
 
@@ -185,6 +189,8 @@ void hal_can_abort_tx(void) {
   if (!g_can_up) return;
   inactivate_pending_tx();
 }
+
+void hal_can_set_tx_hold(bool hold) { g_tx_hold = hold; }
 
 bool hal_can_send_urgent(uint32_t id, const uint8_t* data, uint8_t len) {
   hal_can_abort_tx();

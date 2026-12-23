@@ -27,13 +27,15 @@ void test_effective_torque_is_the_min(void) {
   expect_tau(STAGE_RIG_BRINGUP, KIT_ELBOW, 1.0f, 1.0f);     // SET LIMIT
   expect_tau(STAGE_RIG_BRINGUP, KIT_KNEE, open, 2.0f);      // stage, not knee 16
 
-  // D-030: kit tau_max and the mount ceiling are 2.0 until v7 passes QA.
-  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, open, 2.0f);
-  expect_tau(STAGE_RIG_FULL, KIT_KNEE, open, 2.0f);
-  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, 3.0f, 2.0f);        // ceiling, not the request
+  // D-030 / IF-06: kit tau_max and the mount ceiling are 3.0 N·m.
+  // RIG_BRINGUP stays 2.0 N·m: that is the rig setpoint, not the ceiling.
+  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, open, 3.0f);
+  expect_tau(STAGE_RIG_FULL, KIT_KNEE, open, 3.0f);
+  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, 3.0f, 3.0f);
+  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, 2.0f, 2.0f);        // SET LIMIT still lowers
 
   expect_tau(STAGE_HUMAN_FIRST, KIT_ELBOW, open, 1.0f);     // stage
-  expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, open, 2.0f); // ceiling binds under 3.0
+  expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, open, 3.0f); // stage cap equals ceiling
   expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, 1.0f, 1.0f); // SET LIMIT
 }
 
