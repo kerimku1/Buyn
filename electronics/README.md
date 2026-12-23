@@ -24,7 +24,7 @@ P2 is not built in Phase 1. Those rows stay **TBD-P2**. P1 is the rig.
 | Q1 | coil low-side transistor, ≥ 100 V | P1 |
 | Rbleed, Fbleed | D-021 PLACEHOLDER 2.7 Ω on 87a, then Littelfuse 0997004.WXN (D-023, 4 A, 58 V DC) in holder 0FHM0001SXJ. Not across the live bus | P1 |
 | XT30 cable | AMASS XT30PB(2+2)-M on the driver, XT30(2+2)-F on the cable. Pin order and price TBD | P1 |
-| D-026 | Precharge 20J10R with Panasonic EYP2BN082 in series, bypass F4 across both, MBR1645G for the bleed. Fit-if-needed. Default fit 20 December | fit-if-needed |
+| D-026 | Precharge 20J10R with SETsafe U18 TCO in series (D-033), Panasonic CB1-P-24V bypass across both with 30 Ω ±1 % 1 W coil dropper (D-034), MBR1645G for the bleed. Baseline per D-032 | baseline (D-032); hardware verification gate OPEN |
 | PS1b | Mean Well LRS-200-24, 24 V, 8.8 A. Phase 2 only, for the 7.14 A knee estimate | P2 |
 | U1 | Pololu D24V10F5 | P1 |
 | Cbuck | ≥ 33 µF, ≥ 50 V at the buck input | P1 |

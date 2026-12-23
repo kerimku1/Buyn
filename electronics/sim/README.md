@@ -15,7 +15,7 @@ Run `python3 electronics/sim/run_sims.py`.
 | ELE-05 | PROVISIONAL | Time to 1 V from 34 V: 470 uF 4.5 ms, 1000 uF 9.5 ms, 2200 uF 20.95 ms. Do not freeze 2.7 ohm until C is measured. |
 | ELE-06 | PROVISIONAL | Phase 2 only. Overhead 23.5 ms plus 9.5 ms decay is 33 ms at 1000 uF. Corner about 35.5 ms. |
 | ELE-07 | PROVISIONAL | Phase 2 only. Release with no new ARM edge leaves the relay open. See bringup.md R-1 through R-9. Not a transient run. |
-| ELE-08 | PROVISIONAL | Open NC #1 still cuts if Q1 is shorted. An open bleed is caught by H01 before every session. A welded NO is not given a pass. A stuck-open D-026 bypass (D-028) is caught by the coil-node check and by the EYP2BN082. Positive opening is the XB5AS8444 datasheet line (appendix K), confirmed on the unit. |
+| ELE-08 | PROVISIONAL | Open NC #1 still cuts if Q1 is shorted. An open bleed is caught by H01 before every session. A welded NO is not given a pass. A stuck-open D-026 bypass (D-028) is caught by the coil-node check and by the SETsafe U18. Positive opening is the XB5AS8444 datasheet line (appendix K), confirmed on the unit. |
 | ELE-09 | NOT RUN as a new model | Shunt setpoint 32.44 V and the 34 V ceiling are unchanged. Knee regen 0.71 J is added to the bleed energy. |
 | ELE-10 | RUN, mixed | `bus_current.csv`. At 2 N·m and 1.6 rad/s the bus current is 0.209 A (0.439 Ω) and 0.241 A (0.67 Ω), both under 6.5 A. At 16 N·m moving it is 5.087 A and 7.141 A. 7.141 A fails the LRS-150-24. Phase 2 uses LRS-200-24 (8.8 A). The 6 A and 30 A figures are provisional from the GIM6010-named manual. |
 | ELE-11 | PROVISIONAL | Netlist check. No new crossing was added. Pin 6 is not on 24V_MOTOR. H03 at 500 V DC is under the ADuM5000 and ISO1042 working figures already cited. |

@@ -112,7 +112,7 @@ Rules:
 
 1. **REQ-12** still means a press removes motor power with **no software involved**. **PROPOSAL, pending owner decision (no D-number yet), §3:** the motor bus is a relay NO contact (30–87) that opens when the coil loses power. NC #1 switches that coil. The mushroom does not carry the bus.
 2. **NC #2** is a separate contact block on the logic side only: Teensy pin 2 (`INPUT_PULLUP`) → NC #2 → logic GND. LOW = released (contact closed). HIGH = pressed **or** the sense wire is open, and firmware latches `ESTOP`. There is no NO sense contact. The two blocks stay galvanically separate; do not bridge the isolation barrier. The firmware latch is additional; it does not replace the NC #1 cut. This IF-04 pin 2 polarity / 2NC sense change is per D-007 (§3).
-3. The **7.5 A** fuse is the first device on the motor-bus side of the series Schottky, before the relay. When D-026 is fitted, pin 30 continues through Panasonic EYP2BN082 (D-028) and the 10 Ω precharge resistor, with the bypass contact across that pair. The coil and the D24V10F5 have their own **1 A** fuse at the PSU output, before that branch splits.
+3. The **7.5 A** fuse is the first device on the motor-bus side of the series Schottky, before the relay. Pin 30 continues through SETsafe U18 (D-033) and the 10 Ω precharge resistor, with the bypass contact across that pair. The coil and the D24V10F5 have their own **1 A** fuse at the PSU output, before that branch splits.
 4. Wire gauge: **18 AWG (minimum 20 AWG)** for 24 V motor power; 24–26 AWG for signals.
 5. PSU mains side: enclosed terminals, strain relief, earth connected. Nobody touches the mains side with power on.
 6. A **power LED** is on 24V_MOTOR (after the e-stop) so everyone can see if the motor rail is live.
