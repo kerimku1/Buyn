@@ -60,7 +60,7 @@ Press the igus GFM-1012-06 into the distal hub, flange toward the proximal hub. 
 
 Stack, from the Ø34 face: adapter, distal hub. Kit IF-02 dowels first, then four **M4×14** screws. The insert is seated flush with the outer face, seating depth 6.0 mm, and the screw engages that full 6.0 mm. The tip stays 0.70 mm inside. The adapter overhang is 0.7 mm above the Ø50 pilot and 4.0 mm above the Ø60 flat. The proximal hub uses the same M4×14 screws into the ring. Torque is in step 4.
 
-Stop blocks and the pin, one stop at a time. The pin is Ø5 × 16 hardened, through the lobe and 9.65 mm into the blind bore. The bore opens toward the hub. If the pin will not enter, the block is upside down.
+Stop blocks and both pins, one stop at a time. The primary pin is through-hardened ISO 8734-A / DIN 6325 Ø5×16, in the adopted hole. The second pin is WDS 662-20316, case-hardened, in the hole 10° behind the adopted pin. Each pin goes through the lobe and 9.65 mm into the blind bore. The bore opens toward the hub. If a pin will not enter, the block is upside down. A WDS pin in the primary hole is a reject.
 
 **Bolt length, do not swap them.** This is the PR #42 rule.
 
@@ -71,7 +71,7 @@ The elbow kit in the picture uses M4×20 on both stops. The knee extension block
 
 Seat **BP-01** on the tab before the block goes on. The bumper is 20 × 6.35 × 4.0 ± 0.1 mm, PU, Shore A about 90. Bond it with **Loctite 480** (toughened cyanoacrylate, rubber to metal). Full strength is 24 h per the TDS. It is load-path critical. Do not run a session on a bare tab.
 
-The stop pin is Ø5.00–5.02 in a bore Ø5.00 +0.02/0. The block end has a chamfer of at least 0.4 mm and a 0.25 mm axial vent flat on that end only, so the square end does not ride the fillet and the blind bore can vent. Wipe both parts with isopropyl. Put **Loctite 648 on the block end only** (the 9.65 mm that sits in the bore). Keep it off the lobe half and off the bumper side. Seat the chamfered end in the blind bore. After 24 h a 20 N axial tug, pulling the pin out of the block, must not move it. A pin that creeps out fails the check.
+Each stop pin, primary and second, is Ø5.00–5.02 in a bore Ø5.00 +0.02/0. The primary pin is the ISO 8734-A pin. The second pin is the WDS 662-20316 pin. The block end has a chamfer of at least 0.4 mm and a 0.25 mm axial vent flat on that end only, so the square end does not ride the fillet and the blind bore can vent. Wipe both parts with isopropyl. Put **Loctite 648 on the block end only** (the 9.65 mm that sits in the bore). Keep it off the lobe half and off the bumper side. Seat the chamfered end in the blind bore. After 24 h a 20 N axial tug, pulling the pin out of the block, must not move it. A pin that creeps out fails the check.
 
 Torque the stop bolts to **2.5 N·m** (mech_calcs §5.3, dry, K = 0.2). Then paint a torque stripe across the head and the block, and across the nut and the hub on the M4×20 stops.
 
