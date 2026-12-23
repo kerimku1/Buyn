@@ -100,7 +100,7 @@ Bring-up at 24 V, motor disabled: IRL540N gate **< 0.5 V**, and dump-resistor cu
 
 ## D-026 precharge, fit with the 20J10R (D-028)
 
-Pin 30 goes through Panasonic **EYP2BN082** (D-028) and Ohmite **20J10R** to the driver positive. The second F4 NO contact shorts that series pair. The bleed **MBR1645G** is anode at the driver and cathode at pin 30. Two on-delay channels, each from pin 30 only: **MFR-25FRF52-56K**, **UVR1H100MDD**, 1 MΩ bleed, 470 kΩ / 100 kΩ divider, 4.7 MΩ feedback, **TL431BCLP** with its own 15 kΩ bias, **LM393BIDR** (recommended 2–36 V), 22 kΩ pull-up, 15 kΩ gate-source, **IRLZ44NPbF**, and a **1N4148** from that capacitor to pin 30. The two MOSFETs are in series in the bypass coil return. Four 15 kΩ resistors in all. One more **MBR1645G** clamps the bypass coil.
+Pin 30 goes through SETsafe **U18** (D-033) and Ohmite **20J10R** to the driver positive. The Panasonic CB1-P-24V NO contact shorts that series pair. A 30 Ω ±1 % 1 W dropper is in series with the bypass coil. The bleed **MBR1645G** is anode at the driver and cathode at pin 30. Two on-delay channels, each from pin 30 only: **MFR-25FRF52-56K**, **Rubycon 100PK10MEFC5X11**, 1 MΩ bleed, 470 kΩ / 100 kΩ divider, 4.7 MΩ feedback, **TL431BCLP** with its own 15 kΩ bias, **LM393BIDR** (recommended 2–36 V), 22 kΩ pull-up, 15 kΩ gate-source, **IRLZ44NPbF**, and a **1N4148** from that capacitor to pin 30. The two MOSFETs are in series in the bypass coil return. Four 15 kΩ resistors in all. One more **MBR1645G** clamps the bypass coil.
 
 ## Logic power, Phase 1
 
