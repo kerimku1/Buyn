@@ -23,7 +23,7 @@ The PM owns this table and changes it only after a logged decision.
 | REQ-15 | Backdrivable | Joint can be moved by hand when unpowered | ME | QA-T-M04 |
 | REQ-16 | Electrical isolation | No conductive path between mains and skin electrodes during human tests | EE | QA-T-H03 |
 | REQ-17 | Total mass on limb | Elbow kit + module ≤ 1.2 kg; knee kit + module ≤ 1.6 kg (targets) | ME | QA-T-M05 |
-| REQ-18 | Budget | Phase 1 (rig, Shenzhen + US) ≤ $550; Phase 1+2 ≤ $700 (D-010) | PM | BOM |
+| REQ-18 | Budget | Phase 1 (rig, Shenzhen + US) ≤ $600 (D-037); Phase 1+2 ≤ $700 (D-010) | PM | BOM |
 | REQ-19 | Data logging | Angle, torque, EMG, state logged at ≥ 100 Hz | CS | QA-T-C03 |
 | REQ-20 | Hardware torque limit | For any human test, an output-torque limit independent of firmware, so a firmware fault cannot deliver the 22 Nm peak (provisional, D-009) | EE/ME | bench, before Human-Test Gate |
 

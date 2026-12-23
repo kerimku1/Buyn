@@ -27,7 +27,7 @@
 
 | Figure | Amount | Notes |
 |---|---:|---|
-| Phase 1 cap | **$550** | Shenzhen + US, parts only |
+| Phase 1 cap | **$600** | Shenzhen + US, parts only (D-037) |
 | Phase 1+2 cap | **$700** | Parts only; shipping, tax, tools, and travel are outside the cap |
 | Official Phase-1 total (PR #44) | **$482.94** | Week-1 snapshot **$456.95** + Anker 313 (A1229) **$25.99**. Under the $550 cap by **$67.06** |
 | Unpriced Phase-1 lines | not in $482.94 | 18 AWG motor wire (EE still flagged unverified), final 2NC e-stop part, 7.5 A and 1 A fuse holders, Q1 base/emitter resistors, some passives |
