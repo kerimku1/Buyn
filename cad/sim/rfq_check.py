@@ -28,6 +28,7 @@ FAMILIES = {
     "lever_knee_proximal": "levers",
     "lever_knee_distal": "levers",
     "output_adapter": "output_adapter",
+    "output_adapter_steel": "output_adapter_steel",
     "sb_elb_ext": "stop_blocks",
     "sb_elb_flx": "stop_blocks",
     "sb_kne_ext": "stop_blocks",
@@ -103,12 +104,22 @@ def main():
         for name, path in disk.items():
             if name in FAMILIES:
                 committed[name] = _solids_of(path)
+        # Same solid as the 6061 adapter. The drill-at-assembly check keys on output_adapter.
+        if "output_adapter_steel" in committed and "output_adapter_steel" not in fresh:
+            fresh["output_adapter_steel"] = fresh["output_adapter"]
         mem_fail = []
         export_rfq.check_release(prepared, mem_fail)
         fresh_fail = []
         export_rfq.check_release({name: _fuse(solids) for name, solids in fresh.items()}, fresh_fail)
         disk_fail = []
-        export_rfq.check_release({name: _fuse(solids) for name, solids in committed.items()}, disk_fail)
+        disk_shapes = {name: _fuse(solids) for name, solids in committed.items()}
+        if "output_adapter_steel" in disk_shapes and "output_adapter" not in disk_shapes:
+            disk_shapes["output_adapter"] = disk_shapes["output_adapter_steel"]
+        # check_release indexes the 6061 name. The steel file is the same solid.
+        release_shapes = dict(disk_shapes)
+        if "output_adapter" not in release_shapes and "output_adapter_steel" in release_shapes:
+            release_shapes["output_adapter"] = release_shapes["output_adapter_steel"]
+        export_rfq.check_release(release_shapes, disk_fail)
         for label, found in (
             ("in-memory", mem_fail),
             ("re-export", fresh_fail),

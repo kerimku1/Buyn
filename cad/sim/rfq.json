@@ -109,6 +109,13 @@
       "pass": true
     },
     {
+      "part": "output_adapter_steel",
+      "file": "cad/RFQ/output_adapter_steel/output_adapter_steel.step",
+      "bbox_delta_mm": 0.0,
+      "volume_delta_mm3": 0.0,
+      "pass": true
+    },
+    {
       "part": "sb_elb_ext",
       "file": "cad/RFQ/stop_blocks/sb_elb_ext.step",
       "bbox_delta_mm": 0.0,
