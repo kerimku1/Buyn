@@ -191,7 +191,7 @@ D-017’s first placeholder was 6.8 Ω. That value misses the about-45 ms tolera
 
 Due Dec 27. Part prices only: no shipping, no tax, lab stock excluded (D-010). Nothing is ordered. Lab stock is checked first on Jan 3.
 
-**Base (D-031, unchanged by PR #92):** Phase 1 **$545.91** of $550 ($4.09 headroom). Project **$684.25**, or **$694.25** with EE's $10 coil-switch hold ($5.75 under $700). None of the D-026 fit parts below are in these totals. D-027 says the D-026/D-028 parts pricing is pending from EE and is not part of that decision. Row 5b (M4 insert 12-pack, $4.51) is a mechanical line, not in either total until the Jan 3 check, and is not part of this delta.
+**Base (D-031, unchanged by PR #92):** Phase 1 **$545.91** of $550 ($4.09 headroom). Project **$684.25**, or **$694.25** with EE's $10 coil-switch hold ($5.75 under $700). None of the D-026 fit parts below are in these totals. D-027 says the D-026/D-028 parts pricing is pending from EE and is not part of that decision. **D-036 (PM ruling A, being logged 2026-12-23):** row 5b, the M4 insert 12-pack at $4.51, replaces the $11.99 kit (row 5), saving **$7.48**. This applies only if the M4×0.7 STI tap and install tool are in the lab on Jan 3. If they are not, fallback B is a yes/no question for Mukhamed.
 
 | Line | Part | Qty (buy) | Unit | Line total | Source | In D-031 totals? | Lab stock first? |
 |---|---|---:|---:|---:|---|---|---|
@@ -200,7 +200,20 @@ Due Dec 27. Part prices only: no shipping, no tax, lab stock excluded (D-010). N
 | D-034 bypass relay | Panasonic CB1-P-24V | 1 | $4.68 | $4.68 | Sager (BOM row) | No | Yes |
 | D-034 timing capacitors, 10 µF ±20 %, 100 V (replaces obsolete Nichicon UVR1H100MDD) | Rubycon 100PK10MEFC5X11 | 2 | $0.27 | $0.54 | DigiKey 1189-1709-ND (BOM row) | No | Yes |
 | D-034 coil dropper, 30 Ω ±1 %, 1 W, metal film | UNI-ROYAL MF01SFF300JA10, LCSC C20625255 | 20 (min. order) | $0.0125 | $0.25 | https://www.lcsc.com/product-detail/C20625255.html, loaded 2026-12-23 | No | Yes |
-| D-033 TCO fault-test load, test only | Ohmite HS25 2R2 J | 1 test | — | $0 counted | Not priced; not marked lab stock in the BOM | No | Not stated |
+| D-033 TCO fault-test load, test only. 2.2 Ω ±5 %, 25 W chassis mount | Ohmite HS25 2R2 J | 1 | $4.02 | $4.02 | https://www.lantronchips.com/product/ohmite-hs25-2r2-j (not an authorized distributor), loaded 2026-12-23. In stock: 822 | No | Not stated |
+| D-032 bleed diode and bypass-coil clamp. 16 A, 45 V | onsemi MBR1645G, LCSC C232403 | 2 | $1.4095 | $2.82 | https://www.lcsc.com/product-detail/C232403.html | No | No |
+| D-032 timing-cap reset diodes, one per channel. 75 V, Vf 1 V at 10 mA | Vishay 1N4148TR, LCSC C84412 | 20 (min. order; 2 used) | $0.0270 | $0.54 | https://www.lcsc.com/product-detail/C84412.html | No | LAB STOCK, confirm Jan 3 |
+| D-032 series MOSFETs, two channels. 55 V | Infineon IRLZ44NPBF, LCSC C38774 | 2 | $0.7592 | $1.52 | https://www.lcsc.com/product-detail/C38774.html | No | No |
+| D-032 references, one per channel. B grade ±0.5 %, TO-92 | TI TL431BCLP, LCSC C1575567 | 2 | $1.4061 | $2.81 | https://www.lcsc.com/product-detail/C1575567.html. Stock 5 | No | No |
+| D-032 comparators, one per channel. SOIC-8 | TI LM393BIDR, LCSC C2865059 | 5 (min. order; 2 used) | $0.1018 | $0.51 | https://www.lcsc.com/product-detail/C2865059.html | No | No |
+| D-032 SOIC-8 to DIP adapters, one per LM393BIDR | Adafruit 1212, 6-pack | 1 pack | $2.95 | $2.95 | https://www.adafruit.com/product/1212 | No | No |
+| D-032 timer resistor 56 kΩ ±1 %, 0.25 W, one per channel | Yageo MFR-25FTE52-56K, LCSC C173031 | 50 (min. order; 2 used) | $0.0155 | $0.78 | https://www.lcsc.com/product-detail/C173031.html | No | LAB STOCK, confirm Jan 3 |
+| D-032 timer resistor 470 kΩ ±1 %, 0.25 W, one per channel | Yageo MFR-25FTE52-470K, LCSC C173019 | 50 (min. order; 2 used) | $0.0179 | $0.90 | https://www.lcsc.com/product-detail/C173019.html | No | LAB STOCK, confirm Jan 3 |
+| D-032 timer resistor 100 kΩ ±1 %, 0.25 W, one per channel | Yageo MFR-25FRF52-100K, LCSC C1740093 | 50 (min. order; 2 used) | $0.0196 | $0.98 | https://www.lcsc.com/product-detail/C1740093.html | No | LAB STOCK, confirm Jan 3 |
+| D-032 timer resistor 4.7 MΩ ±1 %, 0.25 W, one per channel | Yageo MFR-25FRF52-4M7, LCSC C3438862 | 20 (min. order; 2 used) | $0.0362 | $0.72 | https://www.lcsc.com/product-detail/C3438862.html | No | LAB STOCK, confirm Jan 3 |
+| D-032 timer resistor 1 MΩ ±1 %, 0.25 W, one per channel | Yageo MFR-25FRF52-1M, LCSC C1740782 | 50 (min. order; 2 used) | $0.0197 | $0.99 | https://www.lcsc.com/product-detail/C1740782.html | No | LAB STOCK, confirm Jan 3 |
+| D-032 timer resistor 22 kΩ ±1 %, 0.25 W, one per channel | Yageo MFR-25FRF52-22K, LCSC C1744116 | 50 (min. order; 2 used) | $0.0189 | $0.95 | https://www.lcsc.com/product-detail/C1744116.html | No | LAB STOCK, confirm Jan 3 |
+| D-032 timer resistor 15 kΩ ±1 %, 0.25 W, two per channel | Yageo MFR-25FRF52-15K, LCSC C1741515 | 50 (min. order; 4 used) | $0.0171 | $0.86 | https://www.lcsc.com/product-detail/C1741515.html | No | LAB STOCK, confirm Jan 3 |
 
 **Dropper candidates** (all 30 Ω ±1 %, metal film, through-hole; a ±5 % part is not acceptable):
 
@@ -210,20 +223,28 @@ Due Dec 27. Part prices only: no shipping, no tax, lab stock excluded (D-010). N
 | UNI-ROYAL MFR01SF300JA10 | [C58702](https://www.lcsc.com/product-detail/C58702.html) | 1 W | 20 | $0.0246 | $0.49 | 900 |
 | TyoHM RN1WS30ΩFT/BA1 | [C385373](https://www.lcsc.com/product-detail/C385373.html) | 1 W | 20 | $0.0268 | $0.54 | 1980 |
 
-Pages loaded 2026-12-23 (Asia/Saigon). DigiKey and Mouser pages did not load from here. The dropper must still measure 29.7–30.3 Ω and be marked ±1 %, 1 W at incoming inspection.
+Pages loaded 2026-12-23 (Asia/Saigon). DigiKey and Mouser pages did not load from here. The dropper must still measure 29.7–30.3 Ω and be marked ±1 %, 1 W at incoming inspection. If the C20625255 parts arrive marked ±5 %, they are rejected and the TyoHM RN1WS30ΩFT/BA1 (C385373, $0.54 for 20) is the fallback, which adds $0.29.
 
-**Scenarios** (dropper at the cheapest candidate, $0.25):
+Notes on the added rows (all pages loaded 2026-12-23, Asia/Saigon):
+- The 56 kΩ and 470 kΩ rows are Yageo MFR-25**FTE**52 (±1 %, 0.25 W, ±50 ppm). The BOM names MFR-25FRF52 (±1 %, 0.25 W, ±100 ppm). Same value, tolerance and power.
+- LCSC minimum orders are counted in full, as for the U18 and the dropper.
+- Not in the scenario rows: the Ohmite HS25 33R J bypass-check load (D-026). The same seller lists it at $5.17, but the page says price and stock must be verified. **If it is bought, add $5.17 to every B and B' row** (B after D-036 becomes $576.48, $26.48 over $550). The D-026 fit has no 100 nF capacitors; the 100 nF rows in this BOM are Phase 2 (D-012). The U18 clip has no part number or price. The plates for the test loads are lab stock.
 
-| Scenario | Added | Phase 1 | vs $550 | Project, no hold | Project, with $10 hold | vs $700 |
-|---|---:|---:|---|---:|---:|---|
-| A. All found in lab stock on Jan 3 | $0.00 | $545.91 | $4.09 under | $684.25 | $694.25 | $5.75 under (with hold) |
-| B. None found; buy all | $11.53 | **$557.44** | **$7.44 over** | $695.78 | **$705.78** | $4.22 under (no hold); **$5.78 over** (with hold) |
+**Scenarios** (dropper at the cheapest candidate, $0.25; line totals rounded to the cent):
 
-Scenario B arithmetic: $4.71 + $1.35 + $4.68 + $0.54 + $0.25 = $11.53. If the dropper is found in lab stock but the other four are not, B is +$11.28: Phase 1 $557.19 ($7.19 over), project $695.53, or $705.53 with the hold ($5.53 over).
+| Scenario | Added | Phase 1 | vs $550 | Project, no hold | vs $700 | Project, with $10 hold | vs $700 |
+|---|---:|---:|---|---:|---|---:|---|
+| A. All found in lab stock on Jan 3 | $0.00 | $545.91 | $4.09 under | $684.25 | $15.75 under | $694.25 | $5.75 under |
+| B. None found; buy all, before D-036 | +$32.88 | **$578.79** | **$28.79 over** | **$717.13** | **$17.13 over** | **$727.13** | **$27.13 over** |
+| B. None found; buy all, after D-036 (−$7.48) | +$25.40 | **$571.31** | **$21.31 over** | **$709.65** | **$9.65 over** | **$719.65** | **$19.65 over** |
+| B'. B minus the jellybeans marked lab stock (1N4148 and the seven resistor lines, $6.72), before D-036 | +$26.16 | **$572.07** | **$22.07 over** | **$710.41** | **$10.41 over** | **$720.41** | **$20.41 over** |
+| B'. Same, after D-036 (−$7.48) | +$18.68 | **$564.59** | **$14.59 over** | **$702.93** | **$2.93 over** | **$712.93** | **$12.93 over** |
 
-**Scenario B is over the Phase 1 $550 cap, and over the $700 cap if the $10 hold stays.** If the Jan 3 check releases the hold, the project stays under $700 ($695.78). No cuts are proposed; no safety part is removed. How to close the gap is a PM decision (A/B).
+Scenario B arithmetic: the earlier $11.53 (20J10R $4.71 + U18 $1.35 + CB1-P $4.68 + Rubycon $0.54 + dropper $0.25) plus the added rows $21.35 = $32.88.
 
-Not in this delta: the other D-026 fit parts (MBR1645G ×2, 1N4148, IRLZ44N, TL431BCLP, LM393BIDR, Adafruit 1212, timer resistors) have no price in the BOM. The BYPASS_OPEN coil-injector switch is covered by the $10 hold until Jan 3.
+**Every buy-new scenario is over the Phase 1 $550 cap and over the $700 project cap, before and after D-036, with or without the $10 hold.** After D-036, scenario B is $21.31 over $550 and B' is $14.59 over $550. Scenario A stays under both caps. No cuts are proposed; no safety part is removed. How to close the gap is a PM decision (A/B).
+
+The BYPASS_OPEN coil-injector switch is covered by the $10 hold until Jan 3.
 
 ## Lookup notes
 
