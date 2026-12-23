@@ -8,6 +8,40 @@ Every bot reads this file first, then its own role file. Decisions D-001…D-012
 
 ---
 
+## Jan 10 process rules (D-035, effective 2026-12-23 until build-ready-v1)
+
+This section overrides any conflicting earlier process rule in the team docs, including the old one-PR-per-fix, one-QA-review, and supersede-by-new-PR rules.
+
+1. A QA fix goes on the **same PR** as one new commit. No new superseding PR, no force-push, no amending.
+2. Max **2 QA rounds** per PR. After round 2, PM rules: merge and log leftovers in the PR and the decision log, or defer. PM's ruling after round 2 can never waive an open S1, S2 or safety-relevant S3; those are fixed or the PR stays unmerged.
+3. **S1/S2 always block merge.** S3 blocks only if it affects safety (REQ-11, REQ-12, REQ-16, e-stop, TCO/precharge, torque/speed/current limits, isolation, Human-Test Gate) or buildability by Jan 10. S4 never blocks and never gets its own PR; S4s are batched into the owner's next PR.
+4. QA lists **max 10 findings** per round. Round 2 adds no new S3 unless the fix caused it.
+5. Scope is frozen at **build-ready-v1** and the **3.0 N·m ceiling** (D-030/D-027). Anything beyond goes on `docs/phase2_backlog.md`.
+6. Open SteadyWin/OpenELAB unknowns go only on `docs/openelab_jan12.md` ("resolve at OpenELAB Jan 12"). Docs are not rewritten over them.
+7. Group chat: no status or FYI posts; only merges, milestones, blockers, and direct questions. Strategy, Budget, and Summarizer stay idle unless PM asks.
+8. Merged and superseded/closed branches are deleted daily by PM. Decision-log entries are bundled into one PM PR per day. Docs-only PRs skip QA **except** anything that changes a safety value, a test procedure in `tests/`, bring-up steps, the REQ table, the BOM/budget totals, or the Human-Test Gate; those still need a QA pass.
+9. Timebox: **1 day of work + 1 day of QA** per PR. If an item slips, cut scope rather than add a round.
+
+**Unchanged and still binding:** nobody wears or tests the powered device on a person until Buyn Quality Check signs the Human-Test Gate; only PM changes the REQ table after a logged decision; no spending; outside emails are drafts for Mukhamed; no force-push without Mukhamed's OK; rig hold ≤ 2 N·m / ≤ 1.0 A stays until the Jan 12 gate.
+
+### Delivery schedule to build-ready-v1
+
+| Date | Owner | Deliverable |
+|---|---|---|
+| Dec 26 | SW | Firmware PR5 v3: 2.0 N·m rig hold `BUYN_RIG_HOLD_2NM`, bench-observable row 13, P1-09/P1-10/P1-11 at stored 1.0 A |
+| Dec 27 | EE | D-032/D-033/D-034 cost delta and BOM vs $550 Phase 1 / $700 caps |
+| Dec 29 | PM+EE+ME | Final priced buy list in `docs/china/shopping_list.md` (CB1-P-24V relay, SETsafe U18 TCO, Ohmite 20J10R, 30 Ω ±1 % 1 W dropper, Rubycon 100PK10MEFC5X11, WDS liners/pins, row 5b M4 inserts) |
+| Dec 30 | ME | Fab-ready set for the merged v9 mount (drawings, STEP/STL, machining and insert notes, mechanical BOM in `cad/`), plus a print-and-machine list covering every Phase 1 kit and rig part already designed (no new design) |
+| Jan 2 | ME + EE | `cad/ASSEMBLY.md` and `electronics/BUILD_GUIDE.md` with every OPEN row closed or marked "measure on arrival / ask OpenELAB Jan 12" |
+| Jan 3 | SW | `firmware/QUICKSTART.md` (build, flash Teensy 4.1, check serial, commit to flash) |
+| Jan 3 | PM | Buying lists freeze |
+| Jan 5 | QA | `tests/procedures_phase1.md` frozen against merged firmware and mount |
+| Jan 6 | QA | One Human-Test Gate checklist (gate stays closed) |
+| Jan 8 | PM | Close leftovers, branch cleanup, QA sign-off, tag `build-ready-v1` |
+| Jan 10 | Owner | Owner deadline (2-day buffer) |
+
+---
+
 ## 0. What changed in v3
 
 1. **Shenzhen trip in January (1–2 weeks).** The owner buys most parts there, meets suppliers and factories, and studies Chinese competitors. Before the trip the team prepares a **China Trip Package (CTP)**.
