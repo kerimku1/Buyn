@@ -1,5 +1,8 @@
 # Buyn — Mechanical Hand Calculations (M3, draft v0.4)
 
+**Changelog (D-027 review, no version bump)**
+- §4.1 re-datumed on the STEP faces. Column 56.375 mm. Stop torque closes hub to hub. Flange check is 22 N·m, provisional until F8. Torques 0.4 and 0.5 N·m.
+
 **Changelog (D-020, no version bump)**
 - Blind-bore corner R0.30 on all four stop blocks. §5.2's 63.5 mm² is the old 10 × 6.35 face; the current patch is 99.7 mm² in §5.6 G.
 
@@ -33,18 +36,13 @@
 Owner: Buyn Mechanical · Week 1 · Status: **draft for QA review**
 Design load for every load path: **T = 25 Nm** (REQ-05 22 Nm actuator peak + margin; REQ-11). The dynamic stop peak (§5.4) is higher than this; the stop load path is therefore sized to the peak in §5.6 (SF ≥ 1.5).
 Materials: 6061-T651 (σy = 276 MPa, E = 68.9 GPa, ρ = 2.70 g/cm³); fasteners ISO 898-1 class 8.8; dowels hardened steel (ISO 8734).
-Open inputs: GIM8108-8 STEP/drawing (stator + output flange bolt patterns, mass, **rotor inertia, gear ratio 8:1 confirmation**) — not yet received from seller. Anything touching the actuator flange is marked **TBD-STEP**.
+Open inputs: D-027 gives the install-drawing pattern (stator 8× M3 on Ø92, output 6× M3 on Ø25, 3× Ø4 on Ø20.4, envelope Ø97 × 44.0 mm with an 11 mm Ø57 cap). Still open, and still **TBD** where named: mass, rotor inertia, gear-ratio confirmation, cable-exit angle, output-flange clocking, dowel-hole depth in the actuator, stator-screw torque. The STEP and PDF binaries are not in the repo.
 
 ---
 
 ## 1. Load path (concept, see `cad/M1_concept.md`)
 
-```
-limb ─ cuff ─ proximal lever ─ proximal hub plate ═IF-02═ module plate ─ actuator stator
-                                                                              │ (motor torque)
-limb ─ cuff ─ distal lever ──  distal hub plate ═IF-02═ output adapter ─ actuator output flange (TBD-STEP)
-```
-Hard stops live on the kit hub plates (stop block on proximal hub, stop tab on distal hub), so stop torque passes through both IF-02 joints. Every joint below is checked at 25 Nm.
+Stop torque (Option A): distal lever → distal hub → stop tab → stop block → proximal hub → IF-02 ring → columns → module plate → proximal lever. It does not go through the output pins. The flange carries the actuator's own torque (§4.1). Relative clocking is closed (pins 0°/120°/240°, screws 30°+k·60°). The lever and IF-02 checks below stay at 25 N·m.
 
 ## 2. Lever bending (REQ-05/11)
 
@@ -81,7 +79,7 @@ Lever → hub: 2× M5 8.8 on the lever axis, pitch p = 40 mm, plus 1× Ø4 dowel
 **Bolts, if they took torque in shear:** F = T/(n·r) = 25 / (4 × 0.0283) = **221 N** per bolt — trivial for M4 8.8 (≈ 4.2 kN shear).
 
 **Intended design: clamp friction carries torque, dowels locate and back it up, bolts clamp.**
-- Tightening torque 2.5 Nm (reduced, threads in steel inserts) → preload F_p ≈ T/(K·d) = 2.5/(0.2 × 0.004) = **3.1 kN** per bolt (unchanged — bolt lengths unchanged)
+- Tightening torque 2.5 Nm (reduced, threads in steel inserts) → preload F_p ≈ T/(K·d) = 2.5/(0.2 × 0.004) = **3.1 kN** per bolt (preload does not use the length; IF-02 is M4×14 in §4.1)
 - Friction torque = 4 × 3.1 kN × 0.2 × 0.0283 m = **70.7 Nm** vs 25 Nm → SF = **2.8** against slip ✓
 
 **Dowels (if friction is lost):** F = T/(2·r) = 25 / (2 × 0.020) = **625 N** per dowel
@@ -89,6 +87,155 @@ Lever → hub: 2× M5 8.8 on the lever axis, pitch p = 40 mm, plus 1× Ø4 dowel
 - Bearing in 6.35 mm 6061 plate: 625 / (4 × 6.35) = **24.6 MPa** ✓ (v0.1, 6 mm: 26 MPa)
 
 **Wear note:** kits are swapped many times, so the IF-02 M4 threads on the module side go into **steel helicoil / threaded inserts**, not bare aluminium.
+
+### 4.1 Actuator flange and stator (D-027 review)
+
+**Datum.** z = 0 is the Ø34 face (STEP X = −20.63). Stator back face X = −50.13, so the face is 50.13 − 20.63 = **29.5 mm** behind z = 0. The 44.0 mm box is pin tip to cap end: 3.5 + 29.5 + 11. The Ø57 × 11 cap is in the install STEP. Whether it is the GDS68 is unconfirmed (catalogue Ø92 × 44 without the driver, × 55 with it). OPEN-for-G4.
+
+**Stack.** The 2 mm spacer is the inner part of the adapter, so the adapter is 0–8.35. Distal hub 8.35–14.70. Midplane (8.35 + 14.70) / 2 = 11.525. Proximal inner face = 11.525 + 9 = 20.525, so **h = 9.000 mm** on the distal midplane. Ring inner face = 20.525 + 6.35 = **26.875 mm**. The ring itself is 8.35 mm thick so the M4×14 tip stays inside; that thickness is outboard of the column. Column = 26.875 + 29.5 = **56.375 mm**. §5.6 geometry is the hubs, pin, tab and block. The 1 mm relief is on the adapter side of the block, not on the contact face, so FEA-03, FEA-04 and FEA-05 are not re-run.
+
+**Load path, torque.** Distal lever → distal hub → stop tab → stop block → proximal hub → IF-02 ring → columns → module plate → proximal lever. The build checks every other pair among the distal hub, both levers and the stop block against the adapter, the actuator body and the proximal side. The designed IF-02 seat, the lever bolts, the block bolts and the tab-to-block contact are the exceptions. The minimum of the rest is **1.17 mm** (elbow extension, stop block to the adapter, after the 1.00 mm relief). Pin deflection in FEA_RESULTS is 0.03345 mm at 77.6 N·m. At 79.0 N·m: 0.03345 × 79.0 / 77.6 = **0.034 mm**. 1.17 − 0.034 = **1.14 mm > 0**. The flange sees the actuator torque, **22 N·m** (§5.4 A4), or the F8 shock if that is larger. F8 is open, so this check is **PROVISIONAL**. The radial force is a separate path, in the side-load table below. It does not change the torque path.
+
+**Pins.** The actuator's own Ø4 pins, height 3.5 (+0/−1.00) so the short pin is 2.5 mm proud, on Ø20.4 ±0.10 at 0°/120°/240°. The R0.2 tip leaves a **2.3 mm** flat. The root sits **0.3 mm** below the Ø34 face, so the bending arm is 0.3 + 2.3/2 = **1.45 mm**. r = 0.0102 m. A = π·2² = 12.566 mm². Z = π·4³/32 = 6.283 mm³. The adapter is not bonded to the actuator.
+
+**Mount ceiling, build-ready v1 (D-030).** The adapter stays 6061-T6. The ceiling is **3.0 N·m** on both the elbow kit and the knee kit. One pin carries the torque, F = T / 0.0102. At 3.0 N·m that is **294 N**. The static proof is **6.0 N·m**, **588 N** on one pin. The 8 N·m figure and the 22 N·m mount are **Phase 2** only, after a later mount passes QA. Three DIN 179 bushes (WDS 779-2040PS, 4 × 7 × 8 mm, EN31, 740±80 HV10) are faced to **5.15 +0/−0.05 mm** from the 8 mm blank and pressed to the floor of Ø7.000 H7 holes, **5.20 +0/−0.05 mm** deep. A fourth bush is the spare. The liner face is then flush to 0.10 mm below the Ø34 datum, never proud. No epoxy and no grit blast.
+
+One pin carries the mount torque. F = 8 / 0.0102 = **784 N**, which is also 2,157 × 8/22. Only that torque scales with the cap. The stop strike does not: 77.6 / 0.040 = **1,940 N** still, and the proof arm still leaves **1,659 N** at the centre.
+
+The pin is taken as Ø4 ±0.1, so Ø3.9 to Ø4.1. The liner bore is opened to Ø4.12–4.14 so the Ø4.1 pin enters. Worst Hertz is a Ø3.9 pin in a Ø4.14 bore.
+
+**Seat and contact length.** The positive stop is the pocket floor. Pocket depth 5.15–5.20 mm and liner length 5.10–5.15 mm give a recess of 0.00–0.10 mm. The pocket floor corner is broken 0.2 mm × 45°. The liner seating end has a 0.4 mm × 45° chamfer on the OD, larger than that corner, so the flat face lands on the floor. The R0.2 pin tip leaves a 2.30 mm flat above the datum. The liner is longer than that flat, so the contact length does not change with the deeper pocket. At the 0.10 mm recess, 0.10 mm of the flat is above the liner, so **L = 2.20 mm**. That is the short contact. A flush liner keeps L = 2.30 mm.
+
+Internal cylinders: 1/R* = 1/R_pin − 1/R_hole. R_pin = 1.95 mm, R_hole = 2.07 mm, so R* = **33.64 mm**. Plane strain: 1/E* = 2(1−0.30²)/200,000, so E* = **109,890 MPa**. p0 = sqrt( F E* / (π R* L) ) with L = 2.20 mm. Yield onset is at p0 = 1.67 σy, so the yield for SF 2 is 2 p0 / 1.67.
+
+p0 at 294 N (3.0 N·m) = **373 MPa**. At the 6.0 N·m proof, F = 588 N, p0 = **527 MPa**. At 2 N·m, F = 196 N, p0 = **304 MPa**. One liner also takes the 1,940 N side load with the 3.0 N·m torque: sqrt(1,940² + 294²) = **1,962 N**. The open strike-plus-torque case stays the published **2,093 N** (1,940 N with the old 784 N), p0 = **995 MPa**. That case is not closed by the lower ceiling. The same formula at L = 2.30 mm (flush, the old flat) is not the design. The 0.25 mm recess of the previous pocket is outside the 0.10 mm band, so it is not the design. The liner hardness, (740−80)/3 × 9.807 = **2,160 MPa**, is a tensile estimate from HV10. The WDS page also prints 63/65 HRc. That number is the bushing, not the pin. The pin is the softer member, so the Hertz safety factor uses the pin yield.
+
+The liner OD is a light press in 6061, so the aluminum sees a conformal fit, not a Hertz line. The hole is Ø7.000 H7, **7.000–7.012 mm**. After the hole is measured, the OD is ground to D_meas + 0.003 ± 0.002 mm, which is **0.001–0.005 mm** interference. Hoop in the 1.18 mm wall does not depend on the liner length. The published hoop scales with interference from the earlier figure of 133 MPa at 0.006 mm. At 0.005 mm interference the hoop is 133 × 0.005 / 0.006 = **111 MPa**. On the 276 MPa typical yield that is SF **2.49**. On the ASTM B209/B221 minimum yield of **240 MPa** the same 111 MPa is SF **2.16**, which is at least 2. At 0.001 mm the same scale gives 22 MPa (SF 12.5 on 276, SF 10.8 on 240). The press is dry. Loctite 222 is not used in the pocket, and the OD is not oiled. Contact pressure at the minimum interference uses Lamé on that 1.18 mm wall (hole radius 3.5 mm, outer radius 4.68 mm), with the liner still at the bought bore of Ø4.0 before the ream. Aluminum E = 68,900 MPa, ν = 0.33. EN31 E = 200,000 MPa, ν = 0.30. At 0.001 mm the interface pressure is **2.22 MPa**. That Lamé hoop is 7.8 MPa, below the 22 MPa scaled figure, so the yield check keeps the higher scaled hoop and the retention check uses the lower Lamé pressure. Dry steel on aluminum is taken as μ = 0.15–0.20. Axial retention is p × π × d × L × μ. At μ = 0.15, F = 2.22 × π × 7.0 × 5.15 × 0.15 = **37.6 N**. At μ = 0.20 it is **50.2 N**. The faced liner weighs about 1.0 g, so 37.6 N holds it for assembly handling at room temperature. A +20 °C warm-up, with Δα ≈ 12 × 10⁻⁶ /°C, grows the Ø7 hole by 7.0 × 12 × 10⁻⁶ × 20 = **0.0017 mm**. That is more than the 0.001 mm minimum interference, so the minimum fit can open by about 0.0007 mm and the friction retention can fall to zero. The liner is then still trapped axially: the actuator flange is on one side and the pocket floor is on the other. Torque is carried by radial bearing of the liner OD on the pocket wall, not by the press friction. After the press the bore is opened to Ø4.12–4.14. The uniform-over-5.10 mm bearing figure (2,093 / (7 × 5.10) = 58.6 MPa, cosine peak **74.6 MPa**, SF 3.70 on 276) is **not the pass**. The load is the 3.6 mm mouth patch. Its peak pressure is 2F / (3.5 × 3.6 × 1.480) = **224 MPa** at 2,093 N, SF 276/224 = **1.23** and SF 240/224 = **1.07**. At 294 N that peak is **31.5 MPa** (SF 8.8 on 276, SF 7.6 on 240). At 588 N it is **63.0 MPa** (SF 4.4 on 276, SF 3.8 on 240). The 2,093 N row stays open.
+
+A plain 6061 hole cannot make SF 2 across Ø4 ±0.1. The hole has to clear the Ø4.1 pin, and the Ø3.9 pin then sees p0 = **413 MPa**, SF = **1.12**. It reaches SF 2.14 only if the pin tolerance is ±0.02 mm, which is not what this stack uses. That is why the liners are in.
+
+The Hertz safety factor uses the actuator pin's yield, not the liner's. At 2 N·m the force is 2 / 0.0102 = **196 N**. With L = 2.20 mm, p0 = **304 MPa** and the yield for SF 2 is **365 MPa**. Any steel pin meets that.
+
+| Case | p0 | Yield for Hertz SF 2 | Bending yield for SF 2 | Shear for SF 2 | Governs |
+|---|---:|---:|---:|---:|---|
+| 2 N·m, 196 N | 304 MPa | 365 MPa | 94 MPa | 31 MPa | Hertz, and any steel meets it |
+| 3.0 N·m, 294 N | 373 MPa | **446 MPa** | 140 MPa | 47 MPa | Hertz |
+| 6.0 N·m proof, 588 N | 527 MPa | **631 MPa** | 281 MPa | 94 MPa | Hertz |
+| Strike plus torque, 2,093 N | 995 MPa | **1,191 MPa** | **999 MPa** | **333 MPa** | Hertz. Open |
+
+The root is 0.3 mm below the datum. At a 0.10 mm recess the contact centroid is 1.20 mm above the datum, so the bending arm is **1.50 mm**. Bending at 2,093 N is 2,093 × 1.50 / 6.283 = **500 MPa**, so yield for SF 2 is 999 MPa. Shear is 2,093 / 12.566 = **167 MPa**, so shear strength for SF 2 is 333 MPa. Hertz governs each case.
+
+**Hardness pass mark.** ASTM A370 Table 2 gives approximate ultimate tensile strength, not yield. 36 HRC is 161 ksi (**1,110 MPa**) ultimate. That is not a 1,165 MPa yield, and it is not used. Yield is taken as 0.87 of the Table 2 tensile. That 0.87 factor is an assumption, not a number in A370. It is the factor that makes 42 HRC (1,340 MPa tensile) credit **1,166 MPa**. 43 HRC is 1,390 MPa tensile, and 0.87 × 1,390 = **1,209 MPa**, which covers the 1,191 MPa strike. A370 warns that the tensile column is approximate. The pass uses the lower bound of the reading, not the raw number.
+
+A Ø4 × 3.5 mm pin cannot take Rockwell C. ASTM E18 wants a thick section, and the impression is too large for this pin. The primary record is a SteadyWin statement of yield ≥ 1,191 MPa. The fallback is UCI per ASTM A1038 or Leeb per ASTM A956, converted with ASTM E140 to HRC and then with the 0.87 factor above. On a pin this small the method uncertainty is taken as **±2 HRC** unless the lab quotes a smaller number from a check on a known block of the same thickness. A reading near 43 HRC does not pass. The indicated value minus the uncertainty must be **≥ 43 HRC**, so with ±2 HRC the indicated reading must be **≥ 45 HRC**. 42 HRC does not clear this seat.
+
+**Proof hardness.** The 6.0 N·m proof needs yield ≥ **631 MPa**. Yield is taken as 0.87 of the ASTM A370 Table 2 tensile, the same assumption as the strike row. Table 2 at 20 HRC is 110 ksi (**760 MPa**) ultimate, and 0.87 × 760 = **661 MPa**, which covers 631 MPa. The next lower C-scale row is not in Table 2 (the C scale there starts at 20). The proof pass mark is therefore **≥ 20 HRC**. A Ø4 pin still cannot take Rockwell C. The primary record is a yield statement ≥ 631 MPa. On the UCI or Leeb fallback the indicated value minus the ±2 HRC uncertainty must be ≥ 20, so the dial must read **≥ 22 HRC** unless the lab quotes a smaller uncertainty.
+
+The strike row stays open: pin yield ≥ **1,191 MPa** (or ≥ **43 HRC**, indicated ≥ 45 HRC if the uncertainty is ±2) and shear ≥ **333 MPa**. Bearing C0 ≥ **3,880 N** stays. The pin row and the bearing row gate the 6.0 N·m proof and anything above 2 N·m. They do not gate rig work at ≤ 2 N·m with no strike. The 2,093 N strike and a bushing safety factor of at least 2 both stay open (D-030). GFM-1012-06 is SF 1.91 at 2,093 N. Together with the stop-block 1.98 mm web (shear-out SF 1.66 on the 240 MPa shear allowable), they gate any powered hard-stop strike and anything above 3.0 N·m. No powered hard-stop strike is allowed until all three reach SF ≥ 2. The 6.0 N·m proof is the unpowered hold, with the ≤ 0.05° slip check and the teardown. A rig run at ≤ 2 N·m with no strike is still gated by D-026, the bench-config route, and the comm-loss test. Primary check: a SteadyWin material statement. UCI or Leeb on a Ø4 × 3.5 mm pin is a fallback only. Owner: ME. Deadline: 12 Jan OpenELAB visit.
+
+**Side-load path.** The liner radial gap runs from (4.12 − 4.10) / 2 = **0.01 mm** to (4.14 − 3.90) / 2 = **0.12 mm**. The bushing radial gap is **0.005–0.0385 mm**. When the liner is at 0.12 mm and the bushing is at 0.005 mm, the bushing closes first. When the liner is at 0.01 mm and the bushing is at 0.0385 mm, the liner closes first. Either way the liner, the pin and the bearing are sized for the full **1,940 N**, and the bushing is still checked at 38.8 MPa, SF **2.06**. The M3 shank float is (3.2 − 3.0) / 2 = **0.10 mm**. A tight liner (0.01 mm) touches before that shank. The bearing sees the full 1,940 N. C0 ≥ **3,880 N** gates the 6.0 N·m proof and anything above 2 N·m. The 2,093 N strike and a bushing safety factor of at least 2 both stay open (D-030). Together with the stop-block 1.98 mm web (shear-out SF 1.66 on the 240 MPa shear allowable), they gate any powered hard-stop strike and anything above 3.0 N·m. No powered hard-stop strike is allowed until all three reach SF ≥ 2. A rig run at ≤ 2 N·m with no strike is not blocked by this row. Owner: ME. Deadline: 12 Jan OpenELAB visit.
+
+Plate friction at 0.5 N·m on the M3 stator screws is about 670–1,000 N, below 1,940 N, so the plate can slide. That is another reason the bearing row is not removed.
+
+**Play, total.** One side of the stack is (4.14 − 3.90) / 2 + 0.10 + 0.05 = **0.27 mm**, and atan(0.27 / 10.2) = **1.516°**. Contact to contact, counting that stack on both sides, is **3.03°**. That total stays `mount_play_deg` until the rig measurement replaces it. It is conservative. The bore clearance alone, (4.14 − 3.90) / 2 = 0.12 mm, is atan(0.12 / 10.2) each way, **1.35°** contact to contact. The 3.03° figure counts the position and the PCD on both sides, which one hole cannot do at once. Firmware still pulls each soft limit in by the 3.03° total, on top of the 5° margin. Flange friction at 0.10 N·m is about 2.4 N·m, so the play stays hidden below that torque.
+
+**Why the pocket is 5.20 mm deep.** The actuator fixes the pattern. Pins are Ø20.4 at 0°/120°/240° and the flange screws are Ø25 at 30° + k·60° (`cad/vendor/steadywin/README.md`). Every screw is 30° from a pin, so the centre distance is 6.281 mm. Clocking either pattern would miss the actuator. Omitting the screws next to the pockets means omitting all six, because each screw is one of those neighbours. Three screws would still clamp (3 × 167 N), but each of those three would still have a 1.08 mm ligament, so the worst aim would remain. The screws stay. The pocket is deepened instead, using the 8 mm bush faced to 5.15 mm, so the same wall carries the load over 5.20 mm instead of 4.00 mm. A floor of 3.15 mm is left for the positive stop and the vent. The counterbore starts at z = 6.05, so **0.85 mm** of aluminum separates the pocket end from the counterbore.
+
+**Web, hand section, at 4.0 mm.** This is the section QA asked for, before the depth change. Worst width **1.08 mm** (6.281 − 0.10 − 3.50 − 1.60). Thickness is the pocket depth, **4.0 mm**, because the M3 hole is through and the bridge exists only beside the pocket. The whole 2,093 N is put through that one bridge. That is an upper bound. It does not credit the rest of the plate.
+
+Bearing on the pocket wall: 2,093 / (7 × 4.0) = **74.8 MPa**, cosine peak 74.8 × 4/π = **95.2 MPa**, SF = 276 / 95.2 = **2.90**. Net tension: 2,093 / (1.08 × 4.0) = **484 MPa**, SF = **0.57**. A hole-edge factor Kt of about 2 would raise that peak, not lower it, so it is stated and not used to claim a pass. Shear-out on the two faces of the bridge: 2,093 / (2 × 1.08 × 4.0) = **242 MPa**, SF = 159 / 242 = **0.66**. Tension and shear-out fail this bound. The strike load that bound would pass at SF 2 is 138 × 1.08 × 4.0 = **600 N**, not 2,093 N.
+
+The same bound at the 5.20 mm depth is still under 2: tension **372 MPa**, SF **0.74**, shear-out **186 MPa**, SF **0.85**. Bearing improves to a cosine peak of **73.2 MPa**, SF **3.77**. The full-force bound cannot reach SF 2 inside an 8.35 mm plate with this centre distance and a real bush. The design check is the 3D model, which includes the plate around the bridge.
+
+**Web, 3D FEA.** Script `cad/fea/ligament_fea.py`. CalculiX C3D4, gmsh, 6061-T6, E = 68,900 MPa, ν = 0.33. The pocket is blind, the M3 hole is through, the pocket is shifted 0.10 mm toward the screw, and 2,093 N is a cosine pressure on the pocket wall over the pocket depth. The reported peak is the von Mises at element centroids in the middle 40% of the depth, 0.15 mm clear of both hole surfaces, so the sharp floor corner is not the number. At 4.00 mm the finest of three meshes (0.15 mm, change 3.3% from 0.20 mm) was **127 MPa**, SF **2.17**, and the highest element in the bridge was **137 MPa**, SF **2.01**. That is too close to 2, which is why the pocket is 5.20 mm.
+
+At 5.20 mm:
+
+| Ligament mesh | Elements | Interior peak | Change | SF |
+|---|---:|---:|---:|---:|
+| 0.20 mm | 101,207 | 97.0 MPa | — | 2.85 |
+| 0.15 mm | 155,620 | 102.8 MPa | 5.9% | 2.69 |
+| 0.12 mm | 242,171 | **104.5 MPa** | **1.6%** | **2.64** |
+
+That 104.5 MPa interior peak is **not the pass**. It spreads the load over the full pocket depth and it leaves out the mouth, the root, the shelf and the hole surfaces. The pass is `cad/fea/PEAK_RESULTS.md`: the same 0.15 mm quadratic mesh, full nodal von Mises, 3.6 mm triangular mouth patch. Detail of the rejected interior model stays in `cad/fea/LIGAMENT_RESULTS.md` and is labelled there.
+
+The vent still notches **0.25 mm** past the pocket wall at the floor corner only. The bearing wall above the floor stays solid. The notch is outboard and does not enter the ligament.
+
+Floor shear, vent opening removed, floor 3.15 mm: gross π × 7 × 3.15 = **69.3 mm²**, net **65.5 mm²**. At 1,940 N, τ = **29.6 MPa**, SF **5.4**. At 2,093 N, τ = **32.0 MPa**, SF **5.0**. At 1,569 N, τ = **24.0 MPa**, SF **6.6**. Hoop in the 1.18 mm wall is unchanged, **111 MPa**, SF **2.16** on 240 MPa, because the interference band and the wall thickness did not change.
+
+**Side load.** A single stop does not cancel the force, only the torque. Proof arm: 79.0 N·m at 250 mm is 79.0 / 0.250 = **316 N**. Stop force at r = 40 mm is 79.0 / 0.040 = **1,975 N**. They are opposite and parallel, so the hub centre carries 1,975 − 316 = **1,659 N**. Powered strikes use the same r: 52.6 / 0.040 = **1,315 N**, 65.1 / 0.040 = **1,628 N**, 77.6 / 0.040 = **1,940 N**.
+
+The actuator bearing carries the full **1,940 N** in series behind the liner and the pin. C0 ≥ **3,880 N**, together with the pin row, gates the 6.0 N·m proof and anything above 2 N·m. A rig run at ≤ 2 N·m with no strike is not blocked by this row. The 2,093 N strike and a bushing safety factor of at least 2 both stay open (D-030). Together with the stop-block 1.98 mm web (shear-out SF 1.66 on the 240 MPa shear allowable), they gate any powered hard-stop strike and anything above 3.0 N·m. No powered hard-stop strike is allowed until all three reach SF ≥ 2. A rig run at ≤ 2 N·m with no strike is still gated by D-026, the bench-config route, and the comm-loss test. Owner: ME. Deadline: 12 Jan OpenELAB visit. The seller PDF is not on this machine.
+
+| Step | Part | Check at 1,659 N | At 1,940 N |
+|---|---|---|---|
+| 1 | Stop face → block → proximal hub | Existing §5.6 path | Same |
+| 2 | Proximal hub → Ø10 m6 journal, 3 mm boss, peak | See the journal paragraph | Peak SF **2.5** |
+| 3 | Journal → igus GFM-1012-06 | See below | See below |
+| 4 | Bushing OD → distal hub bore | 1,659 / (12 × 5) = 27.7 MPa, SF **10.0** | 32.3 MPa, SF **8.5** |
+| 5 | Proximal hub → ring → columns → module plate → bench | The net force returns on the proximal side. One column, fixed-fixed, M = F·L/8, L = 56.375, S = 128 mm³. σ = 1,659×56.375/8/128 = **91 MPa**, SF **3.0** | **107 MPa**, SF **2.6** |
+
+The bushing is igus **GFM-1012-06**, iglidur G (d1 10, d2 12, d3 18, b1 6, b2 1). Catalogue max surface pressure at +20°C is **80 MPa**. pv max dry is **0.42 MPa·m/s**. Sleeve in the housing is b1 − b2 = **5.0 mm**. Area = 10 × 5.0 = **50 mm²**.
+
+p = 1,659 / 50 = **33.2 MPa**, SF = 80 / 33.2 = **2.41**.
+p = 1,940 / 50 = **38.8 MPa**, SF = 80 / 38.8 = **2.06**. At the open 2,093 N strike, p = 2,093 / 50 = **41.9 MPa**, SF = **1.91**. That row is recorded only. The bushing has to reach SF ≥ 2 (a 6 mm land, igus G1FM-1012-07, sleeve 6 mm) before any powered stop strike. It is not bought for v1.
+p = 1,315 / 50 = **26.3 MPa**, SF = **3.04**. p = 1,628 / 50 = **32.6 MPa**, SF = **2.45**.
+
+After press-fit the bushing bore is E10 (+0.025 / +0.083). The journal is m6 (+0.006 / +0.015). Radial clearance min = (10.025 − 10.015) / 2 = **0.005 mm**. Max = (10.083 − 10.006) / 2 = **0.0385 mm**.
+
+The ring STEP and the drawing are both Ø10.00 H7 (10.000–10.015). The proximal hub STEP and the drawing are both Ø10.036, inside E8 (10.025–10.047): diametral clearance on m6 **0.010–0.041 mm**, radial **0.005–0.021 mm**. The adapter liner holes are Ø7.000 H7 × 5.20, with a Ø1.50 vent 3.0 mm outboard, in the STEP and on the drawing. The distal hub bore is Ø12.00 H7. The plate keeps column holes Ø4.5 and stator holes Ø3.4.
+
+Plate and column holes can float 0.1–0.4 mm if the screws are tightened first. The assembly step removes that: column bolts and stator screws stay snug, the journal is seated in the bushing so the hubs centre, then the screws are torqued. Residual misalignment is then the seated clearance, at most **0.0385 mm** radial.
+
+Installed flange torque is **0.10 N·m** with Loctite 222. Clamp force per screw is 0.10 / (0.2 × 0.003) = **167 N**. That is the only flange torque. Loctite 222 is low strength, so the screws come out with hand tools. A strip check at 100 MPa is about 0.4 N·m and is not the installed value. The bearing still carries the 1,940 N side load.
+
+Journal: ISO 8734 / DIN 6325 Ø10 × 30 m6. British Metrics BN857-10x30 lists HRC 58–62. HRC 58 is about HB 595 and about 2,050 MPa tensile. ISO 8734 at HV 550 is about 1,760 MPa tensile. Yield at 0.8 × 1,760 = **1,408 MPa**, above the 1,400 MPa floor. The receiving check is a hardness reading on the pin end (HRC or HV) before the press. That closes the yield row. Maedler 61841030 is the buy at $0.93 (14 Dec 2026).
+
+The ring bore on the drawing is Ø10 H7, not a 5 µm band. Against m6 that is 0 to 0.015 mm interference, or up to 0.009 mm clearance. Hoop at 0.015 mm, scaled from 90 MPa at 0.020 mm, is **68 MPa**, SF = 276 / 68 = **4.1**. At 0.006 mm it is 27 MPa, SF **10**. If the pin slides in by hand, one M3×6 dog-point set screw in the ring holds it. The hoop check is the interference case.
+
+The proximal hub has a Ø16 × 3 mm boss on the inner face. The hub bore is Ø10 E8, so it supports the journal after 0.005–0.021 mm radial. QA's beam model of the hub edge is **79–116 MPa**, SF **2.4–3.5**. Bending M = 1,940 × 8.33 = 16,160 N·mm. Z = π·10³/32 = 98.17 mm³. σ = **165 MPa**. Yield from the hardness check is ≥ 1,400 MPa, so bending SF = 1,400 / 165 = **8.5**.
+
+The bushing bore stays the catalogue E10 size, radial clearance 0.005–0.0385 mm on the m6 journal. Edge tilt is 0.0034 mm across 5 mm, inside the 0.005 mm minimum, so the projected pressure stands: 38.8 MPa vs 80 MPa, SF **2.06**. That check does not unload the actuator bearing.
+
+PV upper bound pairs the peak pressure with the rig contact speed, which do not happen together. v = 2.0 rad/s × 0.005 m = **0.010 m/s**. PV = 38.8 × 0.010 = **0.39 MPa·m/s** < 0.42. The proof is static, V = 0.
+
+**Block-to-adapter gap.** With h = 9, a 6.35 mm hub and a 12 mm block the unrelieved gap is 3.175 + 9 − 12 = **0.175 mm**. The inner edge of each block is relieved 1.00 mm on the adapter side, so the nominal gap is **1.175 mm**. The build measures **1.17 mm**. Deflection at 79 N·m is 0.03345 × 79.0 / 77.6 = **0.034 mm**.
+
+| Contributor | Tolerance | Direction |
+|---|---:|---|
+| Column length 56.375 | ±0.05 | short closes the gap |
+| Proximal hub 6.35 | ±0.05 | thick closes it |
+| Block axial 12.00 | ±0.05 | thick closes it |
+| Relief 1.00 | ±0.10 | shallow closes it |
+| Adapter 8.35 | ±0.05 | thick closes it |
+| Deflection at 79 N·m | 0.034 | closes it |
+| Actuator face, 29.5 ± 0.4 | ±0.40 | a short column closes it |
+
+Minimum without the actuator tolerance = 1.175 − 0.05 − 0.05 − 0.05 − 0.10 − 0.05 − 0.034 = **0.841 mm**. With the ±0.4 mm, 0.841 − 0.40 = **0.441 mm > 0**. Column length stays **56.375 mm** and h stays **9.000**. The build clearance is still **1.17 mm**, and 1.17 − 0.034 = **1.14 mm**.
+
+**Flange screws.** DIN 7984 M3×10, head Ø5.5 × 2.0, counterbore Ø5.8 × 2.3. Grip = 8.35 − 2.3 = **6.05 mm**. Engagement = 10 − 6.05 = **3.95 mm**. Spare in the 5.0 mm hole = **1.05 mm**. After ~1 mm lead-in, effective length is **2.95–3.95 mm**. The clearance hole is Ø3.2.
+
+**IF-02.** M4×14. The kit plate is 6.35 mm, so the screw enters the insert plate by 14 − 6.35 = **7.65 mm**. The M4×0.7 × 6.0 mm insert is seated flush with the outer face, seating depth **6.0 mm**, and the screw passes through all of it. The adapter and the ring are 8.35 mm, faced from 3/8 in, so the tip recess is 8.35 − 7.65 = **0.70 mm**. Bolt-length and plate tolerances are not in the repo, so that margin is OPEN-for-G4. The adapter sits on the Ø34 face. The overhanging annulus is 0.7 mm above the Ø50 pilot top and 4.0 mm above the Ø60 flat. The tip is inside the plate, so it does not reach either. Stop bolts stay M4×20 with a nut, and KNE-EXT stays M4×16.
+
+**Stator.** Four taps at ±67.5° and ±112.5°. M3×12 + 0.5 mm washer. Depth in the hole = 12 − 6.35 − 0.5 = **5.15 mm**. After the 1.5 mm Ø3 entry, thread = **3.65 mm**. The other four places are Ø6.5 × 3.5 blind pockets. Floor left = 6.35 − 3.5 = **2.85 mm**. The actuator is not machined. What the proud heads are is OPEN.
+
+Stator load is 22 N·m (the stop goes through the columns). r = 0.046 m, n = 4. Shear capacity 0.6 × 800 MPa × 5.03 mm² = **2,414 N** (same form as §3).
+
+F = 22 / (4 × 0.046) = **120 N**. Shear SF = 2,414 / 120 = **20.2**. Bearing = 120 / (3 × 6.35) = **6.3 MPa**, SF = 276 / 6.3 = **44**.
+At 77.6 N·m, information only: F = 422 N, shear SF **5.7**, bearing SF **12**.
+
+**Strip.** F = 0.5·π·3·Le·τ. Preload at SF 2 is F/2. T = 0.2 × 0.003 × that preload. Round down. Alloy unknown, so use 100 MPa. Not the GIM6010 manual.
+
+| Screw | Le | τ | Strip | T before rounding | Used |
+|---|---:|---:|---:|---:|---:|
+| Flange | 2.95 mm | 100 | 1,390 N | 0.417 N·m | not used; installed is **0.10 N·m** |
+| Flange | 3.95 mm | 100 | 1,861 N | 0.558 N·m | |
+| Flange | 2.95 mm | 159 | 2,210 N | 0.663 N·m | |
+| Flange | 3.95 mm | 159 | 2,960 N | 0.888 N·m | |
+| Stator | 3.65 mm | 100 | 1,720 N | 0.516 N·m | **0.5 N·m** |
+| Stator | 3.65 mm | 159 | 2,735 N | 0.821 N·m | |
+
+**Notch.** Inner edge r = 46 + 3.25 + 3 = **52.25 mm**, corners R2, still 245° (A4). At 245° the 247.5° hole keeps 52.25 − 46·cos 2.5° − 1.7 = **4.59 mm**. A pocket aimed at the notch keeps 52.25 − 46 − 3.25 = **3.0 mm**. Column inner r = 54. Clearance to the Ø97 circle is 5.5 mm. Clearance to the STEP radius 48.0 is **6.0 mm**.
 
 ## 5. Hard stops (REQ-11, REQ-10)
 
@@ -277,7 +424,9 @@ Block clamp friction is not credited; the pin carries the tangential force.
 | Bearing in block, F/(5 × 9.65) | 27.2 MPa (10.1) | 33.7 MPa (8.2) | 40.2 MPa (6.9) ✓ |
 | Shear-out, 2 × 1.98 × 6.35 = 25.1 mm²: F/25.1 vs 159 MPa | 52.2 MPa (SF 3.0) | 64.7 MPa (2.5) | 77.1 MPa (**2.06**) ✓ |
 
-**Pin choice (F6):** the v0.2 Ø4 pin has σ_b = 1,939 × 4.0 / 6.28 = 1,235 MPa and τ = 154 MPa → σ_eq = 1,263 MPa → SF **0.95** at the knee peak ✗. Ø6 would fix bending (Z = 21.2 mm³, σ_b 366 MPa) but the 10° pitch leaves a ligament of 6.98 − 6 = 0.98 mm: shear-out 1,939 / (2 × 0.98 × 6.35) = 156 MPa → SF **1.0** ✗. **Two Ø4 pins** (each F/2): σ_b = 970 × 4.0 / 6.28 = 618 MPa, τ = 77 MPa → σ_eq 632 MPa → SF 1.9 ✓, shear-out 25.6 MPa (SF 6.2) ✓, but they need a second block hole on a second index hole and room next to the clamp slot. **Chosen: one Ø5 × 16 pin** (smallest change; ligament 1.98 mm still SF 2.06).
+**Pin choice (F6):** the v0.2 Ø4 pin has σ_b = 1,939 × 4.0 / 6.28 = 1,235 MPa and τ = 154 MPa → σ_eq = 1,263 MPa → SF **0.95** at the knee peak ✗. Ø6 would fix bending (Z = 21.2 mm³, σ_b 366 MPa) but the 10° pitch leaves a ligament of 6.98 − 6 = 0.98 mm: shear-out 1,939 / (2 × 0.98 × 6.35) = 156 MPa → SF **1.0** ✗. **Two Ø4 pins** (each F/2): σ_b = 970 × 4.0 / 6.28 = 618 MPa, τ = 77 MPa → σ_eq 632 MPa → SF 1.9 ✓, shear-out 25.6 MPa (SF 6.2) ✓, but they need a second block hole on a second index hole and room next to the clamp slot. **Was: one Ø5 × 16 pin** (ligament 1.98 mm, SF 2.06 on shear-out at 1,939 N). At 2,093 N that one pin bends at σ_eq = 707 MPa, SF **1.70** on 1,200 MPa. **Now, mixed pins (PM).** The primary bore, the adopted hole, takes a through-hardened ISO 8734-A / DIN 6325 Ø5 × 16 pin. The four primary pins come from BU EPIC or lab stock at $0. The documented fallback, if that stock does not have them, is MISUMI `MSC5-16` at $1.08 each, $4.32 for four. That fallback is not in the D-031 totals. The MISUMI page lists 440C, hardness 58 HRC and up, and a fit of +0.005/+0.010 mm, which sits inside the Ø5.00–5.02 drawing band. A fallback pin still has to pass the incoming gate: traceable ISO 8734-A / DIN 6325 lot documentation, or a destructive core-hardness check on a sacrificial pin from the same lot. A surface HRC reading alone does not distinguish through-hardened stock from case-hardened stock. The design hardness stays 60 ± 2 HRC, with the low end HV 550. The design yield uses the low end of that hardness, HV 550, about 52 HRC. ASTM A370 Table 2 at 52 HRC is 273 ksi (1,880 MPa) ultimate. Yield credit is 0.87 × 1,880 = **1,636 MPa**. The second bore takes the WDS 662-20316 pin only. That pin is BS970 230M07, case-hardened. The core has no cert on the page. Core yield is taken as **400 MPa**, the low end of the 400–450 MPa band. The second hole is 10° behind the adopted pin (chord 6.98 mm, ligament 1.98 mm). It is not an alternate stop.
+
+**Sharing at 2,093 N.** The primary pin carries the whole load until the second pin's radial gap closes. Worst gap is (5.02 − 5.00) / 2 = **0.01 mm**. Primary deflection, cantilever a = 4.0 mm, I = 30.68 mm⁴, E = 200 GPa: δ = F a³ / (3 E I) = 2,093 × 64 / (3 × 200,000 × 30.68) = **0.0073 mm**. That is less than 0.01 mm, so at 2,093 N the second pin need not be in contact. The primary then sees all 2,093 N. σ_eq = **707 MPa**. Bending SF on 1,636 MPa is **2.31**. Shear τ = 107 MPa, SF on 0.577 × 1,636 = 944 MPa is **8.9**. Aluminum shear-out of the 1.98 mm web, 2,093 / (2 × 1.98 × 6.35) = **83.2 MPa**. SF on 159 MPa is **1.91**. SF on 0.577 × 240 = 138 MPa is **1.66**. Both are under 2. The WDS pin sees no load in this case. If the gap is already closed and the pins share, equal share puts 353 MPa in the WDS core, SF 400/353 = **1.13**, also under 2. A 72/28 split (primary 1,501 N, WDS 592 N) would put the WDS core at SF 2.0 and the web at SF 2.7, but that split is not what the 0.007 mm deflection gives. **The mixed pair does not reach SF ≥ 2 on shear-out, or on the WDS core if the pins share equally.** Bolt tension on class 12.9 stays SF **2.59**, thread SF **2.71**, nut SF **2.26**. Those do not depend on which pin is loaded. The hole pattern stays. Primary-only shear-out is 83.2 MPa, SF 1.91 on the 159 MPa typical shear allowable and SF 1.66 on the 240 MPa shear allowable. Primary bending is 707 MPa on 1,636 MPa, SF 2.31. The 1.98 mm web is on the open powered-strike gate with the igus GFM-1012-06 bushing (SF 1.91) and the 2,093 N adapter strike. No powered hard-stop strike is allowed until all three reach SF ≥ 2. The four primary pins are lab stock at $0, so the D-031 totals stay: cap $684.25, $694.25 with the $10 hold, Phase 1 $545.91, lab-stock risk $77.31.
 
 **C. Hub-plate lobe root** (local cantilever model; tangential width 30 mm = block length, t = 6.35 mm, S = 6.35 × 30² / 6 = 952.5 mm³; arm 8 mm = r_pin 40 − root 32; Kt 1.5; FEA to follow in W3/W4):
 
@@ -346,7 +495,9 @@ Clamp preload is still F_p = 2.5 / (0.2 × 0.004) = 3.125 kN, taken as **3.1 kN*
 | Block bearing under the head | π/4 (7² − 4.5²) = 22.6 mm²; load / 22.6 vs 276 | 143 MPa → **1.92** | 145 MPa → **1.90** |
 | Rejected path: bolts also take F in shear | τ = F / (2 × 8.78); (σ/580)² + (τ / 0.577×580)² | SF **1.46** ✗ | SF **1.40** ✗ |
 
-The rejected line is what a combined shear-plus-tension check gives if the shanks were asked to carry F. It is below 1.5, so it is not the design. With the pin taking F, every SF on the path above is **≥ 1.5**. The four bolt patterns are not the same distance from the rear edge; elbow flexion (7.6 mm and 16.9 mm) is the worst, and its proof SF is **1.57** at 61.8 Nm and **1.56** at 77.6 Nm.
+The rejected line is what a combined shear-plus-tension check gives if the shanks were asked to carry F. It is below 1.5, so it is not the design. With the pin taking F, every SF on the path above is **≥ 1.5**. The four bolt patterns are not the same distance from the rear edge; elbow flexion (7.6 mm and 16.9 mm) is the worst, and its proof SF is **1.57** at 61.8 Nm and **1.56** at 77.6 Nm on a class 8.8 proof of 5.09 kN.
+
+**At 2,093 N the screws are the class 12.9 parts already in the BOM.** Preload stays 2.5 N·m, K = 0.20, F_p = 3.1 kN. Elbow flexion: M = 18.84 N·m, T₂ = 927 N, bolt load = 3,100 + 0.2×927 = **3,285 N**. Class 12.9 proof is 8.78 mm² × 970 MPa = **8.52 kN**, SF **2.59**. On the old 8.8 proof the same load is SF 1.55, and preload alone is SF 1.64, so 2.5 N·m on an 8.8 screw does not reach 2. Slip is 2 × 3.1 kN × 0.20 = 1.24 kN against 2,093 N, SF 0.59, and it is not credited. Bolt shear is zero: the Ø4.5 hole has 0.25 mm radial clearance and the pins touch first. Thread in the aluminum block is 1,005 N/mm × 8.85 mm = 8.89 kN, SF **2.71** against 3,285 N. The steel nut is 7.43 kN, SF **2.26**. Column 56.375 mm and h = 9.000 mm are unchanged.
 
 Knee extension uses the same pin path. Its clamp is still M4×16 threaded into the block (A), because those threads are in the block and the arc slot is only the clearance the shank passes through. The three offset stops use the steel nut instead, because there is no hub web left in the slot to tap.
 
@@ -574,7 +725,7 @@ Lever bar: 161.3 mm² × 2.70 g/cm³ = 0.436 kg/m. Hub plate Ø64×6.35 = π/4 �
 - **F2** Soft-limit windows (110° elbow / 80° knee) vs REQ-01/02 (0–120° / 5–90°); QA pair 1 (−5° / 125° hard, 0°–120° soft) meets REQ-01 exactly, pair 2 (−3° / 133° or 135° hard, 2°–122° soft) loses 0–2° (§5.9). PM to decide.
 - **F3** Overtravel past the stops: rig stage up to 2.44° (knee) / 1.65° (elbow); human stages 0.38–1.15° (§5.7). Medical to confirm the knee 0° stop (D-008) and the overtravel.
 - **F5** Slip clutch 5 Nm vs 8 Nm elbow torque limit (option not adopted).
-- **F8 (S2, open until the seller gives the GIM8108-8 output shock rating)** The stop torque (52.6–77.6 Nm) passes through the gearbox. The stepped rig test (0.5 / 1.0 / 1.5 / 2.0 rad/s, §5.10) checks output backlash and no-load current after each step, scopes the 24 V bus (stop above 34 V) and uses the rig-only IF-08 stop-strike command logged per IF-07; a pass does not close F8.
+- **F8 (S2, open until the seller gives the GIM8108-8 output shock rating)** The limb stop closes hub to hub and does not load the output pins (§4.1). The flange stays provisional at 22 N·m until the rotor-stop shock torque is known, then uses the larger of the two. The stepped rig test (0.5 / 1.0 / 1.5 / 2.0 rad/s, §5.10) checks output backlash and no-load current after each step, scopes the 24 V bus (stop above 34 V) and uses the rig-only IF-08 stop-strike command logged per IF-07; a pass does not close F8.
 - **F9** The rig dummy under-represents the human limb inertia (forearm + hand ×1.70, shank + foot ×1.40 at 80 kg); a human at rig conditions would give knee 2.69° / 85.8 Nm. Not a human-stage problem (human stages use the trip speeds of §5.7), but the rig test is not worst-case for a heavy limb.
 - **F10** Knee cuff margin at the human stages is thin: the 90 kg knee passes at trip 0.9 rad/s with 19.2 kPa (speed margin 4.6 %, limit 0.94 rad/s) and **fails at trip 1.0 (21.1 kPa)**; 80 kg limit 1.05 rad/s. Recommended knee trip for HUMAN_VOLUNTEER: 0.9 rad/s. Speed overshoot above the trip before the fault fires is not credited. Elbow limits 1.51 / 1.36 rad/s (80 / 90 kg) are clear of the 1.0 rad/s trip.
 - **F11** Elbow flexion stop at 135°: cuff-to-cuff distance 0.107 m at the 150 mm forearm slot is probably too small; CAD and limb girth needed. 133° is slightly better; 127° needs a new 4.91 mm shim.
@@ -582,7 +733,7 @@ Lever bar: 161.3 mm² × 2.70 g/cm³ = 0.436 kg/m. Hub plate Ø64×6.35 = π/4 �
 - **F13** Dump-resistor heat plate (§6B): 250 × 150 × 3 mm plate, case ≈ 85 °C at 26 W; BOM line proposed to PM, price TBD; rig only.
 
 ## 9. Still to do
-- Recheck §4 and the output adapter once the actuator STEP gives the output flange pattern (TBD-STEP).
+- §4.1 is the flange check and the side-load bushing. OPEN-for-G4: housing alloy, pin shear strength (≥ 172 MPa), pin diameter above Ø4.00, F8 shock, actuator bearing play and rating, cable exit, the 0.38° pin-to-stator offset, mass, rotor inertia, the four proud heads, the Ø57 × 11 cap, and the IF-02 tip-margin tolerances.
 - Replace the assumed rotor inertia (§5.4 A2) with the seller's figure; confirm the 8:1 ratio; PU datasheet modulus and allowable stress; pin vendor certificate (yield, shear); seller's gearbox shock rating (F8).
 - Draw the lobe (R = 53), the Ø5 index-hole ring, the 30 × 21 × 12 block and the 16 mm tab in M1 CAD; confirm the contact-face height h and the cuff clearances at 133–135° (F11).
 - Knee slider (MGN9 vs PTFE slot) sizing — W3.

@@ -40,4 +40,6 @@ The line items below are the Week 1 snapshot (priced 2026-11-10, America/New_Yor
 
 ## Cap (D-010)
 
-The REQ-18 cap is **$700**, part prices only. The v6.1 estimate is **$684.11** with the clutch. No safe cuts reach the old ~$650 interim figure, so that interim cap is replaced. The clutch stays (D-009). Nothing is spent until the owner approves a purchase.
+The REQ-18 cap is **$700**, part prices only. The v6.1 estimate was **$684.11** with the clutch. No safe cuts reach the old ~$650 interim figure, so that interim cap is replaced. The clutch stays (D-009). Nothing is spent until the owner approves a purchase.
+
+The mechanical sheet is the current parts total for this mount. These are the totals D-031 logs. Cap **$684.25** ($681.85 plus four WDS 662-20316 shear dowels at $2.40). With EE's $10 coil-switch hold, **$694.25** ($5.75 under $700). Phase 1 **$545.91** of $550 ($4.09 of headroom). Lab-stock risk is **$77.31**. D-031 does not restate that risk figure. The five lab-stock lines are the same Option A list (PETG, neoprene, UHMW tape, VELCRO, Loctite 222). The four primary stop pins are also lab stock, at $0, and are not in the $77.31 risk. If those five lines are bought new the cap total is **$761.56**. The MISUMI MSC5-16 fallback, $4.32 for four, is not in these totals. Detail is in `docs/bom_mechanical.md`. Nothing is ordered.

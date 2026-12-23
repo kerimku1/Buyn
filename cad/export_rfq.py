@@ -28,6 +28,19 @@ import model  # noqa: E402
 from params import (  # noqa: E402
     ACTUATOR_LENGTH,
     ACTUATOR_OD,
+    DRIVER_CAP_L,
+    FLANGE_DOWEL_HOLE_D,
+    FLANGE_DOWEL_N,
+    FLANGE_DOWEL_PHASE_DEG,
+    FLANGE_DOWEL_R,
+    MODULE_BORE_D,
+    OUTPUT_BOLT_D,
+    OUTPUT_BOLT_PHASE_DEG,
+    STATOR_BOLT_D,
+    STATOR_HEAD_ANGLES,
+    STATOR_POCKET_D,
+    STATOR_TAPPED_ANGLES,
+    STATOR_FACE_FROM_OUTPUT,
     BLOCK_AXIAL,
     BLOCK_RAD,
     BLOCK_TAN,
@@ -65,6 +78,7 @@ from params import (  # noqa: E402
     MODULE_Z0,
     OUTPUT_BOLT_N,
     OUTPUT_BOLT_R,
+    circle_points,
     PIN_FROM_FACE,
     PIN_FROM_INNER,
     BORE_END_R,
@@ -72,11 +86,10 @@ from params import (  # noqa: E402
     PLATE_T,
     PROX_LEVER_R0,
     PROX_Z0,
+    ADAPTER_T,
     RING_R,
+    RING_T,
     RING_Z0,
-    SPACER_OD,
-    SPACER_T,
-    STATOR_BOLT_N,
     STATOR_BOLT_R,
     M4_BOLT_LENGTH,
     STOP_BOLTS,
@@ -91,7 +104,6 @@ from params import (  # noqa: E402
     TAB_OFFSET_DEG,
     TAB_TIP_R,
     TAB_WIDTH,
-    TIP_POCKET_D,
     polar,
 )
 
@@ -222,44 +234,34 @@ def _column_bolts(angle: float) -> list[tuple[float, float]]:
 
 
 def _flange_xy() -> list[tuple[float, float]]:
-    from params import OUTPUT_BOLT_PHASE_DEG
+    return circle_points(OUTPUT_BOLT_N, OUTPUT_BOLT_R, OUTPUT_BOLT_PHASE_DEG)
 
-    pts = []
-    for k in range(OUTPUT_BOLT_N):
-        ang = OUTPUT_BOLT_PHASE_DEG + k * (360.0 / OUTPUT_BOLT_N)
-        pts.append(polar(OUTPUT_BOLT_R, ang))
-    return pts
+
+def _flange_dowels() -> list[tuple[float, float]]:
+    return circle_points(FLANGE_DOWEL_N, FLANGE_DOWEL_R, FLANGE_DOWEL_PHASE_DEG)
 
 
 def _stator_xy() -> list[tuple[float, float]]:
-    from params import STATOR_BOLT_PHASE_DEG
+    return [polar(STATOR_BOLT_R, ang) for ang in STATOR_TAPPED_ANGLES]
 
-    pts = []
-    for k in range(STATOR_BOLT_N):
-        ang = STATOR_BOLT_PHASE_DEG + k * (360.0 / STATOR_BOLT_N)
-        pts.append(polar(STATOR_BOLT_R, ang))
-    return pts
+
+def _pocket_xy() -> list[tuple[float, float]]:
+    return [polar(STATOR_BOLT_R, ang) for ang in STATOR_HEAD_ANGLES]
 
 
 def plate_for_quote(shape: cq.Shape) -> cq.Shape:
-    """Module plate with the stator holes and the cable notch filled back in."""
+    """Module plate with the cable notch filled back in.
+
+    Stator holes and the Ø60 cap opening stay cut. The notch angle is still
+    not on the seller extract, so that cut is left for assembly.
+    """
     plate = (
         cq.Workplane("XY")
         .box(MODULE_PLATE, MODULE_PLATE, PLATE_T, centered=(True, True, False))
         .translate((0, 0, MODULE_Z0))
         .val()
     )
-    notch = (
-        cq.Workplane("XY")
-        .box(90.0, CABLE_NOTCH_W, PLATE_T + 4.0, centered=(False, True, False))
-        .translate((ACTUATOR_OD / 2.0, 0, MODULE_Z0 - 2.0))
-        .rotate((0, 0, 0), (0, 0, 1), CABLE_ANGLE_DEG)
-        .val()
-    )
-    tools = [plate.intersect(notch)]
-    z0, z1 = MODULE_Z0, MODULE_Z0 + PLATE_T
-    for x, y in _stator_xy():
-        tools.append(_cyl(x, y, 2.4, z0, z1))
+    tools = [plate.intersect(model.cable_notch())]
     return _drop_z(_fuse(shape, tools), MODULE_Z0)
 
 
@@ -277,17 +279,14 @@ def prepare(name: str, shape: cq.Shape) -> cq.Shape:
     if name == "module_plate":
         return plate_for_quote(shape)
     if name == "module_ring":
-        return _drop_z(_fill_center(shape, RING_Z0, RING_Z0 + PLATE_T), RING_Z0)
-    if name == "output_spacer":
-        shape = _fill_center(shape, 0.0, SPACER_T)
-        return _fill_flange(shape, 0.0, SPACER_T)
+        return _drop_z(shape, RING_Z0)
     if name == "output_adapter":
-        shape = _fill_center(shape, 0.0, PLATE_T)
-        return _fill_flange(shape, 0.0, PLATE_T)
+        # Centre bore stays open so the journal does not intersect the STEP.
+        return shape
     if name == "hub_distal":
-        return _fill_center(shape, 0.0, PLATE_T)
+        return shape
     if name.startswith("hub_proximal"):
-        return _drop_z(_fill_center(shape, PROX_Z0, PROX_Z0 + PLATE_T), PROX_Z0)
+        return _drop_z(shape, PROX_Z0)
     return shape
 
 
@@ -305,30 +304,31 @@ def check_release(parts: dict[str, cq.Shape], failures: list[str]) -> None:
     z = PLATE_T / 2.0
     plate = parts["module_plate"]
     sx, sy = _stator_xy()[0]
-    _expect(plate, sx, sy, z, True, "plate stator hole filled", failures)
+    _expect(plate, sx, sy, z, False, "plate stator hole open", failures)
+    px, py = _pocket_xy()[0]
+    _expect(plate, px, py, PLATE_T - 1.0, False, "plate head pocket open", failures)
+    _expect(plate, px, py, 1.0, True, "plate head pocket blind", failures)
     nx, ny = polar(55.0, CABLE_ANGLE_DEG)
     _expect(plate, nx, ny, z, True, "plate cable notch filled", failures)
+    _expect(plate, 0.0, 0.0, z, False, "plate driver opening open", failures)
     cx, cy = _column_bolts(COLUMN_ANGLES[0])[0]
     _expect(plate, cx, cy, z, False, "plate column hole open", failures)
 
     adapter = parts["output_adapter"]
     fx, fy = _flange_xy()[0]
-    _expect(adapter, fx, fy, z, True, "adapter flange hole filled", failures)
-    _expect(adapter, 0.0, 0.0, z, True, "adapter centre bore filled", failures)
+    dx, dy = _flange_dowels()[0]
+    _expect(adapter, fx, fy, z, False, "adapter flange hole open", failures)
+    _expect(adapter, dx, dy, 1.0, False, "adapter sleeve pocket open", failures)
+    _expect(adapter, dx, dy, 8.2, True, "adapter sleeve pocket floor", failures)
+    _expect(adapter, 0.0, 0.0, z, False, "adapter centre bore open", failures)
     _expect(adapter, 20.0, 20.0, z, False, "adapter IF-02 hole open", failures)
     _expect(adapter, 20.0, 0.0, z, False, "adapter dowel open", failures)
 
-    zs = SPACER_T / 2.0
-    spacer = parts["output_spacer"]
-    _expect(spacer, fx, fy, zs, True, "spacer flange hole filled", failures)
-    _expect(spacer, 0.0, 0.0, zs, True, "spacer centre bore filled", failures)
-    _expect(spacer, 20.0, 20.0, zs, False, "spacer tip pocket open", failures)
-
-    _expect(parts["module_ring"], 0.0, 0.0, z, True, "ring centre bore filled", failures)
+    _expect(parts["module_ring"], 0.0, 0.0, z, False, "ring journal bore open", failures)
     _expect(parts["module_ring"], -20.0, 0.0, z, False, "ring dowel open", failures)
-    _expect(parts["hub_distal"], 0.0, 0.0, z, True, "distal centre bore filled", failures)
+    _expect(parts["hub_distal"], 0.0, 0.0, z, False, "distal bushing bore open", failures)
     _expect(parts["hub_distal"], 20.0, 0.0, z, False, "distal dowel open", failures)
-    _expect(parts["hub_proximal_elbow"], 0.0, 0.0, z, True, "elbow hub centre filled", failures)
+    _expect(parts["hub_proximal_elbow"], 0.0, 0.0, z, False, "elbow journal bore open", failures)
     _expect(parts["hub_proximal_elbow"], -20.0, 0.0, z, False, "elbow hub dowel open", failures)
 
     block = parts["sb_elb_ext"]
@@ -458,41 +458,51 @@ def draw_module_plate(folder, shape, svg_dir):
     for ang in COLUMN_ANGLES:
         for x, y in _column_bolts(ang):
             _circle(sh, ox, oy, scale, x, y, 2.25, stroke="#1d4e89", sw=0.35)
-    _circle(sh, ox, oy, scale, 0, 0, STATOR_BOLT_R, stroke="#9b1c1c", sw=0.35, dash="1.4 0.9")
+    _circle(sh, ox, oy, scale, 0, 0, MODULE_BORE_D / 2.0, stroke="#1d4e89", sw=0.45)
+    _circle(sh, ox, oy, scale, 0, 0, STATOR_BOLT_R, stroke="#1d4e89", sw=0.25, dash="1.2 0.8")
+    for x, y in _stator_xy():
+        _circle(sh, ox, oy, scale, x, y, STATOR_BOLT_D / 2.0, stroke="#1d4e89", sw=0.35)
     ang = math.radians(CABLE_ANGLE_DEG)
-    a = _pt(ox, oy, scale, 46 * math.cos(ang), 46 * math.sin(ang))
+    a = _pt(ox, oy, scale, (ACTUATOR_OD / 2.0) * math.cos(ang), (ACTUATOR_OD / 2.0) * math.sin(ang))
     b = _pt(ox, oy, scale, 78 * math.cos(ang), 78 * math.sin(ang))
     sh.line(a[0], a[1], b[0], b[1], "#9b1c1c", 0.4, dash="1.6 0.8")
     _overall(sh, ox, oy, scale, shape.BoundingBox())
     rows = []
-    for ang in COLUMN_ANGLES:
-        for x, y in _column_bolts(ang):
-            rows.append((x, y, 4.5, f"column, {ang:.0f}°"))
-    y = _table(sh, 252, 20, rows, "Holes to machine")
+    for ang, (x, y) in zip(STATOR_TAPPED_ANGLES, _stator_xy()):
+        rows.append((x, y, STATOR_BOLT_D, f"M3 tap {ang:.1f}°"))
+    for ang, (x, y) in zip(STATOR_HEAD_ANGLES, _pocket_xy()):
+        rows.append((x, y, STATOR_POCKET_D, f"pocket {ang:.1f}°"))
+    rows.append((0.0, 0.0, MODULE_BORE_D, "driver cap"))
+    for ang_c in COLUMN_ANGLES:
+        for x, y in _column_bolts(ang_c):
+            rows.append((x, y, 4.5, f"column, {ang_c:.0f}°"))
+    y = _table(sh, 252, 16, rows, "Holes to machine")
     y = _lines(
         sh,
         252,
-        y + 2,
+        y + 1,
         "Critical",
         [
             "Square 120.00 × 120.00 mm.",
             "Thickness 6.35 mm.",
             "Blue size includes the three ears.",
             "Column holes Ø4.50, 8.00 mm apart.",
+            "4× Ø3.4 through on the tapped holes.",
+            "4× Ø6.5 × 3.5 blind pockets.",
+            f"Centre opening Ø{MODULE_BORE_D:.0f} for the Ø57 cap.",
         ],
     )
     _lines(
         sh,
         252,
         y + 1,
-        "Do not cut — TBD-STEP",
+        "Do not cut — cable exit unknown",
         [
-            "Stator bolts: 6× M4 on the",
-            "dashed Ø72 circle. Drill at",
-            "assembly. Leave the metal solid.",
             "Cable notch, 38 mm wide at 245°.",
             "Machine at assembly. The dashed",
             "line is only the direction.",
+            "It does not cut the stator holes.",
+            "Do not move it.",
         ],
         fill="#9b1c1c",
     )
@@ -501,7 +511,7 @@ def draw_module_plate(folder, shape, svg_dir):
 
 def draw_ring(folder, shape, svg_dir):
     sh = _sheet("module_ring.svg", "Module IF-02 ring")
-    _stamp(sh, "Module IF-02 ring", f"{AL_MAT}, 6.35 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    _stamp(sh, "Module IF-02 ring", f"{AL_MAT}, 8.35 mm from 3/8 in", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
     ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226)
     _circle(sh, ox, oy, scale, 0, 0, RING_R, sw=0.5)
     length = COLUMN_R + 8.0 - (RING_R - 4.0)
@@ -513,7 +523,7 @@ def draw_ring(folder, shape, svg_dir):
         _circle(sh, ox, oy, scale, -x, -y, IF02_THREAD_D / 2.0, stroke="#1d4e89", sw=0.4)
     for x, y in IF02_DOWELS:
         _circle(sh, ox, oy, scale, -x, -y, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.45)
-    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.4, dash="1.3 0.8")
+    _circle(sh, ox, oy, scale, 0, 0, 5.0, stroke="#111", sw=0.45)
     _overall(sh, ox, oy, scale, shape.BoundingBox())
     rows = [(-x, -y, IF02_THREAD_D, "M4 insert drill") for x, y in IF02_BOLTS]
     rows += [(-x, -y, IF02_DOWEL_D, "dowel press") for x, y in IF02_DOWELS]
@@ -527,22 +537,28 @@ def draw_ring(folder, shape, svg_dir):
         y + 1,
         "Critical",
         [
-            "Disc Ø80. Thickness 6.35 mm.",
+            "Disc Ø80. Thickness 8.35 mm,",
+            "faced from 3/8 in plate.",
             "Blue size includes the ears.",
             "Bolts on a 40.00 mm square.",
             "Dowel press Ø4.00.",
             "Insert drill Ø4.20. We supply",
             "the steel inserts. Do not tap.",
             "Pattern is rotated 180°.",
-            "Dowels at (−20, 0), (0, +20).",
+            "Journal bore Ø10.00 H7",
+            "(10.000–10.015) on axis.",
+            "m6 pin: 0–0.015 interference",
+            "or up to 0.009 clearance.",
+            "Position of the bore vs the",
+            "dowels: Ø0.10.",
         ],
     )
     _lines(
         sh,
         252,
         y,
-        "Do not cut — TBD-STEP",
-        ["Ø12 centre bore. Drill at", "assembly. Leave it solid."],
+        "Journal bore — cut it",
+        ["Ø10.00 H7 through.", "Not a drill-at-assembly hole."],
         fill="#9b1c1c",
     )
     _save_pdf(sh, folder, "module_ring", svg_dir)
@@ -557,25 +573,31 @@ def _if02_rows(rotate180: bool, bolt_d: float, bolt_note: str, dowel_d: float, d
 
 def draw_adapter(folder, shape, svg_dir):
     sh = _sheet("output_adapter.svg", "Output adapter")
-    _stamp(sh, "Output adapter", f"{AL_MAT}, 6.35 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    _stamp(sh, "Output adapter", f"{AL_MAT}, 8.35 mm from 3/8 in", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
     ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226, max_scale=3.2)
     _circle(sh, ox, oy, scale, 0, 0, HUB_R, sw=0.55)
     for x, y in IF02_BOLTS:
         _circle(sh, ox, oy, scale, x, y, IF02_THREAD_D / 2.0, stroke="#1d4e89", sw=0.4)
     for x, y in IF02_DOWELS:
         _circle(sh, ox, oy, scale, x, y, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.45)
-    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.4, dash="1.3 0.8")
-    _circle(sh, ox, oy, scale, 0, 0, OUTPUT_BOLT_R, stroke="#9b1c1c", sw=0.35, dash="1.5 0.9")
+    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#111", sw=0.45)
+    for x, y in _flange_xy():
+        _circle(sh, ox, oy, scale, x, y, OUTPUT_BOLT_D / 2.0, stroke="#1d4e89", sw=0.35)
+    for x, y in _flange_dowels():
+        _circle(sh, ox, oy, scale, x, y, FLANGE_DOWEL_HOLE_D / 2.0, stroke="#111", sw=0.4)
     _overall(sh, ox, oy, scale, shape.BoundingBox())
-    rows = _if02_rows(False, IF02_THREAD_D, "M4 insert drill", IF02_DOWEL_D, "dowel press")
-    y = _table(sh, 252, 18, rows, "Holes to machine")
+    rows = _if02_rows(False, IF02_THREAD_D, "M4 insert drill", IF02_DOWEL_D, "IF-02 dowel press")
+    rows += [(x, y, OUTPUT_BOLT_D, "M3 flange") for x, y in _flange_xy()]
+    rows += [(x, y, FLANGE_DOWEL_HOLE_D, "actuator pin hole") for x, y in _flange_dowels()]
+    y = _table(sh, 252, 14, rows, "Holes to machine")
     y = _lines(
         sh,
         252,
         y + 1,
         "Critical",
         [
-            "Disc Ø64.00. Thickness 6.35 mm.",
+            "Disc Ø64.00. Thickness 8.35 mm,",
+            "faced from 3/8 in plate.",
             "Bolts on a 40.00 mm square,",
             "(±20, ±20).",
             "Dowels Ø4.00 press at",
@@ -583,62 +605,68 @@ def draw_adapter(folder, shape, svg_dir):
             "Insert drill Ø4.20. We supply",
             "the inserts. Do not tap.",
             "+X is the distal lever at 0°.",
+            "Flange: 6× Ø3.2 on Ø25",
+            "at 30° + k·60°.",
+            "Counterbore Ø5.7 × 2.3.",
+            "Three liner holes Ø7.00 H7",
+            "× 5.20 deep on Ø20.4",
+            "at 0°, 120°, 240°.",
+            "Position Ø0.20.",
+            "Ø1.50 vent, 3.0 mm",
+            "outboard, through the floor.",
+            "Press DIN 179, 3.95 long.",
+            "No epoxy.",
+            "Centre Ø12.00 is machined.",
         ],
     )
     _lines(
         sh,
         252,
         y,
-        "Do not cut — TBD-STEP",
-        [
-            "Dashed Ø12: centre bore.",
-            "Drill at assembly.",
-            "Dashed Ø44: actuator flange",
-            "screws, 6 places. Drill at",
-            "assembly. Do not drill a",
-            "placeholder pattern.",
-        ],
+        "Centre bore — cut it",
+        ["Ø12 through.", "Already in the STEP.", "The journal passes here."],
         fill="#9b1c1c",
     )
     _save_pdf(sh, folder, "output_adapter", svg_dir)
 
 
 def draw_spacer(folder, shape, svg_dir):
-    sh = _sheet("output_spacer.svg", "Output spacer, 4 mm")
-    _stamp(sh, "IF-02 output spacer", f"{AL_MAT}, 4.00 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
+    sh = _sheet("output_spacer.svg", "Output spacer, 2 mm")
+    _stamp(sh, "IF-02 output spacer", f"{AL_MAT}, 2.00 mm plate", AL_FINISH, "Qty 1 / 3 / 10 sets", "X,Y from the joint axis.")
     ox, oy, scale = _fit(shape.BoundingBox(), 16, 14, 246, 226, max_scale=2.6)
     _circle(sh, ox, oy, scale, 0, 0, SPACER_OD / 2.0, sw=0.55)
-    for x, y in IF02_BOLTS:
-        _circle(sh, ox, oy, scale, x, y, TIP_POCKET_D / 2.0, stroke="#1d4e89", sw=0.4)
     _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.4, dash="1.3 0.8")
-    _circle(sh, ox, oy, scale, 0, 0, OUTPUT_BOLT_R, stroke="#9b1c1c", sw=0.35, dash="1.5 0.9")
+    for x, y in _flange_xy():
+        _circle(sh, ox, oy, scale, x, y, OUTPUT_BOLT_D / 2.0, stroke="#1d4e89", sw=0.35)
+    for x, y in _flange_dowels():
+        _circle(sh, ox, oy, scale, x, y, FLANGE_DOWEL_HOLE_D / 2.0, stroke="#111", sw=0.4)
     _overall(sh, ox, oy, scale, shape.BoundingBox())
-    rows = [(x, y, TIP_POCKET_D, "M4 tip pocket") for x, y in IF02_BOLTS]
-    y = _table(sh, 252, 18, rows, "Holes to machine")
+    rows = [(x, y, OUTPUT_BOLT_D, "M3 flange") for x, y in _flange_xy()]
+    rows += [(x, y, FLANGE_DOWEL_HOLE_D, "actuator pin hole") for x, y in _flange_dowels()]
+    y = _table(sh, 252, 16, rows, "Holes to machine")
     y = _lines(
         sh,
         252,
         y + 1,
         "Critical",
         [
-            "Disc Ø80.00. Thickness 4.00 mm.",
-            "Four Ø8.00 pockets, through,",
-            "on the 40 mm bolt square.",
-            "Pockets are clearance for",
-            "our M4 screw tips. No thread.",
+            "Disc Ø32.00. Thickness 2.00 mm.",
+            "Inside the Ø33 flat.",
+            "6× Ø3.2 on Ø25 at 30°+k·60°.",
+            "3× Ø4.10 on Ø20.4 at 0/120/240.",
+            "Holes clear the actuator pins.",
         ],
     )
     _lines(
         sh,
         252,
         y,
-        "Do not cut — TBD-STEP",
+        "Do not cut — not on the drawing",
         [
             "Dashed Ø12: centre bore.",
             "Drill at assembly.",
-            "Dashed Ø44: flange screws.",
-            "Drill at assembly. Same",
-            "pattern as the adapter.",
+            "The seller extract has no",
+            "centre hole on this face.",
         ],
         fill="#9b1c1c",
     )
@@ -668,7 +696,7 @@ def draw_distal(folder, shape, svg_dir):
     for r in LEVER_BOLT_R:
         _circle(sh, ox, oy, scale, r, 0.0, M5_TAP_D / 2.0, stroke="#1d4e89", sw=0.4)
     _circle(sh, ox, oy, scale, LEVER_DOWEL_R, 0.0, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.45)
-    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.35, dash="1.2 0.8")
+    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#111", sw=0.45)
     _overall(sh, ox, oy, scale, shape.BoundingBox())
     rows = _if02_rows(False, IF02_BOLT_CLEAR_D, "M4 clearance", IF02_DOWEL_SLIP_D, "dowel slip")
     for r in LEVER_BOLT_R:
@@ -686,20 +714,21 @@ def draw_distal(folder, shape, svg_dir):
             "Lug on the inner face, 6.35 mm,",
             "so 12.70 mm at the lug.",
             "Lug from r=36 to r=112, width 28.",
-            "Dowel slip Ø4.02 on the disc.",
+            "Dowel slip Ø4.006 on the disc.",
             "Dowel press Ø4.00 in the lug.",
             "Tab 16 mm wide, tip r=52,",
             "centreline −60° from +X.",
             "Root fillet R4, see the STEP.",
             "One hub serves both kits.",
+            "Centre Ø12 H7, machined.",
         ],
     )
     _lines(
         sh,
         252,
         y,
-        "Do not cut — TBD-STEP",
-        ["Dashed Ø12 centre bore.", "Drill at assembly."],
+        "Bushing bore — cut it",
+        ["Ø12 H7 through.", "In the STEP.", "Not drill-at-assembly."],
         fill="#9b1c1c",
     )
     _save_pdf(sh, folder, "hub_distal", svg_dir)
@@ -737,13 +766,13 @@ def draw_prox(folder, shape, kit: str, svg_dir):
     for r in LEVER_BOLT_R:
         _circle(sh, ox, oy, scale, -r, 0.0, M5_TAP_D / 2.0, stroke="#1d4e89", sw=0.35)
     _circle(sh, ox, oy, scale, -LEVER_DOWEL_R, 0.0, IF02_DOWEL_D / 2.0, stroke="#111", sw=0.4)
-    for ang in layout.index_holes(recs):
+    for ang in list(layout.index_holes(recs)) + layout.shear_hole_angles(recs):
         x, y = polar(40.0, ang)
         _circle(sh, ox, oy, scale, x, y, 2.5, stroke="#6c3483", sw=0.3)
     for rec in recs:
         for x, y in rec["bolts"]:
             _circle(sh, ox, oy, scale, x, y, STOP_HOLE_D / 2.0, stroke="#1d4e89", sw=0.35)
-    _circle(sh, ox, oy, scale, 0, 0, CENTER_BORE_D / 2.0, stroke="#9b1c1c", sw=0.35, dash="1.2 0.8")
+    _circle(sh, ox, oy, scale, 0, 0, 5.0, stroke="#111", sw=0.45)
     bb = shape.BoundingBox()
     _overall(sh, ox, oy, scale, bb, vertical=False)
     rows = _if02_rows(True, IF02_BOLT_CLEAR_D, "M4 clearance", IF02_DOWEL_SLIP_D, "dowel slip")
@@ -753,6 +782,9 @@ def draw_prox(folder, shape, kit: str, svg_dir):
     for ang in layout.index_holes(recs):
         x, y = polar(40.0, ang)
         rows.append((x, y, 5.0, f"index Ø5, {ang:.2f}°"))
+    for ang in layout.shear_hole_angles(recs):
+        x, y = polar(40.0, ang)
+        rows.append((x, y, 5.0, f"shear pair Ø5, {ang:.2f}°"))
     for rec in recs:
         for x, y in rec["bolts"]:
             rows.append((x, y, STOP_HOLE_D, f"stop, {rec['name'][:3]}"))
@@ -764,15 +796,18 @@ def draw_prox(folder, shape, kit: str, svg_dir):
         y + 1,
         "Critical",
         [
-            "Disc Ø64. Thickness 6.35 mm.",
+            "Disc Ø64. Thickness 6.35 mm,",
+            "plus a Ø16 × 3 mm boss on",
+            "the inner face (journal).",
             f"Envelope {bb.xmax - bb.xmin:.2f} × {bb.ymax - bb.ymin:.2f} mm.",
             "Lever ear along −X, full thickness.",
             "Index Ø5.00 at r=40.",
             f"Adopted pins {pins}.",
             "Stop holes Ø6.00 only at the",
             "points in the table. No arc slot.",
-            "Dowel slip Ø4.02. Press Ø4.00",
+            "Dowel slip Ø4.006. Press Ø4.00",
             "is the lever dowel at r=80.",
+            "Journal bore Ø10.036 (E8).",
         ],
     )
     y = _lines(sh, 252, y + 1, "Bolt callout", hub_bolt_lines(recs))
@@ -780,8 +815,8 @@ def draw_prox(folder, shape, kit: str, svg_dir):
         sh,
         252,
         max(y + 2, 214),
-        "Do not cut — TBD-STEP",
-        ["Dashed Ø12 centre bore.", "Drill at assembly."],
+        "Journal bore — cut it",
+        ["Ø10.036 in the STEP.", "E8 band 10.025–10.047.", "Clearance on the m6 pin."],
         fill="#9b1c1c",
     )
     _save_pdf(sh, folder, f"hub_proximal_{kit}", svg_dir)
@@ -859,7 +894,7 @@ def draw_lever(folder, shape, stem, title, length, r0, stations, slider, svg_dir
             f"Blank length {length - r0:.2f} mm.",
             "M5 clearance Ø5.50 at X=60",
             "and X=100.",
-            "Dowel slip Ø4.02 at X=80.",
+            "Dowel slip Ø4.006 at X=80.",
             "Tip corners R2.",
             *extra,
             "Y=0 is the bar centreline.",
@@ -891,6 +926,9 @@ def draw_block(folder, shape, kit: str, name: str, svg_dir):
         sw=0.55,
     )
     _circle(sh, ox, oy, scale, 0, 0, STOP_PIN_D / 2.0, stroke="#6c3483", sw=0.45)
+    rec = next(row for row in layout.stop_records(kit) if row["name"] == name)
+    sx, sy = layout.shear_pin_local(rec)
+    _circle(sh, ox, oy, scale, sx, sy, STOP_PIN_D / 2.0, stroke="#6c3483", sw=0.45)
     for x, y in bolts:
         _circle(sh, ox, oy, scale, x, y, 2.25, stroke="#1d4e89", sw=0.4)
     _overall(sh, ox, oy, scale, shape.BoundingBox())
@@ -903,8 +941,8 @@ def draw_block(folder, shape, kit: str, name: str, svg_dir):
     face = _pt(ox, oy, scale, ( -PIN_FROM_INNER + BLOCK_RAD) / 2.0, PIN_FROM_FACE)
     sh.text(face[0], face[1] - 2.0, "contact face", size=2.4, anchor="middle")
     sh.text(250, 146, "Side: distal face at left, hub face at right. 12 mm thick.", size=2.3)
-    sh.text(250, 186, f"Blind bore {PIN_IN_BLOCK:.2f} deep. Does not break the distal face.", size=2.3)
-    rows = [(0.0, 0.0, STOP_PIN_D, "pin bore, blind")]
+    sh.text(250, 186, f"Two blind bores, each {PIN_IN_BLOCK:.2f} deep. Neither breaks the distal face.", size=2.3)
+    rows = [(0.0, 0.0, STOP_PIN_D, "pin bore, blind"), (sx, sy, STOP_PIN_D, "shear bore, blind")]
     if shim > 0:
         for x, y in bolts:
             rows.append((x, y, 4.5, "M4 clearance"))
@@ -926,9 +964,14 @@ def draw_block(folder, shape, kit: str, name: str, svg_dir):
             "Blank 30.00 × 21.00 × 12.00 mm.",
             f"Closed-end corner R{BORE_END_R:.2f} +0.10/-0.10.",
             "Smallest allowed radius is R0.20.",
-            "Bore Ø5.00 +0.02/0, flat bottom.",
+            "Two bores, each Ø5.00 +0.02/0,",
+            "flat bottom, not a drill point.",
             "Depth 9.65 ± 0.05 mm to the flat.",
-            "Not a drill point.",
+            "Second bore is the shear pair,",
+            "10° behind the adopted pin.",
+            "Chord 6.98 mm. Ligament 1.98 mm.",
+            "Both pins installed together.",
+            "Not an alternate stop.",
             "Pin Ø5.00-5.02, Loctite 648.",
             "First article: pin gauge and",
             "radius gauge or comparator.",
@@ -957,7 +1000,7 @@ def draw_pin(folder, shape, svg_dir):
         "Stop pin  Ø5 × 16",
         f"Material: hardened steel, ISO 8734 type A, {PIN_HARDNESS}",
         "Finish: as supplied. Do not anodize.",
-        "Qty 4 per set (4 / 12 / 40)",
+        "Qty 8 per set (8 / 24 / 80)",
         "Views only.",
     )
     sh.rect(40, 70, STOP_PIN_L * 6, STOP_PIN_D * 6, sw=0.7)
@@ -981,9 +1024,15 @@ def draw_pin(folder, shape, svg_dir):
             "No compound on the lobe or bumper side.",
             "The flat vents the blind bore.",
             "No vent hole in the block.",
-            "One pin per stop block. The bore is blind, 9.65 mm deep.",
-            "4 pins per set: two in the elbow kit and two in the knee kit.",
-            "Quote a ground dowel pin if it has the chamfer and the flat.",
+            "Two pins per stop block. Each bore is blind, 9.65 mm deep.",
+            "8 pins per set: four in the elbow kit and four in the knee kit.",
+            "Primary hole: through-hardened ISO 8734-A.",
+            "Lot papers, or a core check on a spare pin.",
+            "A surface HRC reading alone does not pass.",
+            "WDS 662-20316 is the second hole only.",
+            "A WDS pin in the primary hole is a reject.",
+            "WDS hardness, if read, is the case only.",
+            "Do not substitute a ground dowel for the primary pin.",
         ],
     )
     _save_pdf(sh, folder, "stop_pin", svg_dir)
@@ -1019,13 +1068,15 @@ def draw_column(folder, shape, svg_dir):
         sh,
         36,
         175,
-        "Confirm length before cutting — TBD-STEP",
+        "Length from the D-027 stack",
         [
-            f"The length {length:.3f} mm is for a {ACTUATOR_LENGTH:.0f} mm actuator, which is a placeholder.",
-            f"Real length = {RING_Z0:.3f} mm + the measured actuator length.",
-            "Do not finish the ends until we confirm that length.",
+            f"Length {length:.3f} mm.",
+            f"Ring face at z = {RING_Z0:.3f}.",
+            f"Stator face is {STATOR_FACE_FROM_OUTPUT:.1f} mm behind the Ø34 face.",
+            f"Ring face at z = {RING_Z0:.3f}. Ring thickness 8.35 mm.",
+            f"{RING_Z0:.3f} + {STATOR_FACE_FROM_OUTPUT:.1f} = {length:.3f}.",
+            "h = 9 is unchanged. Do not use 58.375.",
         ],
-        fill="#9b1c1c",
     )
     _save_pdf(sh, folder, "module_column", svg_dir)
 
@@ -1078,7 +1129,6 @@ def build_shapes() -> dict[str, cq.Shape]:
         "module_plate": model.module_plate(),
         "module_column": model.module_column(),
         "module_ring": model.module_ring(),
-        "output_spacer": model.output_spacer(),
         "output_adapter": model.output_adapter(),
         "hub_distal": model.hub_distal(),
         "hub_proximal_elbow": model.hub_proximal("elbow"),
@@ -1125,36 +1175,46 @@ Stop bolts, one length only. {ext} {kne_ext}
 
 | Part | Qty (1 set / 3 sets / 10 sets) | Material | Finish | Critical tolerances | Notes |
 |---|---|---|---|---|---|
-| Module plate `plates/module_plate` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | 120 mm square. Column holes Ø4.50, 8.00 mm apart | Stator bolts and the cable notch: do not cut. See below. |
-| Module ring `plates/module_ring` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Dowel press Ø4.00. Insert drill Ø4.20. Bolts on a 40 mm square | Pattern is rotated 180°. We supply the inserts. Centre bore: drill at assembly. |
-| Distal hub `plates/hub_distal` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Dowel slip Ø4.02 on the disc. Dowel press Ø4.00 in the lug. Plate 6.35, 12.70 at the lug | One hub, used for both kits. Tab and lug are on the drawing. Centre bore: drill at assembly. |
-| Proximal hub, elbow `plates/hub_proximal_elbow` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Index holes Ø5.00 at r=40. Stop holes Ø6.00 only where listed. Dowel slip Ø4.02 | No arc slot. Centre bore: drill at assembly. {elbow_bolts} |
+| Module plate `plates/module_plate` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | 120 mm square. 4× Ø3.4 on the tapped holes. 4× Ø6.5 × 3.5 blind pockets. Centre Ø60 | Cable notch: do not cut. See below. |
+| Module ring `plates/module_ring` | 1 / 3 / 10 | 6061-T6/T651, 8.35 mm from 3/8 in | Clear anodize or as-machined | Dowel press Ø4.00. Insert drill Ø4.20. Journal bore Ø10.00 H7 | Pattern is rotated 180°. Thickness 8.35 mm. The Ø10.00 bore is in the STEP. |
+| Distal hub `plates/hub_distal` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Dowel slip Ø4.006 on the disc. Dowel press Ø4.00 in the lug. Centre Ø12 H7 for the bushing | One hub, used for both kits. The Ø12 bore is in the STEP. |
+| Proximal hub, elbow `plates/hub_proximal_elbow` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Index holes Ø5.00 at r=40. Stop holes Ø6.00 only where listed. Centre Ø10.036 (E8 10.025–10.047) | No arc slot. The Ø10.036 bore is in the STEP. {elbow_bolts} |
 | Proximal hub, knee `plates/hub_proximal_knee` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Same fits as the elbow hub. Hole positions differ | Do not mix the two hubs. {knee_bolts} |
-| Output spacer `plates/output_spacer` | 1 / 3 / 10 | 6061-T6/T651, 4.00 mm | Clear anodize or as-machined | Thickness 4.00 mm. Four Ø8.00 through pockets on the 40 mm square | Pockets clear our M4 screw tips. No thread. Flange holes and centre bore: drill at assembly. |
-| Output adapter `output_adapter/output_adapter` | 1 / 3 / 10 | 6061-T6/T651, 6.35 mm | Clear anodize or as-machined | Disc Ø64. Dowel press Ø4.00 at (+20, 0) and (0, −20). Insert drill Ø4.20 | Flange screws and the centre bore: drill at assembly. |
-| Proximal lever, elbow `levers/lever_elbow_proximal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | M5 clearance Ø5.50. Dowel slip Ø4.02 | Blank runs from X=42 to X=180. Hole X is from the joint axis, not from the end of the bar. |
+| Output adapter `output_adapter/output_adapter` | 1 / 3 / 10 | 6061-T6/T651, 8.35 mm from 3/8 in | Clear anodize or as-machined | Disc Ø64 × 8.35. Three Ø7.00 H7 × 5.20 liner holes on Ø20.4, position Ø0.20. Ø1.50 vent 3.0 mm outboard of each, through the floor. Mouth and floor-corner breaks 0.2 × 45°. Flange holes Ø3.2, counterbore Ø5.7 × 2.3. Centre Ø12.00 machined. Liners ground, pressed, bore-finished and pitch-checked by this shop. | Screws at 30°+k·60°. Centre bore, liner holes and vents are in the STEP. The 0.2 mm breaks are on the drawing; the STEP edge is sharp and the drawing governs. Fitted-liner labour is an RFQ line with no price in the cap. |
+| Proximal lever, elbow `levers/lever_elbow_proximal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | M5 clearance Ø5.50. Dowel slip Ø4.006 | Blank runs from X=42 to X=180. Hole X is from the joint axis, not from the end of the bar. |
 | Distal lever, elbow `levers/lever_elbow_distal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | Same hole fits. One slot, X 137.25 to 202.75, width 5.50, round ends | Blank runs from X=50 to X=230. |
 | Proximal lever, knee `levers/lever_knee_proximal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | Same hole fits as the elbow proximal lever | Blank runs from X=42 to X=230. |
 | Distal lever, knee `levers/lever_knee_distal` | 1 / 3 / 10 | 6061-T6/T651, 25.4 × 6.35 bar | Clear anodize or as-machined | One slot, X 227.25 to 272.75, width 5.50, round ends | Blank runs from X=50 to X=350. |
-| Stop block SB-ELB-EXT `stop_blocks/sb_elb_ext` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | 30 × 21 × 12 mm. Bore Ø5.00 +0.02/0, flat bottom, 9.65 ± 0.05 mm to the flat. Corner R0.30 +0.10/−0.10. Bolt spacing 9.82 mm | One piece. No shim. Engrave ELB-EXT. {ext} |
-| Stop block SB-ELB-FLX `stop_blocks/sb_elb_flx` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same bore callout. Bolt spacing 13.15 mm | Engrave ELB-FLX. Elbow flexion only. {flx} |
-| Stop block SB-KNE-EXT `stop_blocks/sb_kne_ext` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same bore callout. Bolt spacing 16.21 mm. Bolt holes Ø4.20 × {STOP_TAP_DEPTH:.0f} deep, no counterbore | Engrave KNE-EXT. On-grid stop. {kne_ext} |
-| Stop block SB-KNE-FLX `stop_blocks/sb_kne_flx` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same bore callout. Bolt spacing 19.20 mm | Engrave KNE-FLX. Knee flexion only. {kne_flx} |
-| Stop pin `stop_pins/stop_pin` | 4 / 12 / 40 | Hardened steel, ISO 8734 type A, {PIN_HARDNESS} | Do not anodize | Ø5.00 to Ø5.02. Length 16.00 mm. Block-end chamfer ≥ 0.4 mm. Vent flat 0.25 mm on the block end only. {PIN_HARDNESS} | Two pins per kit. Loctite 648 on the block end only. A ground dowel is fine if it has the chamfer and the flat. |
+| Stop block SB-ELB-EXT `stop_blocks/sb_elb_ext` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | 30 × 21 × 12 mm. Two bores Ø5.00 +0.02/0, flat bottom, 9.65 ± 0.05 mm to the flat. Corner R0.30 +0.10/−0.10. Bolt spacing 9.82 mm | One piece. No shim. Second bore is the shear pair, 10° behind the pin. Engrave ELB-EXT. {ext} |
+| Stop block SB-ELB-FLX `stop_blocks/sb_elb_flx` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same two-bore callout. Bolt spacing 13.15 mm | Engrave ELB-FLX. Elbow flexion only. {flx} |
+| Stop block SB-KNE-EXT `stop_blocks/sb_kne_ext` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same two-bore callout. Bolt spacing 16.21 mm. Bolt holes Ø4.20 × {STOP_TAP_DEPTH:.0f} deep, no counterbore | Engrave KNE-EXT. On-grid stop. {kne_ext} |
+| Stop block SB-KNE-FLX `stop_blocks/sb_kne_flx` | 1 / 3 / 10 | 6061-T6/T651 | Clear anodize or as-machined | Same blank and the same two-bore callout. Bolt spacing 19.20 mm | Engrave KNE-FLX. Knee flexion only. {kne_flx} |
+| Stop pin, primary `stop_pins/stop_pin` | 4 / 12 / 40 | Through-hardened steel, ISO 8734 type A / DIN 6325. Lab stock. Lot documentation, or a core-hardness check on a sacrificial pin | Do not anodize | Ø5.00 to Ø5.02. Length 16.00 mm. Block-end chamfer ≥ 0.4 mm. Vent flat 0.25 mm on the block end only. Hardness through the section, not a case reading | The adopted hole only. A WDS 662-20316 pin is not allowed in this hole. A surface HRC reading alone does not pass. Listing hardness is through-hardened 60 ± 2 HRC, which is the band HRC 58-62, not a case reading. |
+| Stop pin, second position | 4 / 12 / 40 | WDS 662-20316, BS970 230M07, case-hardened | Do not anodize | Same size. The HRC reading is the case only | The bore 10° behind the adopted pin only. Not the primary hole. |
 | Module column `rig_parts/module_column` | 3 / 9 / 30 | 6061-T6/T651, 8 × 12 bar | Clear anodize or as-machined | Section 8.00 × 12.00. Two Ø4.50 holes, 8.00 mm apart, through | Three of the same part. Confirm the length before cutting. See below. |
 
-The four stop blocks are the same 30 × 21 × 12 mm piece except for the bolt pattern. The pin bore is 6.00 mm from the contact face and 8.00 mm from the inner edge on every block. Blind bore Ø5.00 +0.02/0, flat bottom, depth 9.65 ± 0.05 mm to the flat. Closed-end corner R0.30 +0.10/−0.10 (minimum R0.20). Pin Ø5.00–5.02. Block-end chamfer at least 0.4 mm, and a 0.25 mm vent flat on the block end only (no vent hole in the block). Loctite 648 on the block end only, not on the lobe half. First article and one block per lot: pin gauge on the bore, radius gauge or optical comparator on the fillet. Three of the stops sit 3.50 mm off the 10° grid (SB-ELB-EXT, SB-ELB-FLX, SB-KNE-FLX). SB-KNE-EXT sits on the grid. That offset is which stop the bolt pattern belongs to. There is no loose shim and no step to mill in the face. Do not interchange the blocks.
+The four stop blocks are the same 30 × 21 × 12 mm piece except for the bolt pattern and the second-bore position. The adopted pin bore is 6.00 mm from the contact face and 8.00 mm from the inner edge on every block. A second bore, the shear pair, sits 10° behind that pin on the r = 40 circle (chord 6.98 mm, ligament 1.98 mm). Both bores are Ø5.00 +0.02/0, flat bottom, depth 9.65 ± 0.05 mm to the flat. Closed-end corner R0.30 +0.10/−0.10 (minimum R0.20). Pin Ø5.00–5.02. Block-end chamfer at least 0.4 mm, and a 0.25 mm vent flat on the block end only (no vent hole in the block). Both pins are installed. The second hole is not an alternate stop. Loctite 648 on the block end only, not on the lobe half. First article and one block per lot: pin gauge on both bores, radius gauge or optical comparator on the fillet. Three of the stops sit 3.50 mm off the 10° grid (SB-ELB-EXT, SB-ELB-FLX, SB-KNE-FLX). SB-KNE-EXT sits on the grid. That offset is which stop the bolt pattern belongs to. There is no loose shim and no step to mill in the face. Do not interchange the blocks.
 
 The three module columns are the standoffs beside the actuator. The table stand, the protractor and the dummy weights are not in this package.
 
-## Do not cut yet (actuator model has not arrived)
+## Questions for the shop, before the quote is accepted
 
-The actuator STEP is not in hand. These features are left solid on purpose. The drawing marks them in red.
+Answer each one in the quote. A "no" sends the line back to PM. No price for this work is in the cap. BU EPIC is the preferred place if they can do it, at $0. A paid quote has to fit the remaining headroom ($4.09 in Phase 1, $5.75 under $700 with the $10 hold) or it goes back to PM.
 
-- Module plate: six stator bolt holes, on a Ø72 circle. Drill at assembly. The cable-exit notch, 38 mm wide at 245°, is machined at assembly. The dashed line is only the direction.
-- Output adapter and the 4 mm spacer: six flange screw holes, inside the dashed Ø44 circle. Drill at assembly. Do not drill a guessed pattern.
-- Centre bore Ø12, on the ring, the spacer, the adapter, the distal hub and both proximal hubs. Drill at assembly.
-- Module column length. The STEP is {COLUMN_Z1 - COLUMN_Z0:.3f} mm, for a placeholder actuator {ACTUATOR_LENGTH:.0f} mm long. Real length is {RING_Z0:.3f} mm plus the measured actuator length. Do not finish the ends until we confirm it.
+- Can you face hardened EN31, about 61 HRC, from the 8 mm blank to 5.15 +0/−0.05 mm, with a 0.4 mm × 45° chamfer on the seating end and a 0.2 mm × 45° chamfer on the entering end, as part of the grind, press and bore-finish line?
+- Can you grind hardened EN31, about 61 HRC, on the OD to the measured hole +0.003 ± 0.002 mm (interference 0.001–0.005 mm)?
+- Can you press that bush to the floor of a blind hole without cracking it?
+- Can you finish the bore of that hardened bush to Ø4.12–4.14, with a carbide reamer or a lap, and pin-gauge it?
+- Can you check the three bores on a Ø20.4 ±0.10 pitch circle after the press, with a CMM or a gauge?
+
+## Do not cut yet
+
+These features are left solid on purpose. The drawing marks them in red.
+
+- Module plate: the cable-exit notch, 38 mm wide at 245°, is the only drill at assembly step. The dashed line is only the direction. The stator holes and the Ø60 opening are already in the STEP.
+- The adapter centre is Ø12, the distal hub is Ø12 H7, the ring is Ø10 H7 and the proximal hubs are Ø10 E8. All four bores are in the STEP. Do not leave them solid.
+- Relative flange clocking is closed: screws at 30° + k·60°, actuator pins at 0°/120°/240°. Absolute rotation versus the cable is still open.
+- Module column length is {COLUMN_Z1 - COLUMN_Z0:.3f} mm. Ring face {RING_Z0:.3f} mm plus stator face {STATOR_FACE_FROM_OUTPUT:.1f} mm. There is no separate spacer. The adapter is {ADAPTER_T:.2f} mm and sits on the Ø34 face.
 
 ## Optional print quote — cuffs
 
@@ -1244,7 +1304,6 @@ def main() -> int:
         "hub_distal": "plates",
         "hub_proximal_elbow": "plates",
         "hub_proximal_knee": "plates",
-        "output_spacer": "plates",
         "lever_elbow_proximal": "levers",
         "lever_elbow_distal": "levers",
         "lever_knee_proximal": "levers",
@@ -1272,7 +1331,6 @@ def main() -> int:
         svg_dir = Path(tmp)
         draw_module_plate(RFQ / "plates", released["module_plate"], svg_dir)
         draw_ring(RFQ / "plates", released["module_ring"], svg_dir)
-        draw_spacer(RFQ / "plates", released["output_spacer"], svg_dir)
         draw_adapter(RFQ / "output_adapter", released["output_adapter"], svg_dir)
         draw_distal(RFQ / "plates", released["hub_distal"], svg_dir)
         draw_prox(RFQ / "plates", released["hub_proximal_elbow"], "elbow", svg_dir)
