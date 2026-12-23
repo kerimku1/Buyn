@@ -46,33 +46,36 @@ The steel adapter uses the same interfaces, envelope, and stack as the merged v9
 
 | Item | Callout |
 |---|---|
-| Primary | AISI 4140, quenched and tempered, 28–32 HRC |
-| Alternative | GB 45# (GB/T 699-2015 grade 45), quenched and tempered |
-| Design yield | **355 MPa**. Lower guaranteed minimum of the two. GB/T 699-2015, grade 45, normalizing + quenching + tempering, sample d = 25 mm, yield point ≥ 355 MPa. 4140 at 28–32 HRC is higher, so 355 MPa governs either steel. |
-| Incoming | Mill cert required. The cert must show the grade, the quench-and-temper condition, hardness in range, and yield ≥ 355 MPa. |
+| Primary | AISI 4140, quenched and tempered, 28–32 HRC. Incoming cert yield **≥ 655 MPa**. Source: Metal Supermarkets 4140 HT, hardness 28–32 HRC, yield 655–960 MPa. |
+| Alternative | GB 45# only quenched and tempered, and only with a mill cert or test report showing yield **≥ 500 MPa** on this section. Otherwise reject at incoming inspection. Normalized 355 MPa is not an acceptable state. |
+| Design yield | **500 MPa**. The 8 N·m pocket full peak is 238.0 MPa, SF 500 / 238.0 = **2.10**. |
+| Incoming | Mill cert required. The cert must show the grade, the quench-and-temper condition, hardness, and the yield above. |
 | Qty | 2 |
-| Finish | Black oxide plus oil, or zinc/nickel. Coating thickness ≤ **0.002 mm** per surface. Ø7.00 H7 is +0.012/0, so this allowance leaves the H7 band and the pilot in tolerance. Inspect H7 bores and the pilot **after** the finish. |
+| Finish | Black oxide plus oil is the default. Zinc or zinc-nickel only if the Ø7 H7 bores and the pilot are masked, since those platings exceed 0.002 mm per surface. Inspect H7 bores and the pilot **after** the finish. |
 | Tolerances | Same as the 6061 drawing: thickness 8.35, liner holes Ø7.00 H7 × 5.20, position Ø0.20, flange Ø3.2, counterbore Ø5.7 × 2.3, centre Ø12.00. |
 
 ## What the checks show
 
-Design yield 355 MPa. Safety factor is yield divided by the reported stress. The 8 N·m criterion is SF ≥ 2. Calculations: `cad/sim/steel_adapter_calc.md`.
+Design yield 500 MPa. Safety factor is yield divided by the reported stress. The 8 N·m criterion is SF ≥ 2. Calculations: `cad/sim/steel_adapter_calc.md`.
 
 | Feature at 8.0 N·m | Hand SF | FEA SF |
 |---|---:|---:|
-| Hub torsion | 1316 | — |
-| Pin-hole bearing, mouth-patch peak | 4.22 | — |
-| Ligament, pocket FEA 0.15 mm | — | 3.31 |
-| Pocket full peak, FEA 0.15 mm, contact wall | — | **1.49** |
-| Liner press-fit hoop, 0.005 mm interference | 3.87 | — |
+| Hub torsion | 1854 | — |
+| Pin-hole bearing, mouth-patch peak | 5.94 | — |
+| Ligament shear-out | 4.13 | — |
+| Ligament, pocket FEA 0.15 mm | — | 4.66 |
+| Pocket full peak, FEA 0.15 mm, contact wall | — | **2.10** |
+| Liner press-fit hoop, 0.005 mm interference | 5.45 | — |
 | M3 flange screws, shear after slip | 17 | — |
-| M3 hole bearing in the adapter | 60 | — |
-| IF-02 dowel bearing | 59 | — |
-| IF-02 plate FEA, existing `cad/sim` model, steel, 8 N·m | — | 38.2 |
+| M3 hole bearing in the adapter | 85 | — |
+| IF-02 dowel bearing | 83 | — |
+| IF-02 plate FEA, existing `cad/sim` model, steel, 8 N·m | — | 53.8 |
 
-The pocket full peak is **238.0 MPa** at 8.0 N·m (784 N). On 355 MPa the safety factor is **1.49**, below 2. The same peak on a 4140 yield of 650 MPa would be SF 2.73, but the design basis is the lower guaranteed yield, so the 45# alternative does not clear SF 2 on this peak. Geometry was not changed.
+The pocket full peak is **238.0 MPa** at 8.0 N·m (784 N). On 500 MPa the safety factor is **2.10**. The full peak rises with mesh refinement inside the contact band (215.6 MPa at 0.22 mm, 238.0 MPa at 0.15 mm), while the ligament peak stays near 107 MPa. That mesh note does not waive the criterion. The 500 MPa spec clears it. Geometry was not changed.
 
-At 16.0 N·m the same full peak scales to 476 MPa, SF 0.75. The mouth-patch bearing hand check at 16 N·m is SF 2.11. The ligament FEA scales to SF 1.65.
+The existing IF-02 plate model is the 6.35 mm plate, conservative versus the 8.35 mm part.
+
+16 N·m is an informational yield-margin check, not an acceptance criterion. SF ≥ 2 at 8 N·m already means the stress is about yield at 16 N·m. On 500 MPa, no 16 N·m row reaches yield. The pocket full peak scales to 476 MPa, 24 MPa under 500 MPa.
 
 ## Load path at 8 N·m
 
@@ -99,9 +102,9 @@ D-030 assisted range stays elbow 3.0–117.0° and knee 8.0–87.0°. Taking 0°
 
 | Pose | Gravity torque | Plus adapter | vs 3.0 N·m |
 |---|---:|---:|---|
-| Elbow 3.0°, human + kit | 3.385 N·m | 3.385 N·m | already above 3.0 before this adapter |
+| Elbow 3.0°, human + kit | 3.385 N·m | 3.385 N·m | above 3.0 |
 | Elbow 117.0° | 1.540 N·m | 1.540 N·m | below 3.0 |
-| Knee 8.0°, human + kit | 12.66 N·m | 12.66 N·m | already above 3.0 |
+| Knee 8.0°, human + kit | 12.66 N·m | 12.66 N·m | above 3.0 |
 | Knee 87.0° | 0.669 N·m | 0.669 N·m | below 3.0 |
 
-The steel mass does not change the assisted range. The range is set by the 3.03° play pull-in and the 3.0 N·m ceiling.
+The assist is partial (assist-as-needed) under the unchanged 3.0 N·m ceiling, and the steel mass adds 0.00015 N·m gravity torque, so the D-030 range is unchanged.
