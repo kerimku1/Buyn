@@ -1,6 +1,6 @@
 # Bench: stuck-open bypass ([D-028](../docs/decisions/D-028.md), QA S2-2)
 
-The Panasonic EYP2BN082 thermal cutoff ([D-028](../docs/decisions/D-028.md)) is the primary protection. This is the firmware backstop. Rig torque stays at RIG_BRINGUP, **≤ 2 N·m**. E-stop in reach. This is not a human-test step.
+The SETsafe / SETfuse U18 thermal cutoff ([D-033](../docs/decisions/D-033.md), which updates [D-028](../docs/decisions/D-028.md)) is the primary protection. This is the firmware backstop. Rig torque stays at RIG_BRINGUP, **≤ 2 N·m**. E-stop in reach. This is not a human-test step.
 
 The real driver is not powered until **[D-026](../docs/decisions/D-026.md) is closed** (coil-node check in `electronics/BUILD_GUIDE.md` §10 and `tests/procedures_phase1.md`). `electronics/bringup.md` is the only earlier power-up, and it is the driver alone.
 
@@ -16,12 +16,12 @@ Do not run this procedure until every line below is true. The numeric pass crite
 
 ## Fixture
 
-Reference [D-026](../docs/decisions/D-026.md), [D-028](../docs/decisions/D-028.md), `electronics/BUILD_GUIDE.md` §10, and `electronics/schematic/netlist.md` (PR #57): pin 30, Panasonic EYP2BN082, Ohmite **20J10R (10 Ω)**, the bypass relay **TE V23134-A0053-C643** (second F4, coil fed from pin 30), and the **MBR1645G** that clamps that coil.
+Reference [D-026](../docs/decisions/D-026.md), [D-028](../docs/decisions/D-028.md), `electronics/BUILD_GUIDE.md` §10, and `electronics/schematic/netlist.md` (PR #57): pin 30, SETsafe / SETfuse U18 ([D-033](../docs/decisions/D-033.md)), Ohmite **20J10R (10 Ω)**, the bypass relay **Panasonic CB1-P-24V** with its **30 Ω ±1 % 1 W** coil dropper ([D-034](../docs/decisions/D-034.md); coil fed from pin 30), and the **MBR1645G** that clamps that coil.
 
-Test-only switch, removed afterwards (continuity checked on the coil feed after removal). It is not the TE V23134 itself:
+Test-only switch, removed afterwards (continuity checked on the coil feed after removal). It is not the Panasonic CB1-P-24V bypass relay itself:
 
 - Power-rated toggle, not signal-level. [D-028](../docs/decisions/D-028.md) says **≥ 30 V DC and ≥ 0.5 A**. This bench uses **≥ 34 V DC and ≥ 0.5 A** so the switch is also inside the 34 V clamp.
-- In the bypass coil's **high-side feed**, on the supply side of the MBR1645G flyback diode, so the diode still clamps.
+- In the bypass coil's **high-side feed**, ahead of the 30 Ω dropper, on the supply side of the MBR1645G flyback diode, so the diode still clamps.
 - Coil is about **70 mA at up to 34 V** (about **2.4 W** inductive).
 - Neither [D-028](../docs/decisions/D-028.md) nor BUILD_GUIDE prints a catalog number for this temporary toggle. Use the power-rated part EE assigns to that feed. Do not substitute a signal switch.
 
@@ -57,7 +57,7 @@ Time the **100 ms from the Vbus step on the scope** (channel A), **not from the 
 - SAFE within **≤ 100 ms** of that Vbus step.
 - **Torque 0** (`torque_cmd_nm` exactly 0, motor disabled).
 - **`BYPASS_OPEN` token in the log**, with `vbus_v` and `ibus_a` on that line. I_bus was ≥ 0.3 A before the switch opened, so the 10 Ω sag is ≥ 3 V, above the **2.0 V provisional** firmware trip.
-- **D-028 TCO fitted** (Panasonic EYP2BN082 on the 20J10R).
+- **D-033 TCO fitted** (SETsafe / SETfuse U18 on the 20J10R).
 - **Re-arm ≤ 6/min.**
 - Fault stays latched until `RESET`. RESET starts the 1.5 s holdoff again and needs a new `0x017` before another ARM.
 - A removed `0x017` (unplug CAN) while armed is `BUS_STALE`, not `BYPASS_OPEN`.
