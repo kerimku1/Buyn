@@ -187,6 +187,44 @@ D-017’s first placeholder was 6.8 Ω. That value misses the about-45 ms tolera
 
 **Unverified, no price loaded:** the two 100 nF timing capacitors, the 100 nF power-up capacitors on the monostable clears, and the 1 nF / 100 kΩ button-edge parts. No distributor page for those exact through-hole parts loaded on 2026-11-18.
 
+## Cost delta D-032 / D-033 / D-034 (EE, 2026-12-23)
+
+Due Dec 27. Part prices only: no shipping, no tax, lab stock excluded (D-010). Nothing is ordered. Lab stock is checked first on Jan 3.
+
+**Base (D-031, unchanged by PR #92):** Phase 1 **$545.91** of $550 ($4.09 headroom). Project **$684.25**, or **$694.25** with EE's $10 coil-switch hold ($5.75 under $700). None of the D-026 fit parts below are in these totals. D-027 says the D-026/D-028 parts pricing is pending from EE and is not part of that decision. Row 5b (M4 insert 12-pack, $4.51) is a mechanical line, not in either total until the Jan 3 check, and is not part of this delta.
+
+| Line | Part | Qty (buy) | Unit | Line total | Source | In D-031 totals? | Lab stock first? |
+|---|---|---:|---:|---:|---|---|---|
+| D-032 precharge resistor, 10 Ω ±5 %, 10 W | Ohmite 20J10R | 1 | $4.71 | $4.71 | DigiKey $4.71 (RoHS 20J10RE $4.56 Mouser), BOM row | No | Yes |
+| D-033 thermal cutoff, 1 fitted + 1 used up by the fault test | SETsafe / SETfuse U18, LCSC C22396294 | 5 (min. order) | $0.2697 | $1.35 | https://www.lcsc.com/product-detail/C22396294.html | No | Yes |
+| D-034 bypass relay | Panasonic CB1-P-24V | 1 | $4.68 | $4.68 | Sager (BOM row) | No | Yes |
+| D-034 timing capacitors, 10 µF ±20 %, 100 V (replaces obsolete Nichicon UVR1H100MDD) | Rubycon 100PK10MEFC5X11 | 2 | $0.27 | $0.54 | DigiKey 1189-1709-ND (BOM row) | No | Yes |
+| D-034 coil dropper, 30 Ω ±1 %, 1 W, metal film | UNI-ROYAL MF01SFF300JA10, LCSC C20625255 | 20 (min. order) | $0.0125 | $0.25 | https://www.lcsc.com/product-detail/C20625255.html, loaded 2026-12-23 | No | Yes |
+| D-033 TCO fault-test load, test only | Ohmite HS25 2R2 J | 1 test | — | $0 counted | Not priced; not marked lab stock in the BOM | No | Not stated |
+
+**Dropper candidates** (all 30 Ω ±1 %, metal film, through-hole; a ±5 % part is not acceptable):
+
+| Part | LCSC | Power | Min. order | Unit | Min. order cash | Stock |
+|---|---|---|---:|---:|---:|---:|
+| UNI-ROYAL MF01SFF300JA10 | [C20625255](https://www.lcsc.com/product-detail/C20625255.html) | 1 W | 20 | $0.0125 | **$0.25** | 900 |
+| UNI-ROYAL MFR01SF300JA10 | [C58702](https://www.lcsc.com/product-detail/C58702.html) | 1 W | 20 | $0.0246 | $0.49 | 900 |
+| TyoHM RN1WS30ΩFT/BA1 | [C385373](https://www.lcsc.com/product-detail/C385373.html) | 1 W | 20 | $0.0268 | $0.54 | 1980 |
+
+Pages loaded 2026-12-23 (Asia/Saigon). DigiKey and Mouser pages did not load from here. The dropper must still measure 29.7–30.3 Ω and be marked ±1 %, 1 W at incoming inspection.
+
+**Scenarios** (dropper at the cheapest candidate, $0.25):
+
+| Scenario | Added | Phase 1 | vs $550 | Project, no hold | Project, with $10 hold | vs $700 |
+|---|---:|---:|---|---:|---:|---|
+| A. All found in lab stock on Jan 3 | $0.00 | $545.91 | $4.09 under | $684.25 | $694.25 | $5.75 under (with hold) |
+| B. None found; buy all | $11.53 | **$557.44** | **$7.44 over** | $695.78 | **$705.78** | $4.22 under (no hold); **$5.78 over** (with hold) |
+
+Scenario B arithmetic: $4.71 + $1.35 + $4.68 + $0.54 + $0.25 = $11.53. If the dropper is found in lab stock but the other four are not, B is +$11.28: Phase 1 $557.19 ($7.19 over), project $695.53, or $705.53 with the hold ($5.53 over).
+
+**Scenario B is over the Phase 1 $550 cap, and over the $700 cap if the $10 hold stays.** If the Jan 3 check releases the hold, the project stays under $700 ($695.78). No cuts are proposed; no safety part is removed. How to close the gap is a PM decision (A/B).
+
+Not in this delta: the other D-026 fit parts (MBR1645G ×2, 1N4148, IRLZ44N, TL431BCLP, LM393BIDR, Adafruit 1212, timer resistors) have no price in the BOM. The BYPASS_OPEN coil-injector switch is covered by the $10 hold until Jan 3.
+
 ## Lookup notes
 
 - SparkFun category page (https://www.sparkfun.com/development-boards/microcontrollers/teensy.html) was used for Teensy stock flags: DEV-16771 in stock, DEV-16996 backorder, header kit in stock.
