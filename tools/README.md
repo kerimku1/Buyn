@@ -7,6 +7,7 @@ Host-side scripts for calibration and logs. Firmware lives in `firmware/`.
 | `serial_logger.py` | Saves the IF-07 CSV (decision D-005) to `data/YYYYMMDD_<test-id>_run<N>.csv` |
 | `torque_calc.py` | Copy of `code/torque_calc.py`. The original is still in `code/` until PM picks one path. |
 | `emg_live.py` | Live plot of `emg_raw`, `emg_env`, `emg_thr`. Records CSV. `--replay` needs no hardware. |
+| `can_driver_emu.py` | P1-11 row 13 driver emulator. ACKs and sends 0x009, 0x001, and 0x017. `--dry-run` needs no adapter. |
 | `plot_run.py`, `analyze.py` | Not written yet (weeks 4–9) |
 
 ## serial_logger.py

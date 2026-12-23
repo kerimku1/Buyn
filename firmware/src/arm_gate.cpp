@@ -96,6 +96,41 @@ void post_sag(ArmGate* g, uint32_t now_us) {
 
 }  // namespace
 
+#if !defined(BUYN_BOARD_TEENSY41) && !defined(ARDUINO_TEENSY41) && !defined(TEENSYDUINO)
+namespace {
+bool g_lim_have = false;
+float g_lim_amps = 0.0f;
+}  // namespace
+#endif
+
+void limit_readback_test_inject(bool have, float amps) {
+#if defined(BUYN_BOARD_TEENSY41) || defined(ARDUINO_TEENSY41) || defined(TEENSYDUINO)
+  (void)have;
+  (void)amps;
+#else
+  g_lim_have = have;
+  g_lim_amps = amps;
+#endif
+}
+
+LimitReadback limit_readback_status(void) {
+#if defined(BUYN_BOARD_TEENSY41) || defined(ARDUINO_TEENSY41) || defined(TEENSYDUINO)
+  return LIMIT_UNVERIFIED;
+#else
+  if (!g_lim_have) {
+#if defined(BUYN_TEST_INJECT_LIMIT_MATCH)
+    return LIMIT_MATCH;
+#else
+    return LIMIT_UNVERIFIED;
+#endif
+  }
+  if (!std::isfinite(g_lim_amps) || g_lim_amps < 0.0f) return LIMIT_MISMATCH;
+  const float expect = kRigTorqueHoldOn ? kRigCurrentHoldA : 1.5f;
+  if (g_lim_amps > expect + 1.0e-3f) return LIMIT_MISMATCH;
+  return LIMIT_MATCH;
+#endif
+}
+
 FaultCode fault_from_limit(LimitReadback status) {
   switch (status) {
     case LIMIT_MATCH: return FAULT_NONE;

@@ -19,20 +19,10 @@ enum LimitReadback : uint8_t {
 #error BUYN_TEST_INJECT_LIMIT_MATCH is native-test only and cannot be set on teensy41
 #endif
 
-constexpr LimitReadback limit_readback_status(void) {
-#if defined(BUYN_TEST_INJECT_LIMIT_MATCH) && !defined(BUYN_BOARD_TEENSY41) && \
-    !defined(ARDUINO_TEENSY41) && !defined(TEENSYDUINO)
-  return LIMIT_MATCH;
-#else
-  return LIMIT_UNVERIFIED;
-#endif
-}
+// Native-test inject of a stored current_lim. Production never calls this.
+void limit_readback_test_inject(bool have, float amps);
 
-#if !defined(BUYN_TEST_INJECT_LIMIT_MATCH) || defined(BUYN_BOARD_TEENSY41) || \
-    defined(ARDUINO_TEENSY41) || defined(TEENSYDUINO)
-static_assert(limit_readback_status() == LIMIT_UNVERIFIED,
-              "D-019: current-limit read-back fails closed");
-#endif
+LimitReadback limit_readback_status(void);
 
 FaultCode fault_from_limit(LimitReadback status);
 

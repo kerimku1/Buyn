@@ -27,13 +27,18 @@ void test_effective_torque_is_the_min(void) {
   expect_tau(STAGE_RIG_BRINGUP, KIT_ELBOW, 1.0f, 1.0f);     // SET LIMIT
   expect_tau(STAGE_RIG_BRINGUP, KIT_KNEE, open, 2.0f);      // stage, not knee 16
 
-  // D-030: kit tau_max and the mount ceiling are 2.0 until v7 passes QA.
+  // D-030 / IF-06: kit tau_max and the mount ceiling are 3.0 N·m.
+  // BUYN_RIG_HOLD_2NM keeps every rig stage at 2.0 N·m, even RIG_FULL
+  // and even when SET LIMIT TAU is 3.0. Ceiling 3.0 still applies off-rig.
+  TEST_ASSERT_TRUE(kRigTorqueHoldOn);
   expect_tau(STAGE_RIG_FULL, KIT_ELBOW, open, 2.0f);
   expect_tau(STAGE_RIG_FULL, KIT_KNEE, open, 2.0f);
-  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, 3.0f, 2.0f);        // ceiling, not the request
+  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, 3.0f, 2.0f);
+  expect_tau(STAGE_RIG_FULL, KIT_KNEE, 3.0f, 2.0f);
+  expect_tau(STAGE_RIG_FULL, KIT_ELBOW, 2.0f, 2.0f);
 
   expect_tau(STAGE_HUMAN_FIRST, KIT_ELBOW, open, 1.0f);     // stage
-  expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, open, 2.0f); // ceiling binds under 3.0
+  expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, open, 3.0f); // ceiling applies off-rig
   expect_tau(STAGE_HUMAN_VOLUNTEER, KIT_ELBOW, 1.0f, 1.0f); // SET LIMIT
 }
 

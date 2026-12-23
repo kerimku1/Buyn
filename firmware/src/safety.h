@@ -6,14 +6,16 @@
 // kit change, EMG_BAD, and the D-007 e-stop. Faults latch. RESET is
 // accepted only in FAULT, with the e-stop released and no active cause.
 // Torque is 0 in FAULT and in every state except ASSIST/HOLD/RETURN.
-// safety_command() is the only torque path. A disabled or faulted output
-// sends 0.0 N·m and a disable frame in that same call. The evaluated
-// tau_final may still show the clamp; the wire command does not.
+// safety_command() is the only torque path. motor_disable is false only
+// in ARMED / ASSIST / HOLD / RETURN with no latch. A disabled, disarmed,
+// or faulted output sends 0.0 N·m and a disable frame in that same call.
+// The evaluated tau_final may still show the clamp; the wire command does not.
 //
 // TODO(REQ-14, no D-number yet): a CAN zero-torque frame cannot stop the
 // motor once the bus is lost. Driver watchdog or Duration, plus a
 // hardware cut. No new pin until that decision.
 
+#include "config.h"
 #include "types.h"
 
 struct SafetyInput {
@@ -37,6 +39,7 @@ struct SafetyInput {
   bool kit_changed;       // debounced change while armed, or still uncleared.
   bool emg_bad;
   DeviceState state;
+  TestStage stage;        // rig hold applies on RIG_BRINGUP and RIG_FULL
 };
 
 // True when `expecting` and the last good frame is at least kCanTimeoutMs
@@ -46,7 +49,9 @@ bool safety_can_timed_out(bool expecting, float age_ms);
 
 struct SafetyOutput {
   float tau_final_nm;
+  float tau_cap_nm;       // min(ceiling, kit/stage/SET LIMIT, rig hold)
   bool motor_disable;
+  bool rig_stage;
   FaultCode fault;        // code to log and to feed the state machine
   bool reset_accepted;    // latch cleared this tick
   bool reinit_actuator;   // power-cycle the driver; do not enable

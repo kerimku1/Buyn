@@ -11,7 +11,7 @@ Do not run this procedure until every line below is true. The numeric pass crite
 - **D-026 closed.** The coil-node check in `electronics/BUILD_GUIDE.md` has passed. D-026 is still open on this firmware PR.
 - **D-019 real read-back implemented.** ARM must be able to pass on a real `LIMIT_MATCH`. `LIMIT_UNVERIFIED` (the production stub) refuses ARM, so this bench cannot be armed on the current image. T2 is not closed by a native mapping test.
 - **FlexCAN live.** `hal_can_begin` / send / RTR / recv are on the `teensy41` image (`FlexCAN_T4` CAN1). A host `native` build does not drive the bus.
-- **Nonzero hold torque available.** The hold used below is at most **2 N·m** (D-030 pre-v7 ceiling; 3.0 N·m only after the v7 mount passes QA). This image still sends 0 N·m while the supervisor keeps the motor disabled, so the current step cannot be met until a later PR leaves a nonzero hold on the wire.
+- **Nonzero hold torque available.** The hold used below is at most **2 N·m** on the rig. The firmware ceiling is **3.0 N·m** (IF-06 / D-030); that ceiling is not a rig setpoint. Per D-027, anything above 2.0 N·m waits until comm-loss testing has passed AND the Jan 12 pin/bearing gate has closed. Raw current stays ≤ 1.0 A until then.
 - **Build.** The pass method is the coil switch on the production `teensy41` image (`pio run -e teensy41`). That image does not define `BUYN_ENABLE_FAULT_INJECT`. The software inject is a separate test build with that flag, and it is not the pass method.
 
 ## Fixture
