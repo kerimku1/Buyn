@@ -4,7 +4,7 @@ Printable shop checklist for parts bought in Shenzhen, and the same checks again
 
 **Tools:** eyes, a multimeter, and calipers. The actuator pre-payment jog (item 1.8) also needs a current-limited 24 V supply and the seller’s Type-C config tool; do that only at the seller’s bench, before paying.
 
-**Sources:** `docs/team/05_QUALITY.md` (CTP-7), P1 part table in `electronics/README.md`. Actuator SKU and several pass criteria come from EE’s CTP-6 questions (team chat). `docs/china/shopping_list.md` is not on main yet. Machined dimensions come from `cad/RFQ/` (ME, in progress) — do not invent numbers.
+**Sources:** `docs/team/05_QUALITY.md` (CTP-7), `electronics/BUILD_GUIDE.md`, `cad/ASSEMBLY.md`, `cad/RFQ/`, `cad/RFQ/output_adapter_steel/README.md`, `docs/bom_mechanical.md`, `electronics/bom_electronics.md`, `docs/china/shopping_list.md`. Do not invent numbers.
 
 **Safety:** do not put electrodes on a person. Do not short a PSU to “test” protection. Do not plug a Teensy USB cable into a laptop when a power bank is on VIN. Reject any Shenzhen substitute for US-order isolation parts (Adafruit 2107, ISO1042).
 
@@ -75,23 +75,25 @@ Ask for the datasheet **before buying** the relay, socket, e-stop, and holders. 
 | 3.8 | F1 fuse and holder | Fuse marked **7.5 A, 58 V DC** (Littelfuse 099707.5WXN). Holder **0FHM0001SXJ**, MINI, datasheet in hand says **58 V DC** and at least 7.5 A. A 32 V ATOF fuse or a 32 V-only holder is a reject. | Read the stamp and the 58 V PDF. Continuity through a good fuse. | ☐ |
 | 3.9 | F2 fuse and holder | Fuse marked **1 A** and a **DC voltage**. The Newark MST page lists 250 VAC and leaves DC voltage blank, so that listing alone is a **hold** until a datasheet states a DC voltage at least 33.6 V. Holder datasheet in hand: fits that fuse, **≥ 1 A**, and a DC voltage. No DC voltage is a reject. | Read the stamp and the datasheet. Continuity through a good fuse. | ☐ |
 | 3.10 | Bleed resistor, D-021 | Ohmite **RH3R0DB2R70J**. Ohmmeter reads **2.7 Ω ±5 %** (2.57–2.84 Ω). The 30-series page lists energy **6.87 J**. It is sacrificial. Not ordered until C is measured. | Meter the resistance. A marking with no meter reading is not a pass. Datasheet energy ≥ 2.6 J. | ☐ |
-| 3.12 | Thermal cutoff, D-033 | SETsafe / SETfuse U18 in series with the 20J10R. Body clipped to the ceramic, leads sleeved, continuity through a cold cutoff. Datasheet in hand: ≥ 50 V DC, ≥ 4 A, fusing 81 ± 2 °C, holding ≥ 50 °C (U18: 10 A at 60 V DC, holding 51 °C). Lot number logged; fitted unit is a new unit from the same lot as the fault-tested one (D-033). | Read the stamp. Continuity. Photograph the clip, the U18 datasheet lines, and the logged lot number. | ☐ |
+| 3.12 | Thermal cutoff, D-033 | SETsafe / SETfuse U18 in series with the 20J10R. Body clipped to the ceramic, leads sleeved, continuity through a cold cutoff. Datasheet in hand: ≥ 50 V DC, ≥ 4 A, fusing 81 ± 2 °C, holding ≥ 50 °C (U18: 10 A at 60 V DC, holding 51 °C). **Lot number logged.** Fitted unit after the fault test is a new unit from the same lot as the fault-tested one (D-033). | Read the stamp. Continuity. Photograph the clip, the U18 datasheet lines, and the logged lot number. Write lot: _______________ | ☐ |
 | 3.11 | Bleed fuse, D-023 | Littelfuse **0997004.WXN**, **4 A**, **58 V DC**, I²t 17 A²s. The PDF says interrupt **1000 A at 58 V DC**. The product page says 1000 A at 32 V DC. Keep the PDF in the file and record both lines. Holder is **0FHM0001SXJ**. The FHM PDF link has returned 403; the ordering row used here is that datasheet’s 0FHM0001SXJ line (MINI, 58 V DC, 20 A), also printed on the Littelfuse product page. | Read the stamp and the PDF. Write down the page-versus-PDF interrupt conflict. A 32 V-only fuse or holder is a reject. | ☐ |
 | 3.13 | BYPASS_OPEN coil injector switch, test only | Datasheet or marking shows **≥ 34 V DC** and **≥ 0.5 A inductive**. QA confirms that line. A 0.4 VA signal switch does not qualify. Lab stock first. No part is named. Nothing is ordered. Not a rig part. Chatter: with the coil energized through the switch, 10 toggles, no intermittent drop-out when closed, and a clean open. Any chatter is a reject. If it is not lab stock, it goes to PM with a price before any purchase. | Read the datasheet or the marked rating. Photograph the DC and inductive rating line. Record the part number if one is printed. Scope or meter on the coil node or the relay during the 10 toggles (`electronics/bringup.md`). | ☐ |
 | 3.14 | TCO 1.5 A fallback load, Ohmite HS25 6R J, test only. **Fallback only, lab stock, not bought** (D-033: the 2 A band with the HS25 2R2 J is the required test) | Marking is **HS25 6R J**. Ohmmeter reads **6 Ω ±5 %** (5.7–6.3 Ω). Datasheet or marking shows the **25 W** plate (chassis) rating. About **9 W** free air is not enough: dissipation is **13.5–15.2 W**, so it is bolted to a lab-stock aluminium plate or heatsink with thermal compound. Nothing is ordered. No price. Not a rig part. | Meter the resistance. Read the 25 W plate line. Photograph the marking and that datasheet line. | ☐ |
 | 3.15 | CB1-P coil dropper, D-034 | **30 Ω ±1 % 1 W**, metal-film or wirewound, in series with the CB1-P-24V coil. Ohmmeter reads **29.7–30.3 Ω**. Marking or datasheet shows **±1 %** and **1 W**. A **±5 %** part is a reject: it fails the 32 V coil limit. Lab stock first. | Meter the resistance. Read the marking or the datasheet tolerance and power lines. Photograph them. | ☐ |
 | 3.16 | Bypass relay, D-034 | Panasonic **CB1-P-24V**. Part marking reads CB1-P-24V. Coil **24 V**. Contact rating line **20 A at 28 V DC** photographed. **Both contact legs present.** | Visual. Photograph the marking and the contact rating line. Count the contact legs. | ☐ |
 | 3.17 | Timing capacitors, D-034 | Rubycon **100PK10MEFC5X11**, **10 µF**, **100 V**, 2 per board. Lead pitch measured and checked against the footprint (D-034 bring-up step 4; 2.0 mm is unconfirmed). | Read the marking. Calipers on the lead pitch. Record the measured pitch. | ☐ |
+| 3.18 | Bypass-check load, HS25 33R J, test only | Ohmite **HS25 33R J**. Marking matches. Ohmmeter reads **33 Ω ±5 %** (31.35–34.65 Ω). Datasheet or marking shows **25 W** on a heatsink. 9 W free air is not enough. Lab stock first (D-036). Not a rig part. | Meter the resistance. Read the 25 W line. Photograph the marking. | ☐ |
+| 3.19 | TCO fault-test load, HS25 2R2 J, test only | Ohmite **HS25 2R2 J**. Marking matches. Ohmmeter reads **2.09–2.31 Ω** (2.2 Ω ±5 %). Datasheet or marking shows **25 W** on a plate. Lab stock first (D-036). Not a rig part. | Meter the resistance. Read the 25 W line. Photograph the marking. | ☐ |
 
-**Reject if:** any DC voltage or current rating is missing or below the spec; the rating is AC-only; the e-stop is not 2NC or does not latch; a relay or e-stop contact does not match the meter check; a fuse / holder is the wrong type; the coil-injector switch has no confirmed ≥ 34 V DC and ≥ 0.5 A inductive rating or it chatters; or the HS25 6R J is outside 6 Ω ±5 % or has no 25 W plate rating; the dropper is outside 29.7–30.3 Ω, is not marked ±1 % and 1 W, or is a ±5 % part; the CB1-P-24V marking, coil voltage or contact rating line does not match, or a contact leg is missing; or a Rubycon 100PK10MEFC5X11 is not marked 10 µF 100 V or its lead pitch does not fit the footprint.
+**Reject if:** any DC voltage or current rating is missing or below the spec; the rating is AC-only; the e-stop is not 2NC or does not latch; a relay or e-stop contact does not match the meter check; a fuse / holder is the wrong type; the coil-injector switch has no confirmed ≥ 34 V DC and ≥ 0.5 A inductive rating (chatter check: `electronics/bringup.md`, do not copy it here); or the HS25 6R J is outside 6 Ω ±5 % or has no 25 W plate rating; the dropper is outside 29.7–30.3 Ω, is not marked ±1 % and 1 W, or is a ±5 % part; the CB1-P-24V marking, coil voltage or contact rating line does not match, or a contact leg is missing; a Rubycon 100PK10MEFC5X11 is not marked 10 µF 100 V or its lead pitch does not fit the footprint; HS25 33R J is outside 31.35–34.65 Ω or has no 25 W heatsink rating; HS25 2R2 J is outside 2.09–2.31 Ω or has no 25 W plate rating; or the U18 lot number is not logged.
 
-**Lab-stock substitutes (D-033, D-034):** lab stock is checked first. A lab-stock substitute must meet the BOM spec (`electronics/bom_electronics.md`) and pass the same incoming checks as the bought part. Record it in this sheet (part, marking, measured values). Every substitute is re-checked at the Human-Test Gate.
+**Lab-stock substitutes (D-033, D-034, D-036):** lab stock is checked first. A lab-stock substitute must match the BOM spec (`electronics/bom_electronics.md` or `docs/bom_mechanical.md`) and pass the same incoming checks as the bought part. Record it in this sheet (part, marking, measured values). Every substitute is re-checked at the Human-Test Gate.
 
 ---
 
 ## 4. Machined parts
 
-**Spec:** key dimensions, threads, finish and flatness vs the drawings in **`cad/RFQ/`** (ME is writing this package now). Do not invent dimensions. If a drawing is missing, hold the part and mark TBD (ME).
+**Spec:** key dimensions, threads, finish and flatness vs the drawings in **`cad/RFQ/`**. Do not invent dimensions. If a drawing is missing, hold the part and mark TBD (ME).
 
 | # | Check | Pass criteria | How to check | ☐ |
 |---|---|---|---|---|
@@ -103,6 +105,29 @@ Ask for the datasheet **before buying** the relay, socket, e-stop, and holders. 
 | 4.6 | Interface-plate flatness | Kit / module interface plates are flat enough that a straight edge shows no obvious rock or gap beyond the drawing tolerance (or, if none is given, no visible daylight / rock). | Straight edge or the mating plate plus feeler / visual. Calipers on thickness at several points. | ☐ |
 
 **Reject if:** a key dimension is out of tolerance; threads are bad; burrs remain; the finish is wrong; an interface plate is visibly warped; or there is no drawing to check against.
+
+### 4B. IF-01 adapter (6061-T6 v9 or D-038 steel)
+
+Fit one adapter. Same 6.0 N·m unpowered proof for whichever is built (`cad/ASSEMBLY.md`). 8 N·m on the steel part is structural margin only.
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 4B.1 | Adapter choice | One adapter fitted: 6061-T6 v9 (`cad/RFQ/output_adapter/`) or steel (`cad/RFQ/output_adapter_steel/`). Same IF-01 / IF-02 geometry. | Drawing vs part. Record which one. | ☐ |
+| 4B.2 | 6061-T6 v9 | Drawing check. No mill cert required (D-027). Finish clear anodize or as-machined. | Visual vs drawing. | ☐ |
+| 4B.3 | Steel mill cert | Mill cert required. AISI **4140** Q&T, **28–32 HRC**, cert yield **≥ 655 MPa**. **Or** GB **45#** Q&T only, mill cert or test report yield **≥ 500 MPa**. Normalized 45# is a reject. Missing cert: hold. | Read the cert. Photograph grade, Q&T, hardness, yield. | ☐ |
+| 4B.4 | Steel hardness | Cert or measured hardness **28–32 HRC** for 4140. Record the reading. | Hardness tester, or the cert line. | ☐ |
+| 4B.5 | Steel finish and bores | Default finish **black oxide** plus oil. Zinc or zinc-nickel only if the Ø7 H7 bores and the pilot are masked. Inspect **Ø7 H7** bores and the pilot **after** the finish. | Pin gauge / bore gauge after finish. Record. | ☐ |
+
+**Reject if:** both adapters are offered as fitted; a steel part has no mill cert; 4140 is not Q&T 28–32 HRC or cert yield is under 655 MPa; 45# is normalized or cert yield is under 500 MPa; or Ø7 H7 bores / pilot were not inspected after the finish.
+
+### 4C. Plate stock and BP-01 bumper
+
+| # | Check | Pass criteria | How to check | ☐ |
+|---|---|---|---|---|
+| 4C.1 | 1/2 in plate, BOM row 2b | 6061-T651, **1/2 in (12.7 mm)**, at least **8 × 6 in**. Only stock for the distal hub, four stop blocks, and three module columns (`docs/bom_mechanical.md` row 2b, `cad/FAB_PACKAGE.md`). Lab stock, confirm Jan 3. | Calipers on thickness and blank size. Record. | ☐ |
+| 4C.2 | PU bumper stock, BOM row 12 | PU, Shore A about **90**, thickness **4.0 ± 0.1 mm**. Reject below 3.8 mm. Qty enough for 8 BP-01 bumpers, 20 × 6.35 mm. Bond with Loctite 480. | Calipers. Shore if a gauge is in hand; otherwise record the sheet marking. | ☐ |
+
+**Reject if:** the 1/2 in plate is the wrong alloy or thinner than 12.7 mm, or the PU sheet is outside 4.0 ± 0.1 mm.
 
 ### 4A. Stop pins
 
@@ -228,7 +253,9 @@ Ask these of any supplier (actuator, CNC, electronics). Record the answers in th
 | 1 Actuator SW-GIM8108-8-S68-2E |  |  |  |  |  |
 | 2 PSU Mean Well LRS-150-24 |  |  |  |  |  |
 | 3 E-stop, relay, fuses |  |  |  |  |  |
-| 4 Machined parts (`cad/RFQ/`) |  |  |  |  |  |
+| 4 Machined parts (`cad/RFQ/`) |  |  |  |  |
+| 4B IF-01 adapter (6061 or steel) |  |  |  |  |
+| 4C 1/2 in plate and PU bumper |  |  |  |  |  |
 | 5A Electronics (Shenzhen) |  |  |  |  |  |
 | 5B Electronics (Boston, US-only) |  |  |  |  |  |
 | 6 Anker A1229 power bank |  |  |  |  |  |
