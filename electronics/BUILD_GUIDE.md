@@ -202,9 +202,9 @@ The BYPASS_OPEN bench test uses the test-only injector in `electronics/bringup.m
 
 D-026 closes only after its own logged PM entry, the fit built, this bypass-closed check passed, and P1-05 step 12 done. Until then: bench-only **≤ 0.5 A** ramped from 0 V, USB-C via isolator, no electrodes, no person.
 
-Label every cable end. The first motion stays at **≤ 2 N·m** until the comm-loss test has **passed**. `LIMIT_UNVERIFIED` or `LIMIT_NO_REPLY` does not lift the cap. ARM is allowed only after a matching read-back; a deliberate mismatch must come back as `LIMIT_MISMATCH`. Stored current-limit read-back: **ask OpenELAB Jan 12**. Bus capacitance C: **measure on arrival**.
+Label every cable end. The first motion stays at **≤ 2 N·m** and **≤ 1.0 A** until the comm-loss test has **passed** AND the D-027 Jan 12 pin/bearing gate is **closed**. Either one alone does not lift the cap. `LIMIT_UNVERIFIED` or `LIMIT_NO_REPLY` does not lift the cap. ARM is allowed only after a matching read-back; a deliberate mismatch must come back as `LIMIT_MISMATCH`. Stored current-limit read-back: **ask OpenELAB Jan 12**. Bus capacitance C: **measure on arrival**.
 
-**Check:** a second person can name each plug. The bring-up sheet shows D-034 steps 1, 2, 2a, 3, 4 recorded, the HS25 33R J check passed, the U18 2 A band passed, a new U18 from the same lot fitted, P1-05 step 12 passed, ≤ 2 N·m, and the comm-loss line says PASS before anyone writes a higher cap. Human-Test Gate remains **CLOSED** until QA signs `tests/gates/human_test_gate.md`.
+**Check:** a second person can name each plug. The bring-up sheet shows D-034 steps 1, 2, 2a, 3, 4 recorded, the HS25 33R J check passed, the U18 2 A band passed, a new U18 from the same lot fitted, P1-05 step 12 passed, ≤ 2 N·m, the comm-loss line says PASS, and the D-027 Jan 12 pin/bearing gate is logged closed before anyone writes a higher cap. Human-Test Gate remains **CLOSED** until QA signs `tests/gates/human_test_gate.md`.
 
 ## OPEN rows
 
