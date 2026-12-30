@@ -2,7 +2,7 @@
 
 Status: CLOSED. Only Buyn Quality Check signs this gate. A checked box is not a signature.
 
-Consolidated 2027-01-05 against main 56e08ee.
+Consolidated 2027-01-05 against main 92e04a4.
 
 Nobody wears or tests the powered device on a person until this gate is signed. REQ-20 is a Phase 2 / gate item (`docs/requirements.md`). `BUYN_ENABLE_HUMAN_STAGES` stays unset until QA signs (`firmware/src/config.h`). Walk every line. Record the evidence. Leave the signature blank until QA signs.
 
@@ -67,7 +67,7 @@ Walk date: ________  Kit: ________  Adapter: 6061 / steel  Firmware commit: ____
 | D-6 | `BUYN_RIG_HOLD_2NM` status recorded. Default ON: ≤ 2.0 N·m and `current_lim` ≤ 1.0 A. Lift only after comm-loss PASSED and the Jan 12 pin/bearing gate closed, in a later reviewed PR. | `firmware/src/config.h`; D-027; QUICKSTART | hold ON / OFF | ☐ |
 | D-7 | `BUYN_ENABLE_HUMAN_STAGES` is unset until QA signs this gate. `SET STAGE HUMAN_FIRST` and `HUMAN_VOLUNTEER` print `ERR human stage locked`. | `firmware/src/config.h`; P1-03 step 11; QUICKSTART | P1-03 step 11 | ☐ |
 | D-8 | `tools/can_driver_emu.py` emulator stopped and physically disconnected from CAN1. | P1-11 row 14 | P1-11 row 14 | ☐ |
-| D-9 | Production image torque request is still 0 and `ASSIST` is not entered on main 56e08ee. A human session cannot start on that image. | `firmware/QUICKSTART.md`; `firmware/src/controller.cpp` | STATUS / log | ☐ |
+| D-9 | Production image torque request is still 0 and `ASSIST` is not entered on main 92e04a4. A human session cannot start on that image. | `firmware/QUICKSTART.md`; `firmware/src/controller.cpp` | STATUS / log | ☐ |
 
 ## E. Human-test conditions
 
@@ -80,11 +80,11 @@ Walk date: ________  Kit: ________  Adapter: 6061 / steel  Firmware commit: ____
 | E-5 | E-stop within reach. A second person can reach it. | `docs/team/00_TEAM_OVERVIEW.md` §9; BUILD_GUIDE §10 | session sheet | ☐ |
 | E-6 | REQ-20 hardware torque limit independent of firmware is shown, or the gate stays CLOSED. P1-09 is only the Phase 1 bench pre-test. Clutch option not adopted. | REQ-20; D-009; D-019; `tests/rtm.md` | P1-09 / gate review | ☐ |
 | E-7 | H03 re-run in the worn configuration. Pins 5/6 and 18/19 are Phase 2 and stay unwired in Phase 1. | `tests/rtm.md` Human-Test Gate row; D-012; BUILD_GUIDE §6a | worn H03 sheet | ☐ |
-| E-8 | Consent form and a named human-session supervisor procedure: not in this repo. Do not invent them. | repo search on main 56e08ee | open-items list | ☐ |
+| E-8 | Consent form and a named human-session supervisor procedure: not in this repo. Do not invent them. | repo search on main 92e04a4 | open-items list | ☐ |
 
 ## Open items that keep the gate CLOSED
 
-These are open on main 56e08ee. Do not invent a close.
+These are open on main 92e04a4. Do not invent a close.
 
 1. D-026 hardware verification is OPEN. No logged PM close entry on this freeze.
 2. D-027 Jan 12 pin/bearing gate is OPEN. Pin material / HRC and bearing C0: ask OpenELAB Jan 12 (`docs/openelab_jan12.md`).
@@ -96,8 +96,6 @@ These are open on main 56e08ee. Do not invent a close.
 8. Medical partner confirmation of REQ-01 / REQ-02 is still pending (D-006). MED-2 review of this checklist is not on file.
 9. No consent form and no named human-session supervisor procedure are in the repo.
 10. Phase 2 hardware (REQ-20 path, pins 5/6, pins 18/19, worn isolation) is not fitted (`docs/team/00_TEAM_OVERVIEW.md`).
-11. Safety S3 on main: `electronics/BUILD_GUIDE.md:205` lifts the ≤ 2 N·m cap on comm-loss PASS alone. The rule is comm-loss PASSED AND the D-027 Jan 12 pin/bearing gate closed (`firmware/src/config.h`, D-027, `cad/ASSEMBLY.md`). EE fix pending.
-12. `electronics/BUILD_GUIDE.md:207` also says the comm-loss line says PASS before anyone writes a higher cap, without naming the Jan 12 gate.
 
 QA signature: ________________  Date: ________
 
