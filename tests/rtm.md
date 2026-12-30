@@ -100,14 +100,14 @@ Every Phase-1 test ID above, plus the Human-Test Gate for REQ-20, mapped back to
 | P1-13 | REQ-14 (timing), REQ-19 |
 | P1-14 | REQ-11 |
 | P1-15 | REQ-18 |
-| Human-Test Gate | REQ-20 (also re-runs H03 in the worn configuration; pins 5/6 and 18/19) |
+| Human-Test Gate | REQ-20 (also re-runs H03 in the worn configuration; pins 5/6 and 18/19). Checklist: `tests/gates/human_test_gate.md`. Gate stays CLOSED until QA signs. |
 
 ### Requirements with no Phase-1 test ID in the legacy set (gaps closed Dec 10)
 
 - **REQ-05** — now P1-01 step 12 (datasheet and nameplate on file) and P1-09 (torque at the stored limit). Still a datasheet fact; the seller's manual, STEP and SKU confirmation are **TBD (ME/EE, seller)**.
 - **REQ-17** — now P1-01 step 11 (weigh module + kit). Actuator mass is **TBD (ME, seller STEP)**.
 - **REQ-18** — now P1-15 (BOM and receipts check) against $600 / $700 (D-037 / D-010).
-- **REQ-20** — P1-09 is the Phase 1 bench pre-test of the stored-limit route (D-019). The Human-Test Gate procedure stays **TBD (QA)**, written inactive, due Dec 20. The gate stays closed.
+- **REQ-20** — P1-09 is the Phase 1 bench pre-test of the stored-limit route (D-019). The Human-Test Gate checklist is `tests/gates/human_test_gate.md`, consolidated 2027-01-05. The gate stays CLOSED until QA signs.
 
 ### Phase-1 tests with no requirement
 
