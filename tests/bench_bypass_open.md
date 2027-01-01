@@ -2,7 +2,7 @@
 
 The SETsafe / SETfuse U18 thermal cutoff ([D-033](../docs/decisions/D-033.md), which updates [D-028](../docs/decisions/D-028.md)) is the primary protection. This is the firmware backstop. Rig torque stays at RIG_BRINGUP, **≤ 2 N·m**. E-stop in reach. This is not a human-test step.
 
-The real driver is not powered until **[D-026](../docs/decisions/D-026.md) is closed** (coil-node check in `electronics/BUILD_GUIDE.md` §10 and `tests/procedures_phase1.md`). `electronics/bringup.md` is the only earlier power-up, and it is the driver alone.
+The real driver is not powered until **[D-026](../docs/decisions/D-026.md) is closed** (D-026 gate in `electronics/BUILD_GUIDE.md` §10 and `tests/procedures_phase1.md`). Until then the only earlier power-up is the bench-config route in `electronics/BUILD_GUIDE.md` §6c: **≤ 0.5 A** ramped from 0 V, USB-C via isolator, no electrodes, no person.
 
 ## Prerequisites
 
