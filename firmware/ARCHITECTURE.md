@@ -10,8 +10,7 @@ rad/s, N·m, and seconds. Degrees appear only in logs and serial commands.
 ## Rule
 
 Only `safety_command()` may call `act_cmd_torque()`. Every other module
-produces a request. The supervisor decides, and on this branch it always
-decides 0.
+produces a request. The supervisor clamps or zeros that request.
 
 The hardware e-stop is still the real stop (REQ-12). Firmware must never
 be the only path that removes motor power.
@@ -29,7 +28,7 @@ firmware/src/
   safety.h/.cpp        supervisor (ESTOP latch live; other checks stubbed)
   state_machine.h/.cpp BOOT / FAULT / IDLE / ARM transitions (live)
   trajectory.h/.cpp    minimum-jerk generator (live)
-  controller.h/.cpp    torque request (stub; returns 0)
+  controller.h/.cpp    gravity + impedance + assist-as-needed request (live)
   comms.h/.cpp         D-005 CSV line and IF-08 parser (live)
   hal.h                hardware seam
   hal_teensy.cpp       Teensy bodies
@@ -77,10 +76,10 @@ waiting; it never calls `delay()`.
 | `BOOT` | init, self-test | off | ok → `IDLE`; fail → `FAULT` |
 | `IDLE` | powered, not armed | off | `CAL START` → `CALIBRATE`; valid kit + accepted calibration + explicit ARM → `ARMED` |
 | `CALIBRATE` | EMG calibration | off | done or rejected → `IDLE`. A rejection does not arm. |
-| `ARMED` | waiting for effort | 0 torque | effort is consumed and does not enter `ASSIST` (week 7) |
-| `ASSIST` | moving with help | on | not entered yet |
-| `HOLD` | holding | on | not entered yet |
-| `RETURN` | back to start | on | not entered yet |
+| `ARMED` | waiting for effort | 0 torque | EMG onset → `ASSIST` |
+| `ASSIST` | moving with help | on | target or assisted stop → `HOLD` |
+| `HOLD` | holding | on | effort release or `SET HOLD` timeout → `RETURN` |
+| `RETURN` | back to start | on | start pose reached → `IDLE` |
 | `FAULT` | latched fault | off, driver re-inited on the way out | see below |
 
 Live transitions (QA-T-S08, QA-T-S09):
@@ -90,7 +89,7 @@ Live transitions (QA-T-S08, QA-T-S09):
 - `RESET` while a cause is still active stays in `FAULT`.
 - `RESET` after every cause is gone goes to `IDLE`, not `ARMED`, even if ARM is asserted on that same tick.
 - The accepted reset re-initialises the actuator (`act_init`) and does not enable it. The driver is treated as power-cycled.
-- Pin 4 arms on an edge only. After boot or RESET it must read released (HIGH) for 50 ms, then a new press has to hold for 20 ms. A button held through RESET, or a pin stuck LOW, does not arm. The `ARM` command is still an explicit request. Either way, ARM is accepted only from `IDLE`, with a valid steady kit and an accepted EMG calibration. A rejected calibration leaves the device uncalibrated. Effort is reported to the state machine and does not enter `ASSIST`. Torque stays 0.
+- Pin 4 arms on an edge only. After boot or RESET it must read released (HIGH) for 50 ms, then a new press has to hold for 20 ms. A button held through RESET, or a pin stuck LOW, does not arm. The `ARM` command is still an explicit request. Either way, ARM is accepted only from `IDLE`, with a valid steady kit and an accepted EMG calibration. A rejected calibration leaves the device uncalibrated. EMG onset while `ARMED` enters `ASSIST`. Any latched fault leaves `ASSIST`, `HOLD`, or `RETURN` for `FAULT` and does not resume assist. Production `ARM` stays refused while limit read-back is `LIMIT_UNVERIFIED`.
 - The kit decoded at that ARM is captured. A different decode that lasts 20 ms in `ARMED`, `ASSIST`, `HOLD`, or `RETURN` latches `KIT_CHANGED`. Limits stay on the captured kit. `RESET` clears that fault only when some valid kit (elbow or knee, not necessarily the original) has been steady for 20 ms. `NO_KIT`, `KIT_SHORT`, `KIT_UNKNOWN`, and an unstable decode refuse `RESET`. The accepted kit's limits load in `IDLE`, and the next ARM captures that kit.
 
 `ESTOP` is the reported code when the e-stop and a CAN timeout are both active. A CAN timeout that the e-stop caused does not replace a latched `ESTOP`. `RESET` is still refused until that timeout has cleared too.
@@ -107,7 +106,7 @@ The supervisor runs after the controller. Faults latch. `motor_disable` is false
 | 4 | Soft wall | q past the pulled-in soft stop | restoring torque, never outward, ≤ mount ceiling | — | 10 | live at `eff_soft` |
 | 5 | Angle fault | 3° past the pulled-in soft stop | torque 0 | `ANGLE_LIMIT` | 10 | live |
 | 6 | Torque clamp | always | clamp to min(effective tau, mount ceiling) | — | 3/4 | live. Ceiling is 3.0 N·m (IF-06 / D-030). Rig setpoint stays ≤ 2.0 N·m |
-| 7 | Torque rate | always | dτ/dt ≤ 50 N·m/s | — | — | not applied |
+| 7 | Torque rate | always | dτ/dt ≤ 50 N·m/s | — | — | applied in the controller request, before the safety clamp |
 | 8 | Speed | \|q̇\| > trip | trip faults | `OVERSPEED` | 6 | live. Trip = min(1.3× effective omega, 2.0 rad/s). Knee trip is 0.65 rad/s at every stage, including the rig (D-024). Commanded knee speed clamps at 0.585 rad/s |
 | 9 | Motor error / temp | driver flag or over temp | torque 0 | `MOTOR_ERR` | — | not applied |
 | 10 | Tracking | \|q_d − q\| > 25° for > 0.5 s | torque 0 | `TRACKING` | — | not applied |
@@ -182,13 +181,13 @@ Knee stops follow D-008 (provisional, pending the medical partner). Extension ha
 | `omega_max` | 2.0 rad/s (REQ-06) | 2.0 rad/s |
 | assist ratio | 1.0 | 0.6 |
 | ADC center, ±150 (IF-03) | 2048 | 2816 |
-| `m_distal`, `l_com` | 0, 0 | 0, 0 |
+| `m_distal`, `l_com` | 0.23 kg, 0.12 m | 0.35 kg, 0.19 m |
 
 Soft stops are at least 5° inside the hard stops. A `static_assert` and `test_req10_soft_margin_inside_hard_stops` use `>=`, so the knee extension margin of exactly 5° passes (QA-T-S01, D-008).
 
 Kit ID (REQ-13): a sample inside a ±150 window is that kit. `adc > 3900` is `NO_KIT`. `adc < 200` is `KIT_SHORT`. Anything else is `KIT_UNKNOWN`. Those three do not move. The ADC centers are the resistor-divider calculation, not a bench measurement.
 
-`m_distal` and `l_com` are 0 so gravity compensation cannot apply a guessed torque. Kp/Kd are the CS starting gains (0.3 N·m/deg, 0.6 N·m·s/rad), stored in N·m/rad.
+`m_distal` and `l_com` are the IF-06 kit estimates. Kp/Kd are the CS starting gains (0.3 N·m/deg, 0.6 N·m·s/rad), stored in N·m/rad.
 
 ## Trajectory (live, REQ-06)
 
@@ -201,15 +200,17 @@ peak |qd| = 1.875 * |qf - q0| / T
 
 90° in 1.5 s peaks near 1.96 rad/s, under 2.0. `T <= 0` holds `q0` with zero velocity.
 
-The torque law (not implemented; the request is 0):
+The torque law is live. The controller returns a request only. `safety_command()` applies it.
 
 ```
-tau_g   = m_distal * g * l_com * sin(theta_seg(q))
-tau_imp = Kp * (q_d - q) + Kd * (qd_d - qd)    inside a position tunnel
-tau     = alpha * tau_g + tau_imp
+tau_g   = m_distal * g * l_com * sin(q)
+tunnel  = mount_play_deg (3.03). In ASSIST, impedance is 0 inside the
+          tunnel and grows from the tunnel edge outside it. HOLD and
+          RETURN track the hold pose and the start pose.
+tau     = alpha * (tau_g + tau_imp), then |d tau / dt| <= 50 N·m/s
 ```
 
-`theta_seg(q)` is "segment angle from vertical", which is not the same as flexion-from-extended. That map waits on ME.
+`alpha` is the kit assist ratio (elbow 1.0, knee 0.6). Assist is 0 outside the D-030 range (elbow 3.0–117.0 deg, knee 8.0–87.0 deg). `sin(q)` uses flexion from extended; the horizontal rig keeps gravity near 0.
 
 ## Log format (IF-07, decision D-005)
 

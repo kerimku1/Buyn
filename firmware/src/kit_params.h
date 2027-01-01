@@ -9,8 +9,9 @@
 // lists 5..115 and 5..85; D-016 wins. Margin stays exactly 5 deg.
 // Knee soft min stays 5; 0 deg would need the hard stop moved.
 //
-// m_distal and l_com stay 0 so gravity compensation cannot apply a guessed
-// torque. Kp/Kd are the CS starting gains, not an ME measurement.
+// m_distal and l_com are the IF-06 kit distal mass and COM (est.).
+// Rig dummy masses are heavier; safety still clamps the request.
+// Kp/Kd are the CS starting gains, not an ME measurement.
 
 #include "config.h"
 #include "types.h"
@@ -110,8 +111,8 @@ struct KitParams {
   float q_soft_max;
   float tau_max;       // N·m. Held at the IF-06 / D-030 mount ceiling.
   float omega_max;     // rad/s (REQ-06)
-  float m_distal;      // kg, distal mass for gravity comp. Provisional 0.
-  float l_com;         // m, COM distance from the joint. Provisional 0.
+  float m_distal;      // kg, IF-06 kit distal mass (est.)
+  float l_com;         // m, IF-06 COM distance from the joint (est.)
   float kp;            // N·m/rad, starting gain
   float kd;            // N·m·s/rad, starting gain
   float assist_ratio_max;  // knee <= 0.6 (REQ-04), elbow 1
@@ -140,8 +141,8 @@ constexpr KitParams kKitElbow = {
     // D-030 / IF-06: 3.0 N·m. REQ-03 stays 8 N·m. Rig setpoint stays <= 2.0.
     kMountTorqueCeilingNm,
     kOmegaMaxRadS,
-    0.0f,
-    0.0f,
+    0.23f,   // IF-06 kit distal mass, elbow
+    0.12f,   // IF-06 COM, elbow
     kStartKpNmPerRad,
     kStartKdNmSPerRad,
     1.0f,
@@ -160,8 +161,8 @@ constexpr KitParams kKitKnee = {
     // D-030 / IF-06: 3.0 N·m. REQ-04 stays 16 N·m. Rig setpoint stays <= 2.0.
     kMountTorqueCeilingNm,
     kOmegaMaxRadS,
-    0.0f,
-    0.0f,
+    0.35f,   // IF-06 kit distal mass, knee
+    0.19f,   // IF-06 COM, knee
     kStartKpNmPerRad,
     kStartKdNmSPerRad,
     0.6f,
