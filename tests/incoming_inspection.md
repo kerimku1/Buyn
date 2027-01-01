@@ -114,11 +114,11 @@ Fit one adapter. Same 6.0 N·m unpowered proof for whichever is built (`cad/ASSE
 |---|---|---|---|---|
 | 4B.1 | Adapter choice | One adapter fitted: 6061-T6 v9 (`cad/RFQ/output_adapter/`) or steel (`cad/RFQ/output_adapter_steel/`). Same IF-01 / IF-02 geometry. | Drawing vs part. Record which one. | ☐ |
 | 4B.2 | 6061-T6 v9 | Drawing check. No mill cert required (D-027). Finish clear anodize or as-machined. | Visual vs drawing. | ☐ |
-| 4B.3 | Steel mill cert | Mill cert required. AISI **4140** Q&T, **28–32 HRC**, cert yield **≥ 655 MPa**. **Or** GB **45#** Q&T only, mill cert or test report yield **≥ 500 MPa**. Normalized 45# is a reject. Missing cert: hold. | Read the cert. Photograph grade, Q&T, hardness, yield. | ☐ |
+| 4B.3 | Steel mill cert | Mill cert required. AISI **4140** Q&T, **28–32 HRC**, cert yield **≥ 655 MPa**. **Or** GB **45#** Q&T only, mill cert or test report yield **≥ 600 MPa**. Normalized 45# is a reject. Missing cert: hold. | Read the cert. Photograph grade, Q&T, hardness, yield. | ☐ |
 | 4B.4 | Steel hardness | Cert or measured hardness **28–32 HRC** for 4140. Record the reading. | Hardness tester, or the cert line. | ☐ |
 | 4B.5 | Steel finish and bores | Default finish **black oxide** plus oil. Zinc or zinc-nickel only if the Ø7 H7 bores and the pilot are masked. Inspect **Ø7 H7** bores and the pilot **after** the finish. | Pin gauge / bore gauge after finish. Record. | ☐ |
 
-**Reject if:** both adapters are offered as fitted; a steel part has no mill cert; 4140 is not Q&T 28–32 HRC or cert yield is under 655 MPa; 45# is normalized or cert yield is under 500 MPa; or Ø7 H7 bores / pilot were not inspected after the finish.
+**Reject if:** both adapters are offered as fitted; a steel part has no mill cert; 4140 is not Q&T 28–32 HRC or cert yield is under 655 MPa; 45# is normalized or cert yield is under 600 MPa; or Ø7 H7 bores / pilot were not inspected after the finish.
 
 ### 4C. Plate stock and BP-01 bumper
 
