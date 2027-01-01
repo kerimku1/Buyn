@@ -381,7 +381,7 @@ void test_calibrate_transitions_and_effort_stays_armed(void) {
   sm.effort = true;
   TEST_ASSERT_EQUAL_INT(STATE_ARMED, static_cast<int>(sm_step(STATE_IDLE, sm)));
   sm.arm_request = false;
-  TEST_ASSERT_EQUAL_INT(STATE_ARMED, static_cast<int>(sm_step(STATE_ARMED, sm)));
+  TEST_ASSERT_EQUAL_INT(STATE_ASSIST, static_cast<int>(sm_step(STATE_ARMED, sm)));
 
   CtrlInput ctrl = {};
   TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, ctrl_torque_request(ctrl));

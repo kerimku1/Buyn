@@ -17,6 +17,8 @@
 
 #include <Arduino.h>
 
+#include <cmath>
+
 // 1 kHz scheduler. No delay(). Only safety_command() talks to the actuator.
 
 namespace {
@@ -50,6 +52,13 @@ TestStage g_stage = kBootTestStage;
 // SET LIMIT only lowers this. It starts at the actuator peak so the stage
 // cap is what binds at boot (RIG_BRINGUP = 2 Nm). A power cycle restores it.
 float g_tau_limit = kTauHardwarePeakNm;
+float g_home_q = 0.0f;
+float g_traj_q0 = 0.0f;
+float g_traj_qf = 0.0f;
+float g_traj_T = 0.0f;
+float g_traj_t = 0.0f;
+float g_hold_t = 0.0f;
+bool g_traj_on = false;
 
 char g_line[96];
 uint8_t g_line_len = 0;
@@ -486,8 +495,19 @@ void loop() {
   float plan_omega = lim.omega_rad_s;
   if (limits_kit == KIT_KNEE) plan_omega = knee_clamp_cmd_speed(plan_omega);
   const float move_T = stage_clamp_move_time(g_move_time_s, q_target - q, plan_omega);
-  const TrajSample des = traj_eval(q, q, (move_T > 0.0f) ? move_T : g_move_time_s, 0.0f);
-  const float qd_cmd = (limits_kit == KIT_KNEE) ? knee_clamp_cmd_speed(des.qd) : des.qd;
+  TrajSample des = traj_eval(q, q, (move_T > 0.0f) ? move_T : g_move_time_s, 0.0f);
+  if (g_traj_on && (g_state == STATE_ASSIST || g_state == STATE_RETURN)) {
+    g_traj_t += kControlDtS;
+    des = traj_eval(g_traj_q0, g_traj_qf, g_traj_T, g_traj_t);
+  } else if (g_state == STATE_HOLD) {
+    des.q = g_traj_qf;
+    des.qd = 0.0f;
+    g_hold_t += kControlDtS;
+  } else if (g_state == STATE_RETURN) {
+    des.q = g_home_q;
+    des.qd = 0.0f;
+  }
+  float qd_cmd = (limits_kit == KIT_KNEE) ? knee_clamp_cmd_speed(des.qd) : des.qd;
   const KitParams* kit = kit_params_for(limits_kit);
 
   CtrlInput ctrl = {};
@@ -499,6 +519,8 @@ void loop() {
   ctrl.move_time_s = move_T;
   ctrl.hold_s = g_hold_s;
   ctrl.assist_ratio = kit ? kit->assist_ratio_max : 0.0f;
+  ctrl.dt_s = kControlDtS;
+  ctrl.state = g_state;
   ctrl.kit = kit;
   const float tau_req = ctrl_torque_request(ctrl);
 
@@ -596,8 +618,40 @@ void loop() {
   sm.cal_done = emg.cal_finished;
   sm.effort = emg.effort;
   sm.power_cut = power_cut;
+  const float near = deg_to_rad(3.0f);
+  if (kit) {
+    const float lo = kit->q_soft_min + deg_to_rad(3.0f);
+    const float hi = kit->q_soft_max - deg_to_rad(3.0f);
+    const bool at_stop = (g_traj_qf >= q && q >= hi - near) || (g_traj_qf <= q && q <= lo + near);
+    sm.at_target = (std::fabs(q - g_traj_qf) <= near) || at_stop;
+  }
+  sm.hold_done = !emg.effort || g_hold_t >= g_hold_s;
+  sm.return_done = std::fabs(q - g_home_q) <= deg_to_rad(2.0f) && std::fabs(qd) <= 0.15f;
   const DeviceState prev_state = g_state;
   g_state = sm_step(g_state, sm);
+  if (g_state == STATE_ASSIST && prev_state != STATE_ASSIST) {
+    g_home_q = q;
+    g_traj_q0 = q;
+    g_traj_qf = q_target;
+    g_traj_T = (move_T > 0.0f) ? move_T : g_move_time_s;
+    g_traj_t = 0.0f;
+    g_traj_on = true;
+    ctrl_reset();
+  } else if (g_state == STATE_HOLD && prev_state != STATE_HOLD) {
+    g_hold_t = 0.0f;
+    g_traj_on = false;
+  } else if (g_state == STATE_RETURN && prev_state != STATE_RETURN) {
+    g_traj_q0 = q;
+    g_traj_qf = g_home_q;
+    g_traj_T = stage_clamp_move_time(g_move_time_s, g_home_q - q, plan_omega);
+    if (!(g_traj_T > 0.0f)) g_traj_T = g_move_time_s;
+    g_traj_t = 0.0f;
+    g_traj_on = true;
+    ctrl_reset();
+  } else if (g_state != STATE_ASSIST && g_state != STATE_HOLD && g_state != STATE_RETURN) {
+    g_traj_on = false;
+    ctrl_reset();
+  }
   if (prev_state == STATE_CALIBRATE && g_state != STATE_CALIBRATE && !emg.cal_finished) {
     emg_cal_abort();
   } else if (cal_began && g_state != STATE_CALIBRATE) {
