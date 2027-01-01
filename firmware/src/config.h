@@ -129,7 +129,7 @@ constexpr bool kPhase2CutFitted = true;
 constexpr bool kPhase2CutFitted = false;
 #endif
 
-// D-028 (docs/decisions/D-028.md): firmware backstop. The EYP2BN082 is primary.
+// D-028 (docs/decisions/D-028.md) and D-033 (docs/decisions/D-033.md): firmware backstop. The U18 TCO (D-033, replaces EYP2BN082) is primary.
 // Thresholds cite D-026/D-028. Poll 0x017 at >= 50 Hz.
 // Trip while armed on 2 consecutive bad samples (not one held reading):
 //   (I > 0.5 A and (Vref-Vbus)/I > 3 ohm) OR (Vref-Vbus > 2 V).

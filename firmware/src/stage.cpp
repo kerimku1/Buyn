@@ -78,8 +78,9 @@ MotionLimits stage_limits(TestStage stage, KitId kit, float set_limit_nm) {
   out.overspeed_rad_s = 0.0f;
   out.motion_allowed = false;
   if (stage_blocks_motion(stage, kit)) {
-    // D-015. Knee motion stays refused. The human-test trip is still set:
-    // HUMAN_FIRST lands on the 0.65 start; a faster cap stops at 0.9.
+    // D-015. Knee motion stays refused. The knee OVERSPEED trip is still set:
+    // D-024: 0.65 rad/s at every stage, including rig and human stages
+    // (commanded clamp 0.585 rad/s). The old 0.9 rad/s is not used.
     if (kit == KIT_KNEE && human_stage(stage)) {
       out.overspeed_rad_s = knee_human_overspeed_trip(stage_omega_cap(stage));
     }
