@@ -44,6 +44,10 @@ FAMILIES = {
 BBOX_TOL = 0.05  # mm
 VOL_REL = 0.002
 VOL_ABS = 2.0  # mm^3
+# Steel adapter STEP vs 6061 adapter STEP. Tight identity, not the RFQ re-export tolerance.
+IDENT_BBOX_MM = 0.001
+IDENT_REL = 1.0e-3
+IDENT_HOLE_MM = 0.001
 
 
 def _solids_of(path):
@@ -79,6 +83,61 @@ def _metrics(solids):
     return {"volume": float(sum(solid.Volume() for solid in solids)), "bbox": _bbox(solids), "n_solids": len(solids)}
 
 
+def _area(solids):
+    return float(sum(solid.Area() for solid in solids))
+
+
+def _holes(solids):
+    """Cylindrical faces: radius and XY centre. Hole count is this list length."""
+    holes = []
+    for solid in solids:
+        for face in solid.Faces():
+            if face.geomType() != "CYLINDER":
+                continue
+            radius = face._geomAdaptor().Cylinder().Radius()
+            centre = face.Center()
+            holes.append((radius, centre.x, centre.y))
+    holes.sort()
+    return holes
+
+
+def assert_adapters_identical(steel_solids, alu_solids):
+    """Fail loudly if the steel adapter STEP drifts from the 6061 adapter STEP."""
+    steel = _metrics(steel_solids)
+    alu = _metrics(alu_solids)
+    bbox_err = max(abs(a - b) for a, b in zip(steel["bbox"], alu["bbox"]))
+    vol_rel = abs(steel["volume"] - alu["volume"]) / max(steel["volume"], alu["volume"])
+    area_s = _area(steel_solids)
+    area_a = _area(alu_solids)
+    area_rel = abs(area_s - area_a) / max(area_s, area_a)
+    holes_s = _holes(steel_solids)
+    holes_a = _holes(alu_solids)
+    problems = []
+    if bbox_err > IDENT_BBOX_MM:
+        problems.append(f"bbox Δ {bbox_err:.6f} mm > {IDENT_BBOX_MM} mm")
+    if vol_rel > IDENT_REL:
+        problems.append(f"volume relative Δ {vol_rel:.3e} > {IDENT_REL}")
+    if area_rel > IDENT_REL:
+        problems.append(f"area relative Δ {area_rel:.3e} > {IDENT_REL}")
+    if len(holes_s) != len(holes_a):
+        problems.append(f"hole count {len(holes_s)} vs {len(holes_a)}")
+    else:
+        for (rs, xs, ys), (ra, xa, ya) in zip(holes_s, holes_a):
+            if max(abs(rs - ra), abs(xs - xa), abs(ys - ya)) > IDENT_HOLE_MM:
+                problems.append(
+                    f"hole ({rs:.4f}, {xs:.3f}, {ys:.3f}) vs ({ra:.4f}, {xa:.3f}, {ya:.3f})"
+                )
+                break
+    if problems:
+        raise RuntimeError(
+            "steel adapter STEP is not identical to the 6061 adapter STEP: " + "; ".join(problems)
+        )
+    print(
+        f"  adapter solids identical  bbox Δ {bbox_err:.6f} mm  "
+        f"vol rel {vol_rel:.3e}  area rel {area_rel:.3e}  holes {len(holes_s)}  PASS"
+    )
+
+
 def main():
     print("building current solids")
     raw = export_rfq.build_shapes()
@@ -104,6 +163,8 @@ def main():
         for name, path in disk.items():
             if name in FAMILIES:
                 committed[name] = _solids_of(path)
+        if "output_adapter" in committed and "output_adapter_steel" in committed:
+            assert_adapters_identical(committed["output_adapter_steel"], committed["output_adapter"])
         # Same solid as the 6061 adapter. The drill-at-assembly check keys on output_adapter.
         if "output_adapter_steel" in committed and "output_adapter_steel" not in fresh:
             fresh["output_adapter_steel"] = fresh["output_adapter"]
