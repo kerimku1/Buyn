@@ -14,7 +14,7 @@ Steel versus 6061-T6 is chosen in Shenzhen once the quotes are in (D-038). Fit *
 
 | | 6061-T6 v9 (D-027) | Steel variant (D-038) |
 |---|---|---|
-| Material | 6061-T6 / T651, 8.35 mm from 3/8 in | AISI **4140** Q&T, incoming cert yield **≥ 655 MPa**, **or** GB **45#** Q&T only, mill cert or test report yield **≥ 500 MPa**. Normalized 45# is a reject |
+| Material | 6061-T6 / T651, 8.35 mm from 3/8 in | AISI **4140** Q&T, incoming cert yield **≥ 655 MPa**, **or** GB **45#** Q&T only, mill cert or test report yield **≥ 600 MPa**. Normalized 45# is a reject |
 | Finish | Clear anodize, or as-machined | **Black oxide** plus oil. Zinc or zinc-nickel only if the Ø7 H7 bores and the pilot are masked. Inspect those faces **after** the finish |
 | Incoming | Drawing check. No mill cert required | **Mill cert required.** Grade, quench-and-temper, hardness, and the yield above. Missing cert: hold the part |
 | Mass | 64.8 g | 188.3 g (**+123.5 g**) |
@@ -66,7 +66,7 @@ Power off. A marking without a measurement is not a pass.
 
 Deburr every machined edge. Wipe the faces with isopropyl. No oil on an IF-02 face, dowel, or bolt.
 
-Ream a dowel hole only if the mill missed the size: press Ø4.00 in the ring and the output adapter, slip Ø4.02 in the kit plates, press Ø4.00 in each lever lug.
+Ream a dowel hole only if the mill missed the size: press Ø4.00 in the ring and the output adapter, slip Ø4.006 in the kit plates, press Ø4.00 in each lever lug.
 
 Install the eight M4×0.7 × 6.0 mm inserts: four in the ring, four in the output adapter. Seat each insert flush with the outer face.
 

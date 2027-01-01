@@ -636,7 +636,7 @@ def draw_adapter_steel(folder, shape, svg_dir):
     _stamp(
         sh,
         "Output adapter, steel",
-        "4140 Q&T 28-32 HRC, cert yield >= 655 MPa. Design 500 MPa.",
+        "4140 Q&T 28-32 HRC, cert yield >= 655 MPa. Design 600 MPa.",
         "Black oxide + oil. Zinc only if H7 bores and pilot are masked.",
         "Qty 2",
         "X,Y from the joint axis.",
@@ -691,9 +691,9 @@ def draw_adapter_steel(folder, shape, svg_dir):
         [
             "4140 Q&T 28-32 HRC.",
             "Cert yield >= 655 MPa.",
-            "Design yield 500 MPa.",
+            "Design yield 600 MPa.",
             "GB 45# only Q&T, cert",
-            "yield >= 500 MPa on this",
+            "yield >= 600 MPa on this",
             "section, else reject.",
             "Mill cert required. Qty 2.",
             "Black oxide + oil default.",
