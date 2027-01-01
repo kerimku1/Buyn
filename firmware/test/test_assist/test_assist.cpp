@@ -97,6 +97,7 @@ struct Rig {
   float hold_s;
   float move_s;
   bool traj_on;
+  bool ramp_down;
   bool can_up;
   bool effort_force;
   bool use_emg;
@@ -184,6 +185,11 @@ static void rig_tick(Rig* r, uint16_t emg_counts, bool arm, KitId sample) {
   ctrl.assist_ratio = r->kit->assist_ratio_max;
   ctrl.dt_s = kControlDtS;
   ctrl.state = r->state;
+  if (r->state == STATE_RETURN && fabsf(r->q - r->home) <= deg_to_rad(2.0f) &&
+      fabsf(r->qd) <= 0.15f) {
+    r->ramp_down = true;
+  }
+  ctrl.ramp_down = r->ramp_down;
   ctrl.kit = r->kit;
   const float tau_req = ctrl_torque_request(ctrl);
 
@@ -230,7 +236,7 @@ static void rig_tick(Rig* r, uint16_t emg_counts, bool arm, KitId sample) {
                  (r->traj_qf >= r->q && r->q >= hi - near) ||
                  (r->traj_qf <= r->q && r->q <= lo + near);
   sm.hold_done = !effort || r->hold_t >= r->hold_s;
-  sm.return_done = fabsf(r->q - r->home) <= deg_to_rad(2.0f) && fabsf(r->qd) <= 0.15f;
+  sm.return_done = r->ramp_down && fabsf(tau_req) <= 1.0e-4f;
   const DeviceState prev = r->state;
   r->state = sm_step(r->state, sm);
   if (r->state == STATE_ASSIST && prev != STATE_ASSIST) {
@@ -240,8 +246,8 @@ static void rig_tick(Rig* r, uint16_t emg_counts, bool arm, KitId sample) {
     r->traj_T = stage_clamp_move_time(r->move_s, r->target - r->q, plan_omega);
     r->traj_t = 0.0f;
     r->traj_on = true;
+    r->ramp_down = false;
     r->tr.moves += 1;
-    ctrl_reset();
   } else if (r->state == STATE_HOLD && prev != STATE_HOLD) {
     r->hold_t = 0.0f;
     r->traj_on = false;
@@ -252,9 +258,11 @@ static void rig_tick(Rig* r, uint16_t emg_counts, bool arm, KitId sample) {
     if (!(r->traj_T > 0.0f)) r->traj_T = r->move_s;
     r->traj_t = 0.0f;
     r->traj_on = true;
-    ctrl_reset();
+    r->ramp_down = false;
   } else if (r->state != STATE_ASSIST && r->state != STATE_HOLD && r->state != STATE_RETURN) {
     r->traj_on = false;
+    r->ramp_down = false;
+    if (r->state == STATE_FAULT) ctrl_reset();
   }
   if (r->state == STATE_ARMED && prev != STATE_ARMED) kit_watch_capture(&r->watch);
   if (r->state == STATE_FAULT) {
@@ -441,8 +449,10 @@ void test_scenario_2_twenty_bursts(void) {
   }
   const bool pass = r.tr.moves == 20 && !r.tr.faulted && r.tr.peak_tau <= 2.0f + 1e-3f &&
                     r.tr.peak_speed <= 2.0f && r.tr.q_min >= kit_eff_soft_min(kKitElbow) &&
-                    r.tr.q_max <= kit_eff_soft_max(kKitElbow);
+                    r.tr.q_max <= kit_eff_soft_max(kKitElbow) &&
+                    r.tr.peak_rate <= kTauRateMaxNmPerS + 1.0e-2f;
   print_trace("S2", r.tr, "20 assisted moves, no limit violation", pass);
+  TEST_ASSERT_TRUE(r.tr.peak_rate <= kTauRateMaxNmPerS + 1.0e-2f);
   TEST_ASSERT_TRUE(pass);
 }
 

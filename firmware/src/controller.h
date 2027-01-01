@@ -9,9 +9,12 @@
 //   tau     = alpha * (tau_g + tau_imp), alpha <= kit assist_ratio_max
 //   then |d tau / dt| <= 50 N·m/s. The safety clamp runs after this.
 //
-// Assist is 0 outside the D-030 range (elbow 3.0-117.0 deg, knee 8.0-87.0)
-// and outside ASSIST / HOLD / RETURN. theta_seg uses flexion q; the
-// horizontal rig keeps gravity near 0. Non-finite inputs request 0.
+// Assist is 0 outside the D-030 range (elbow 3.0-117.0 deg, knee 8.0-87.0).
+// Gravity is inside the slewed sum. The slew state is kept across ASSIST,
+// HOLD, and RETURN. ramp_down slews the request to 0 before leaving RETURN.
+// A fault is the only path that may step the command to 0.
+// theta_seg uses flexion q; the horizontal rig keeps gravity near 0.
+// Non-finite inputs slew toward 0.
 
 #include "kit_params.h"
 #include "types.h"
@@ -27,6 +30,7 @@ struct CtrlInput {
   float assist_ratio;
   float dt_s;
   DeviceState state;
+  bool ramp_down;
   const KitParams* kit;
 };
 

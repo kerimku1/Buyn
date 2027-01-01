@@ -38,16 +38,18 @@ float slew(float tau, float dt_s) {
 void ctrl_reset(void) { g_tau_prev = 0.0f; }
 
 float ctrl_torque_request(const CtrlInput& in) {
-  if (!in.kit || !motion_state(in.state)) {
-    g_tau_prev = 0.0f;
-    return 0.0f;
+  const float dt = (in.dt_s > 0.0f) ? in.dt_s : kControlDtS;
+  // Keep the slew state across mode changes. Snap only in ctrl_reset(),
+  // which a fault uses after safety has already stepped the command to 0.
+  if (!in.kit || !motion_state(in.state) || in.ramp_down) {
+    return slew(0.0f, dt);
   }
   if (!std::isfinite(in.q) || !std::isfinite(in.qd) || !std::isfinite(in.q_des) ||
       !std::isfinite(in.qd_des) || !std::isfinite(in.assist_ratio) ||
       !std::isfinite(in.kit->m_distal) || !std::isfinite(in.kit->l_com) ||
       !std::isfinite(in.kit->kp) || !std::isfinite(in.kit->kd) ||
       !std::isfinite(in.kit->mount_play_deg) || !in_assist_range(*in.kit, in.q)) {
-    return slew(0.0f, in.dt_s > 0.0f ? in.dt_s : kControlDtS);
+    return slew(0.0f, dt);
   }
 
   float alpha = in.assist_ratio;
@@ -66,7 +68,7 @@ float ctrl_torque_request(const CtrlInput& in) {
     tau_imp = in.kit->kp * outside + in.kit->kd * (in.qd_des - in.qd);
   }
 
+  // Gravity is part of the sum, so it cannot bypass the slew limiter.
   const float tau = alpha * (tau_g + tau_imp);
-  const float dt = (in.dt_s > 0.0f) ? in.dt_s : kControlDtS;
   return slew(tau, dt);
 }

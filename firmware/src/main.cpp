@@ -59,6 +59,7 @@ float g_traj_T = 0.0f;
 float g_traj_t = 0.0f;
 float g_hold_t = 0.0f;
 bool g_traj_on = false;
+bool g_ramp_down = false;
 
 char g_line[96];
 uint8_t g_line_len = 0;
@@ -521,6 +522,11 @@ void loop() {
   ctrl.assist_ratio = kit ? kit->assist_ratio_max : 0.0f;
   ctrl.dt_s = kControlDtS;
   ctrl.state = g_state;
+  if (g_state == STATE_RETURN && std::fabs(q - g_home_q) <= deg_to_rad(2.0f) &&
+      std::fabs(qd) <= 0.15f) {
+    g_ramp_down = true;
+  }
+  ctrl.ramp_down = g_ramp_down;
   ctrl.kit = kit;
   const float tau_req = ctrl_torque_request(ctrl);
 
@@ -626,7 +632,9 @@ void loop() {
     sm.at_target = (std::fabs(q - g_traj_qf) <= near) || at_stop;
   }
   sm.hold_done = !emg.effort || g_hold_t >= g_hold_s;
-  sm.return_done = std::fabs(q - g_home_q) <= deg_to_rad(2.0f) && std::fabs(qd) <= 0.15f;
+  // Leave RETURN only after the request has slewed to 0, so IDLE does not
+  // step the command. A fault still steps to 0 in safety_command().
+  sm.return_done = g_ramp_down && std::fabs(tau_req) <= 1.0e-4f;
   const DeviceState prev_state = g_state;
   g_state = sm_step(g_state, sm);
   if (g_state == STATE_ASSIST && prev_state != STATE_ASSIST) {
@@ -636,7 +644,7 @@ void loop() {
     g_traj_T = (move_T > 0.0f) ? move_T : g_move_time_s;
     g_traj_t = 0.0f;
     g_traj_on = true;
-    ctrl_reset();
+    g_ramp_down = false;
   } else if (g_state == STATE_HOLD && prev_state != STATE_HOLD) {
     g_hold_t = 0.0f;
     g_traj_on = false;
@@ -647,10 +655,11 @@ void loop() {
     if (!(g_traj_T > 0.0f)) g_traj_T = g_move_time_s;
     g_traj_t = 0.0f;
     g_traj_on = true;
-    ctrl_reset();
+    g_ramp_down = false;
   } else if (g_state != STATE_ASSIST && g_state != STATE_HOLD && g_state != STATE_RETURN) {
     g_traj_on = false;
-    ctrl_reset();
+    g_ramp_down = false;
+    if (g_state == STATE_FAULT) ctrl_reset();
   }
   if (prev_state == STATE_CALIBRATE && g_state != STATE_CALIBRATE && !emg.cal_finished) {
     emg_cal_abort();
