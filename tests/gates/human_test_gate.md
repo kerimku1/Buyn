@@ -14,7 +14,7 @@ Walk date: ________  Kit: ________  Adapter: 6061 / steel  Firmware commit: ____
 |---|---|---|---|---|
 | A-1 | One IF-01 adapter is fitted: 6061-T6 v9 or D-038 steel. Same IF-01 / IF-02 geometry. | `cad/ASSEMBLY.md` IF-01 table; incoming 4B.1; D-027; D-038 | incoming 4B.1 sheet | ☐ |
 | A-2 | If 6061-T6 v9: drawing check passed. No mill cert required. | `cad/ASSEMBLY.md`; incoming 4B.2; D-027 | incoming 4B.2 | ☐ |
-| A-3 | If D-038 steel: mill cert shows 4140 Q&T, 28–32 HRC, cert yield ≥ 655 MPa, or GB 45# Q&T only with cert yield ≥ 500 MPa. Normalized 45# is a reject. | `cad/RFQ/output_adapter_steel/README.md`; incoming 4B.3; D-038 | cert photo + incoming 4B.3 | ☐ |
+| A-3 | If D-038 steel: mill cert shows 4140 Q&T, 28–32 HRC, cert yield ≥ 655 MPa, or GB 45# Q&T only with cert yield ≥ 600 MPa. Normalized 45# is a reject. | `cad/RFQ/output_adapter_steel/README.md`; incoming 4B.3; D-038 | cert photo + incoming 4B.3 | ☐ |
 | A-4 | If D-038 steel: hardness recorded. 4140 cert or measured hardness 28–32 HRC. | incoming 4B.4; steel RFQ README | ___ HRC | ☐ |
 | A-5 | If D-038 steel: Ø7 H7 bores and the pilot inspected after black-oxide finish. | `cad/ASSEMBLY.md`; incoming 4B.5; steel RFQ README | incoming 4B.5 | ☐ |
 | A-6 | Unpowered 6.0 N·m mount proof passed on the adapter actually built. Hold 60 s. Creep and unload each ≤ 0.05°. No liner crack. 8 N·m is not the proof load. | `cad/ASSEMBLY.md` Mount proof; D-027; D-038 | proof sheet, date, who | ☐ |
