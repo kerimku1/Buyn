@@ -25,7 +25,7 @@ firmware/src/
   kit_params.h/.cpp    IF-06 parameters and IF-03 kit-ID decode (live)
   stage.h/.cpp         provisional per-stage caps (live)
   emg.h/.cpp           ENV low-pass, calibration, onset (live). Torque stays 0.
-  actuator.h/.cpp      CAN driver interface (stub; sends nothing)
+  actuator.h/.cpp      S3 CAN driver (torque and disable frames via hal_can_send)
   safety.h/.cpp        supervisor (ESTOP latch live; other checks stubbed)
   state_machine.h/.cpp BOOT / FAULT / IDLE / ARM transitions (live)
   trajectory.h/.cpp    minimum-jerk generator (live)
@@ -59,7 +59,7 @@ waiting; it never calls `delay()`.
 |---|---|---|
 | Control loop | 1 kHz | `elapsedMicros` gap. 500 Hz is the documented fallback if CAN cannot keep up; not selected yet. |
 | EMG sample | 1 kHz | `analogReadResolution(12)`, `analogReadAveraging(4)` |
-| CAN command + feedback | every control tick | driver not written (IF-05). A missing driver is not `CAN_TIMEOUT`. |
+| CAN command + feedback | every control tick | S3 driver sends torque and disable frames via `hal_can_send`. 20 ms without feedback while expecting is `CAN_TIMEOUT`. |
 | Logger | 100 Hz | REQ-19. Every 10th tick. |
 | Kit ID | 10 Hz | REQ-13 |
 | Loop overrun | every tick | gap > 2 periods sets a flag. The role-spec timing note says "> 1 period"; the fault table says "period ×2". The fault table wins until PM says otherwise. Not latched until safety week 6. |
