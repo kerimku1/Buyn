@@ -25,8 +25,23 @@
         "ligament_mpa": 107.3,
         "ligament_xyz_mm": [4.4, -0.46, 0.54],
         "ligament_sf": 4.66
+      },
+      {
+        "mesh_mm": 0.10,
+        "full_peak_mpa": null,
+        "note": "Quadratic mesh built, 445190 C3D10. Direct solve killed at the memory limit. Iterative solve of the same deck did not converge. No peak recorded."
       }
-    ]
+    ],
+    "richardson": {
+      "meshes_mm": [0.22, 0.15],
+      "refinement_ratio": 1.4667,
+      "order_1_mpa": 286.0,
+      "order_1_sf": 1.75,
+      "order_2_mpa": 257.5,
+      "order_2_sf": 1.94,
+      "note": "Two-mesh extrapolation only. The 0.10 mm peak was not obtained, so a three-mesh Richardson value is not available. These are extrapolations, not a solved peak."
+    },
+    "convergence_argument": "Contact-singularity argument, not a converged number. The 0.15 mm full peak is on the loaded pocket wall inside the pin contact band and rose from 215.6 MPa at 0.22 mm. The ligament peak stayed at 107.3 MPa. This does not waive SF >= 2."
   },
   "if02_plate": {
     "script": "cad/sim/fea.py build_plate",

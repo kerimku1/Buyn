@@ -79,8 +79,13 @@ Same solid, supports, and cosine load as the published 6061 peak study. Steel E 
 |---|---:|---|---:|---:|---:|
 | 0.22 mm | 215.6 MPa | (3.60, 0.19, 0.52) | 2.32 | 105.1 MPa | 4.76 |
 | 0.15 mm | **238.0 MPa** | (3.60, −0.15, 0.99) | **2.10** | **107.3 MPa** | **4.66** |
+| 0.10 mm | not obtained | — | — | — | — |
 
-The 0.15 mm row is the mesh used for the published 6061 peak. The full peak rises with refinement inside the contact band, while the ligament peak (107.3 MPa) is mesh-stable. That note does not waive the criterion. The 500 MPa spec clears SF 2 on the 0.15 mm full peak.
+The 0.15 mm row is the mesh used for the published 6061 peak. The 0.10 mm quadratic mesh was built (445,190 C3D10 elements). The direct CalculiX solve was killed at the memory limit, and an iterative solve of the same deck did not converge. No 0.10 mm peak is recorded.
+
+The 0.15 mm peak sits at (3.60, −0.15, 0.99), on the loaded pocket wall inside the pin contact band (contact length z = 0.25 to 2.45 mm). The full peak rose from 215.6 MPa to 238.0 MPa when the mesh went from 0.22 mm to 0.15 mm. The ligament peak moved only from 105.1 MPa to 107.3 MPa. The hand net-section stresses do not depend on the mesh. This is a contact-singularity argument: the rise is confined to the contact band, while the ligament stays mesh-stable. It is an argument, not a converged number. It does not waive SF ≥ 2, and it is not a 0.10 mm result.
+
+A two-mesh Richardson extrapolation from 0.22 mm and 0.15 mm, refinement ratio 0.22/0.15 = 1.467, gives 286.0 MPa if the observed order is 1 (SF 1.75) and 257.5 MPa if the observed order is 2 (SF 1.94). A three-mesh Richardson value is not available, because the 0.10 mm peak was not obtained. Both extrapolated values are above 250 MPa. They are extrapolations, not a solved peak. The recorded 0.15 mm peak remains 238.0 MPa, SF 2.10 on 500 MPa.
 
 ### IF-02 plate, existing `cad/sim/fea.py` adapter case
 
