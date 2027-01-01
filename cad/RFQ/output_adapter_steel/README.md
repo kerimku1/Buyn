@@ -47,8 +47,8 @@ The steel adapter uses the same interfaces, envelope, and stack as the merged v9
 | Item | Callout |
 |---|---|
 | Primary | AISI 4140, quenched and tempered, 28–32 HRC. Incoming cert yield **≥ 655 MPa**. Source: Metal Supermarkets 4140 HT, hardness 28–32 HRC, yield 655–960 MPa. |
-| Alternative | GB 45# only quenched and tempered, and only with a mill cert or test report showing yield **≥ 500 MPa** on this section. Otherwise reject at incoming inspection. Normalized 355 MPa is not an acceptable state. |
-| Design yield | **500 MPa**. The 8 N·m pocket full peak is 238.0 MPa, SF 500 / 238.0 = **2.10**. |
+| Alternative | GB 45# only quenched and tempered, and only with a mill cert or test report showing yield **≥ 600 MPa** on this section. Otherwise reject at incoming inspection. Normalized 355 MPa is not an acceptable state. |
+| Design yield | **600 MPa**. The 8 N·m pocket full peak is 238.0 MPa, SF 600 / 238.0 = **2.52**. The worst extrapolated peak is 286.0 MPa, SF **2.10**. |
 | Incoming | Mill cert required. The cert must show the grade, the quench-and-temper condition, hardness, and the yield above. |
 | Qty | 2 |
 | Finish | Black oxide plus oil is the default. Zinc or zinc-nickel only if the Ø7 H7 bores and the pilot are masked, since those platings exceed 0.002 mm per surface. Inspect H7 bores and the pilot **after** the finish. |
@@ -56,26 +56,27 @@ The steel adapter uses the same interfaces, envelope, and stack as the merged v9
 
 ## What the checks show
 
-Design yield 500 MPa. Safety factor is yield divided by the reported stress. The 8 N·m criterion is SF ≥ 2. Calculations: `cad/sim/steel_adapter_calc.md`.
+Design yield 600 MPa. Safety factor is yield divided by the reported stress. The 8 N·m criterion is SF ≥ 2. Calculations: `cad/sim/steel_adapter_calc.md`.
 
 | Feature at 8.0 N·m | Hand SF | FEA SF |
 |---|---:|---:|
-| Hub torsion | 1854 | — |
-| Pin-hole bearing, mouth-patch peak | 5.94 | — |
-| Ligament shear-out | 4.13 | — |
-| Ligament, pocket FEA 0.15 mm | — | 4.66 |
-| Pocket full peak, FEA 0.15 mm, contact wall | — | **2.10** |
-| Liner press-fit hoop, 0.005 mm interference | 5.45 | — |
+| Hub torsion | 2219 | — |
+| Pin-hole bearing, mouth-patch peak | 7.13 | — |
+| Ligament shear-out | 4.96 | — |
+| Ligament, pocket FEA 0.15 mm | — | 5.59 |
+| Pocket full peak, FEA 0.15 mm, contact wall | — | **2.52** |
+| Worst extrapolated pocket peak, 286.0 MPa | — | **2.10** |
+| Liner press-fit hoop, 0.005 mm interference | 6.54 | — |
 | M3 flange screws, shear after slip | 17 | — |
-| M3 hole bearing in the adapter | 85 | — |
-| IF-02 dowel bearing | 83 | — |
-| IF-02 plate FEA, existing `cad/sim` model, steel, 8 N·m | — | 53.8 |
+| M3 hole bearing in the adapter | 102 | — |
+| IF-02 dowel bearing | 100 | — |
+| IF-02 plate FEA, existing `cad/sim` model, steel, 8 N·m | — | 64.6 |
 
-The pocket full peak is **238.0 MPa** at 8.0 N·m (784 N). On 500 MPa the safety factor is **2.10**. The full peak rises with mesh refinement inside the contact band (215.6 MPa at 0.22 mm, 238.0 MPa at 0.15 mm), while the ligament peak stays near 107 MPa. That mesh note does not waive the criterion. The 500 MPa spec clears it. Geometry was not changed.
+The pocket full peak is **238.0 MPa** at 8.0 N·m (784 N). On 600 MPa the safety factor is **2.52**. The 0.10 mm solve did not finish. The worst two-mesh extrapolation is 286.0 MPa, SF 2.10. The 600 MPa spec clears SF 2 on that extrapolated peak, so the criterion holds without relying on a singularity argument. Geometry was not changed.
 
 The existing IF-02 plate model is the 6.35 mm plate, conservative versus the 8.35 mm part.
 
-16 N·m is an informational yield-margin check, not an acceptance criterion. SF ≥ 2 at 8 N·m already means the stress is about yield at 16 N·m. On 500 MPa, no 16 N·m row reaches yield. The pocket full peak scales to 476 MPa, 24 MPa under 500 MPa.
+16 N·m is an informational yield-margin check, not an acceptance criterion. SF ≥ 2 at 8 N·m already means the stress is about yield at 16 N·m. On 600 MPa, no 16 N·m row reaches yield. The pocket full peak scales to 476 MPa, 124 MPa under 600 MPa.
 
 ## Load path at 8 N·m
 
