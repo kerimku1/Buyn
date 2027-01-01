@@ -266,10 +266,7 @@
       "note": "inner cuff edge at 210 mm, bar-edge ligament 9.95 mm"
     }
   ],
-  "firmware_mismatches": [
-    "elbow_soft: kit_params.md (0.0, 120.0) vs kit_params.h (5, 115)",
-    "knee_soft: kit_params.md (5.0, 90.0) vs kit_params.h (5, 85)"
-  ],
+  "firmware_mismatches": [],
   "callout_problems": [],
   "rows": [
     {
@@ -334,8 +331,8 @@
     },
     {
       "id": "FEA-11",
-      "result": "FAIL",
-      "number": "mismatches: elbow_soft: kit_params.md (0.0, 120.0) vs kit_params.h (5, 115); knee_soft: kit_params.md (5.0, 90.0) vs kit_params.h (5, 85). tau_max 8/16 and rig omega_max 2.0 match. ID resistors 10 k\u03a9 / 22 k\u03a9 match the header comments. Firmware was not edited.",
+      "result": "SIM PASS",
+      "number": "mismatches: none. D-030 ceiling 3.0 N\u00b7m and both tau_max <= ceiling asserts, and rig omega_max 2.0, match. ID resistors 10 k\u03a9 / 22 k\u03a9 match the header comments. Firmware was not edited.",
       "source": "cad/sim/criteria.py; docs/kit_params.md; firmware/src/kit_params.h"
     },
     {

@@ -66,7 +66,7 @@ Power off. A marking without a measurement is not a pass.
 
 Deburr every machined edge. Wipe the faces with isopropyl. No oil on an IF-02 face, dowel, or bolt.
 
-Ream a dowel hole only if the mill missed the size: press Ø4.00 in the ring and the output adapter, slip Ø4.02 in the kit plates, press Ø4.00 in each lever lug.
+Ream a dowel hole only if the mill missed the size: press Ø4.00 in the ring and the output adapter, slip Ø4.006 in the kit plates, press Ø4.00 in each lever lug.
 
 Install the eight M4×0.7 × 6.0 mm inserts: four in the ring, four in the output adapter. Seat each insert flush with the outer face.
 

@@ -101,9 +101,13 @@ def _kit_vs_firmware(md, header):
     for key in fw:
         if fw[key] != doc[key]:
             mismatches.append(f"{key}: kit_params.md {doc[key]} vs kit_params.h {fw[key]}")
-    # tau_max and the rig speed cap.
-    if "8.0f" not in header or "16.0f" not in header:
-        mismatches.append("tau_max 8 / 16 not found in kit_params.h")
+    # D-030 mount ceiling and the two tau_max asserts. The old 8 / 16 check is stale.
+    if "static_assert(kMountTorqueCeilingNm == 3.0f" not in header:
+        mismatches.append("kMountTorqueCeilingNm == 3.0f static_assert not found in kit_params.h")
+    if "static_assert(kKitElbow.tau_max <= kMountTorqueCeilingNm" not in header:
+        mismatches.append("elbow tau_max <= mount ceiling static_assert not found in kit_params.h")
+    if "static_assert(kKitKnee.tau_max <= kMountTorqueCeilingNm" not in header:
+        mismatches.append("knee tau_max <= mount ceiling static_assert not found in kit_params.h")
     if "kOmegaMaxRadS = 2.0f" not in (REPO / "firmware/src/config.h").read_text(encoding="utf-8"):
         mismatches.append("omega_max is not 2.0 rad/s in config.h")
     rig = _nums(trip[1])
@@ -352,7 +356,7 @@ def main():
             "FEA-11",
             "FAIL" if mismatches else "SIM PASS",
             "mismatches: " + ("; ".join(mismatches) if mismatches else "none")
-            + ". tau_max 8/16 and rig omega_max 2.0 match. ID resistors 10 kΩ / 22 kΩ match the header comments. Firmware was not edited.",
+            + ". D-030 ceiling 3.0 N·m and both tau_max <= ceiling asserts, and rig omega_max 2.0, match. ID resistors 10 kΩ / 22 kΩ match the header comments. Firmware was not edited.",
             "cad/sim/criteria.py; docs/kit_params.md; firmware/src/kit_params.h",
         ),
         _status_row(
